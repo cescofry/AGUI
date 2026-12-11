@@ -31,6 +31,13 @@ struct ContentView: View {
                 tapCount += 1
             }
             .buttonStyle(.borderedProminent)
+
+            if let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
+               let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String {
+                Text("v\(version) (\(build))")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            }
         }
         .padding(24)
     }
