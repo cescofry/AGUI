@@ -35,6 +35,17 @@
             parallelizable = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "AGUITests"
+               BuildableName = "AGUITests"
+               BlueprintName = "AGUITests"
+               ReferencedContainer = "container:Packages/AGUI">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "A00000030000000000000001"
                BuildableName = "AGUI-SamplesTests.xctest"
                BlueprintName = "AGUI-SamplesTests"

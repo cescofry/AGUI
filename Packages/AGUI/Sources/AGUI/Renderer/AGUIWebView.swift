@@ -19,23 +19,14 @@ final class AGUIWebViewState {
     var errorMessage: String?
 }
 
-/// Cross-platform `WKWebView` wrapper with loading progress and error/retry support.
-public struct AGUIWebView: View {
-    public let url: URL
-    public let allowsBackForwardNavigationGestures: Bool
+/// Shared `WKWebView` surface with linear progress indicator and error/retry overlay.
+private struct AGUIWebContentView: View {
+    let url: URL
+    let allowsBackForwardNavigationGestures: Bool
+    let state: AGUIWebViewState
+    @Binding var reloadToken: UUID
 
-    @State private var state = AGUIWebViewState()
-    @State private var reloadToken = UUID()
-
-    public init(
-        url: URL,
-        allowsBackForwardNavigationGestures: Bool = true
-    ) {
-        self.url = url
-        self.allowsBackForwardNavigationGestures = allowsBackForwardNavigationGestures
-    }
-
-    public var body: some View {
+    var body: some View {
         ZStack(alignment: .top) {
             #if canImport(WebKit)
             AGUIPlatformWebView(
@@ -66,7 +57,7 @@ public struct AGUIWebView: View {
                     Text("Unable to Load Page")
                         .font(.headline)
                     Text(errorMessage)
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                     Button("Retry") {
@@ -80,6 +71,32 @@ public struct AGUIWebView: View {
                 .background(.regularMaterial)
             }
         }
+    }
+}
+
+/// Cross-platform `WKWebView` wrapper with loading progress and error/retry support.
+public struct AGUIWebView: View {
+    public let url: URL
+    public let allowsBackForwardNavigationGestures: Bool
+
+    @State private var state = AGUIWebViewState()
+    @State private var reloadToken = UUID()
+
+    public init(
+        url: URL,
+        allowsBackForwardNavigationGestures: Bool = true
+    ) {
+        self.url = url
+        self.allowsBackForwardNavigationGestures = allowsBackForwardNavigationGestures
+    }
+
+    public var body: some View {
+        AGUIWebContentView(
+            url: url,
+            allowsBackForwardNavigationGestures: allowsBackForwardNavigationGestures,
+            state: state,
+            reloadToken: $reloadToken
+        )
     }
 }
 
@@ -149,50 +166,12 @@ struct AGUIWebDestinationView: View {
     }
 
     var body: some View {
-        ZStack(alignment: .top) {
-            #if canImport(WebKit)
-            AGUIPlatformWebView(
-                url: url,
-                allowsBackForwardNavigationGestures: true,
-                reloadToken: reloadToken,
-                state: state
-            )
-            #else
-            ContentUnavailableView(
-                "WebView Unavailable",
-                systemImage: "globe",
-                description: Text("WebKit is not supported on this platform.")
-            )
-            #endif
-
-            if state.isLoading {
-                ProgressView(value: max(state.estimatedProgress, 0.08))
-                    .progressViewStyle(.linear)
-                    .tint(.accentColor)
-            }
-
-            if let errorMessage = state.errorMessage {
-                VStack(spacing: 12) {
-                    Image(systemName: "wifi.exclamationmark")
-                        .font(.largeTitle)
-                        .foregroundStyle(.secondary)
-                    Text("Unable to Load Page")
-                        .font(.headline)
-                    Text(errorMessage)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                    Button("Retry") {
-                        state.errorMessage = nil
-                        reloadToken = UUID()
-                    }
-                    .buttonStyle(.borderedProminent)
-                }
-                .padding(24)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(.regularMaterial)
-            }
-        }
+        AGUIWebContentView(
+            url: url,
+            allowsBackForwardNavigationGestures: true,
+            state: state,
+            reloadToken: $reloadToken
+        )
         .navigationTitle(navigationTitleText)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)

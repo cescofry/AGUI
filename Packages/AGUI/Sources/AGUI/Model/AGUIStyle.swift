@@ -313,10 +313,15 @@ public enum AGUIColorParser {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.hasPrefix("#") else { return nil }
         let hex = String(trimmed.dropFirst())
-        guard hex.count == 6 || hex.count == 8, let value = UInt64(hex, radix: 16) else {
+        guard hex.count == 3 || hex.count == 6 || hex.count == 8, let value = UInt64(hex, radix: 16) else {
             return nil
         }
-        if hex.count == 6 {
+        if hex.count == 3 {
+            let r = Double((value & 0xF00) >> 8) / 15.0
+            let g = Double((value & 0x0F0) >> 4) / 15.0
+            let b = Double(value & 0x00F) / 15.0
+            return RGBA(red: r, green: g, blue: b, alpha: 1.0)
+        } else if hex.count == 6 {
             let r = Double((value & 0xFF0000) >> 16) / 255.0
             let g = Double((value & 0x00FF00) >> 8) / 255.0
             let b = Double(value & 0x0000FF) / 255.0

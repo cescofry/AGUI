@@ -17,8 +17,8 @@ public final class AGUIStateStore {
 
     private let initialValues: [String: AGUIValue]
     @ObservationIgnored private let jsEngine: AGUIJavaScriptEngine
+    @ObservationIgnored private let timerScheduler = AGUITimerScheduler()
     @ObservationIgnored private var activeContext: AGUIActionExecutionContext = AGUIActionExecutionContext()
-    @ObservationIgnored private var timerTasks: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var isEvaluatingBindings: Bool = false
     @ObservationIgnored private var pendingChangedKeys: Set<String> = []
 
@@ -37,14 +37,8 @@ public final class AGUIStateStore {
         }
     }
 
-    deinit {
-        for task in timerTasks.values {
-            task.cancel()
-        }
-    }
-
     public var activeTimerIDs: Set<String> {
-        Set(timerTasks.keys)
+        timerScheduler.activeTimerIDs
     }
 
     public subscript(key: String) -> AGUIValue? {
@@ -201,44 +195,21 @@ public final class AGUIStateStore {
         actions: [AGUIAction],
         context: AGUIActionExecutionContext = AGUIActionExecutionContext()
     ) {
-        cancelTimer(id: id)
-        guard !actions.isEmpty else { return }
-
-        let clampedSeconds = max(interval, 0.01)
-        let nanoseconds = UInt64(clampedSeconds * 1_000_000_000)
-
-        let task = Task { @MainActor [weak self] in
-            while !Task.isCancelled {
-                do {
-                    try await Task.sleep(nanoseconds: nanoseconds)
-                } catch {
-                    break
-                }
-                guard !Task.isCancelled, let self else { break }
-                if !repeats {
-                    self.timerTasks.removeValue(forKey: id)
-                }
-                self.execute(actions, context: context)
-                if !repeats {
-                    break
-                }
-            }
+        guard !actions.isEmpty else {
+            timerScheduler.cancel(id: id)
+            return
         }
-        timerTasks[id] = task
+        timerScheduler.start(id: id, interval: interval, repeats: repeats) { [weak self] in
+            self?.execute(actions, context: context)
+        }
     }
 
     public func cancelTimer(id: String) {
-        if let existing = timerTasks.removeValue(forKey: id) {
-            existing.cancel()
-        }
+        timerScheduler.cancel(id: id)
     }
 
     public func cancelAllTimers() {
-        let tasks = timerTasks.values
-        timerTasks.removeAll()
-        for task in tasks {
-            task.cancel()
-        }
+        timerScheduler.cancelAll()
     }
 
     /// Evaluates a simple state condition such as `"isExpanded"`, `"!isLocked"`, or `"form.isValid"`.
@@ -357,10 +328,14 @@ public final class AGUIStateStore {
             )
 
         case .custom(let name, let payload):
+            let resolvedActivation = context.activationInput.isEmpty ? activationInput : context.activationInput
             let actionContext = AGUIActionContext(
                 actionName: name,
                 payload: payload ?? [:],
-                state: self
+                state: self,
+                navigation: context.navigation,
+                sourceURL: context.sourceURL,
+                activationInput: resolvedActivation
             )
             context.registry?.dispatch(actionContext)
 
@@ -377,6 +352,8 @@ public final class AGUIStateStore {
     }
 
     // MARK: - Reactive JavaScript Binding Runtime
+    // TODO: Extract reactive binding orchestration into a dedicated `AGUIBindingCoordinator`
+    // once native composable state/validation binders are designed so both JS and native binders share one pipeline.
 
     private func recordJavaScriptLog(_ entry: AGUIJavaScriptLogEntry) {
         javascriptLogs.insert(entry, at: 0)

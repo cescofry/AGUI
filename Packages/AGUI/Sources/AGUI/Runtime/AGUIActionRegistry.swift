@@ -5,11 +5,24 @@ public struct AGUIActionContext {
     public let actionName: String
     public let payload: [String: AGUIValue]
     public let state: AGUIStateStore
+    public let navigation: AGUINavigationController?
+    public let sourceURL: URL?
+    public let activationInput: [String: AGUIValue]
 
-    public init(actionName: String, payload: [String: AGUIValue], state: AGUIStateStore) {
+    public init(
+        actionName: String,
+        payload: [String: AGUIValue],
+        state: AGUIStateStore,
+        navigation: AGUINavigationController? = nil,
+        sourceURL: URL? = nil,
+        activationInput: [String: AGUIValue] = [:]
+    ) {
         self.actionName = actionName
         self.payload = payload
         self.state = state
+        self.navigation = navigation
+        self.sourceURL = sourceURL
+        self.activationInput = activationInput
     }
 }
 

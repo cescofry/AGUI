@@ -1,5 +1,7 @@
 import SwiftUI
 
+// TODO: Add lightweight SwiftUI UI/snapshot tests (e.g. UIHostingController or XCUITest)
+// once additional layout containers (`list`, `table`, `tabs`) are implemented.
 struct AGUINodeView: View {
     let node: AGUINode
     let document: AGUIDocument
@@ -85,11 +87,17 @@ struct AGUINodeView: View {
             Button(role: role?.swiftUIRole) {
                 store.execute(actions, context: actionContext)
             } label: {
-                if let systemImage {
-                    Label(resolvedLabel, systemImage: systemImage)
-                } else {
-                    Text(resolvedLabel)
+                Group {
+                    if let systemImage {
+                        Label(resolvedLabel, systemImage: systemImage)
+                    } else {
+                        Text(resolvedLabel)
+                    }
                 }
+                .frame(
+                    maxWidth: resolvedStyle.maxWidth?.cgFloatValue,
+                    alignment: resolvedStyle.frameAlignment?.swiftUIAlignment ?? .center
+                )
             }
             .aguiButtonStyle(resolvedStyle.buttonStyle)
 

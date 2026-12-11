@@ -1,7 +1,4 @@
 import Foundation
-#if canImport(CoreFoundation)
-import CoreFoundation
-#endif
 
 /// A typed JSON-compatible value stored in an AGUI document's state, action payload, or network parameters.
 public enum AGUIValue: Codable, Equatable, Hashable, Sendable {
@@ -189,76 +186,5 @@ public enum AGUIValue: Codable, Equatable, Hashable, Sendable {
     public func jsonString(sortedKeys: Bool = true) -> String? {
         guard let data = try? jsonData(sortedKeys: sortedKeys) else { return nil }
         return String(data: data, encoding: .utf8)
-    }
-
-    /// Converts this value into a Foundation JSON-compatible object (`NSNull`, `String`, `Int`, `Double`, `Bool`, `[Any]`, `[String: Any]`).
-    public func toJSONObject() -> Any {
-        switch self {
-        case .null:
-            return NSNull()
-        case .string(let value):
-            return value
-        case .int(let value):
-            return value
-        case .double(let value):
-            return value
-        case .bool(let value):
-            return value
-        case .array(let elements):
-            return elements.map { $0.toJSONObject() }
-        case .object(let dictionary):
-            return dictionary.mapValues { $0.toJSONObject() }
-        }
-    }
-
-    /// Converts a Foundation JSON or JavaScriptCore bridged object into an `AGUIValue`.
-    public static func fromJSONObject(_ raw: Any?) -> AGUIValue? {
-        guard let raw else { return .null }
-        if raw is NSNull {
-            return .null
-        }
-        if let existing = raw as? AGUIValue {
-            return existing
-        }
-        if let string = raw as? String {
-            return .string(string)
-        }
-        if let number = raw as? NSNumber {
-            #if canImport(CoreFoundation)
-            if CFGetTypeID(number) == CFBooleanGetTypeID() {
-                return .bool(number.boolValue)
-            }
-            #else
-            if type(of: number) == type(of: NSNumber(value: true)) {
-                return .bool(number.boolValue)
-            }
-            #endif
-            let objCType = String(cString: number.objCType)
-            if objCType == "f" || objCType == "d" {
-                let doubleValue = number.doubleValue
-                guard doubleValue.isFinite else { return .null }
-                return .double(doubleValue)
-            }
-            return .int(number.intValue)
-        }
-        if let array = raw as? [Any] {
-            var converted: [AGUIValue] = []
-            converted.reserveCapacity(array.count)
-            for item in array {
-                guard let value = fromJSONObject(item) else { return nil }
-                converted.append(value)
-            }
-            return .array(converted)
-        }
-        if let dictionary = raw as? [String: Any] {
-            var converted: [String: AGUIValue] = [:]
-            converted.reserveCapacity(dictionary.count)
-            for (key, item) in dictionary {
-                guard let value = fromJSONObject(item) else { return nil }
-                converted[key] = value
-            }
-            return .object(converted)
-        }
-        return nil
     }
 }

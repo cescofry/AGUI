@@ -18,7 +18,7 @@ AGUI (**Agent Driven UI**) renders native SwiftUI mini-apps directly from declar
    - Push/modal navigation, remote payloads, `$input`, `willActivate`/`willDeactivate`, and timers → [references/navigation-and-network.md](./references/navigation-and-network.md)
    - Reactive `bindings` and imperative `javascript` actions (`JavaScriptCore`) → [references/javascript-binders.md](./references/javascript-binders.md)
    - Machine-readable schema → [schema/agui.schema.json](./schema/agui.schema.json)
-   - Golden working examples → [examples/validated-form.json](./examples/validated-form.json) and [examples/car-finder-app.json](./examples/car-finder-app.json)
+   - Golden working examples → [examples/validated-form.json](./examples/validated-form.json) and [examples/blind-car-finder-app.json](./examples/blind-car-finder-app.json)
 3. **Author the JSON payload(s):**
    - Always set `"schemaVersion": "0.2"`, a unique `"id"`, a user-facing `"title"`, and a `"root"` node (wrap tall forms/screens in `"type": "scroll"`).
    - Define reusable `"styles"` at the document root; embedded `screens` automatically inherit and can override root `styles` and `artifacts`.

@@ -20,7 +20,7 @@
 | `borderColor` | Named color or hex | Rounded rectangle border color |
 | `borderWidth` | `number` (default `1` when `borderColor` is set) | Stroke width in points |
 | `width`, `height` | `number` | Fixed frame size |
-| `maxWidth`, `maxHeight` | `number` OR `"infinity"` | Flexible expansion (use `"maxWidth": "infinity"` for full-width cards and banners; on `button` nodes it expands the outer frame rather than stretching the inner `borderedProminent`/`bordered` pill) |
+| `maxWidth`, `maxHeight` | `number` OR `"infinity"` | Flexible expansion (use `"maxWidth": "infinity"` for full-width cards, banners, and full-width `bordered`/`borderedProminent` buttons) |
 | `frameAlignment` | `"leading"`, `"center"`, `"trailing"`, `"top"`, `"bottom"`, `"topLeading"`, `"topTrailing"`, `"bottomLeading"`, `"bottomTrailing"` | Alignment inside explicit/max frame |
 | `opacity` | `number` (`0.0` – `1.0`) | View opacity |
 | `buttonStyle` | `"automatic"`, `"bordered"`, `"borderedProminent"`, `"plain"` | SwiftUI button style (applies to `button` nodes) |

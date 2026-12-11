@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Top-level SwiftUI view that renders a single `AGUIDocument` with lifecycle support.
+/// Top-level SwiftUI view that renders a single `AGUIDocument` with lifecycle and reactive binding support.
 /// For full multi-screen push/modal navigation, use `AGUINavigationContainer`.
 public struct AGUIRootView: View {
     public let document: AGUIDocument
+    public let navigationTitle: String?
     public let sourceURL: URL?
     public let activationInput: [String: AGUIValue]
     public let navigationController: AGUINavigationController?
@@ -15,6 +16,7 @@ public struct AGUIRootView: View {
 
     public init(
         document: AGUIDocument,
+        navigationTitle: String? = nil,
         sourceURL: URL? = nil,
         activationInput: [String: AGUIValue] = [:],
         navigationController: AGUINavigationController? = nil,
@@ -23,6 +25,7 @@ public struct AGUIRootView: View {
         resourceBundle: Bundle = .main
     ) {
         self.document = document
+        self.navigationTitle = navigationTitle
         self.sourceURL = sourceURL
         self.activationInput = activationInput
         self.navigationController = navigationController
@@ -44,6 +47,7 @@ public struct AGUIRootView: View {
     public init(
         document: AGUIDocument,
         store: AGUIStateStore,
+        navigationTitle: String? = nil,
         sourceURL: URL? = nil,
         activationInput: [String: AGUIValue] = [:],
         navigationController: AGUINavigationController? = nil,
@@ -52,6 +56,7 @@ public struct AGUIRootView: View {
         resourceBundle: Bundle = .main
     ) {
         self.document = document
+        self.navigationTitle = navigationTitle
         self.sourceURL = sourceURL
         self.activationInput = activationInput
         self.navigationController = navigationController
@@ -75,7 +80,7 @@ public struct AGUIRootView: View {
     }
 
     public var body: some View {
-        AGUINodeView(
+        let content = AGUINodeView(
             node: document.root,
             document: document,
             store: store,
@@ -94,6 +99,12 @@ public struct AGUIRootView: View {
                 lifecycle: document.lifecycle,
                 context: actionContext
             )
+        }
+
+        if let navigationTitle {
+            content.navigationTitle(store.interpolate(navigationTitle))
+        } else {
+            content
         }
     }
 }

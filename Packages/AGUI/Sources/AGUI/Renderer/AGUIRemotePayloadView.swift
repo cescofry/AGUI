@@ -43,6 +43,8 @@ public final class AGUIRemotePayloadLoader {
 }
 
 /// Default waiting indicator displayed immediately while a remote payload is downloaded.
+// TODO: Support payload-declared custom waiting preview templates (skeletons / preview nodes)
+// plugged into `AGUIRemotePayloadView<LoadingView>`'s generic `loadingView` slot.
 public struct AGUIDefaultRemoteLoadingView: View {
     public init() {}
 

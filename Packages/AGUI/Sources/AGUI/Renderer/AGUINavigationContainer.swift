@@ -113,7 +113,7 @@ public extension AGUINavigationContainer where RootAccessory == EmptyView {
     }
 }
 
-/// Renders a single screen inside an `AGUINavigationContainer` with isolated state and lifecycle hooks.
+/// Renders a single screen inside an `AGUINavigationContainer` by delegating to `AGUIRootView` with a resolved title.
 struct AGUIScreenView: View {
     let document: AGUIDocument
     let titleOverride: String?
@@ -124,74 +124,17 @@ struct AGUIScreenView: View {
     let onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)?
     let resourceBundle: Bundle
 
-    @State private var store: AGUIStateStore
-
-    init(
-        document: AGUIDocument,
-        titleOverride: String?,
-        sourceURL: URL?,
-        activationInput: [String: AGUIValue],
-        navigationController: AGUINavigationController,
-        actionRegistry: AGUIActionRegistry?,
-        onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)?,
-        resourceBundle: Bundle
-    ) {
-        self.document = document
-        self.titleOverride = titleOverride
-        self.sourceURL = sourceURL
-        self.activationInput = activationInput
-        self.navigationController = navigationController
-        self.actionRegistry = actionRegistry
-        self.onJavaScriptLog = onJavaScriptLog
-        self.resourceBundle = resourceBundle
-
-        var seededState = document.state
-        seededState["$input"] = .object(activationInput)
-        self._store = State(
-            initialValue: AGUIStateStore(
-                initialValues: seededState,
-                bindings: document.bindings,
-                onJavaScriptLog: onJavaScriptLog
-            )
-        )
-    }
-
-    private var actionContext: AGUIActionExecutionContext {
-        AGUIActionExecutionContext(
-            document: document,
-            sourceURL: sourceURL,
-            registry: actionRegistry,
-            navigation: navigationController,
-            activationInput: activationInput
-        )
-    }
-
-    private var resolvedTitle: String {
-        store.interpolate(titleOverride ?? document.title)
-    }
-
     var body: some View {
-        AGUINodeView(
-            node: document.root,
+        AGUIRootView(
             document: document,
-            store: store,
-            actionContext: actionContext,
+            navigationTitle: titleOverride ?? document.title,
+            sourceURL: sourceURL,
+            activationInput: activationInput,
+            navigationController: navigationController,
+            actionRegistry: actionRegistry,
+            onJavaScriptLog: onJavaScriptLog,
             resourceBundle: resourceBundle
         )
-        .navigationTitle(resolvedTitle)
-        .onAppear {
-            store.activate(
-                input: activationInput,
-                lifecycle: document.lifecycle,
-                context: actionContext
-            )
-        }
-        .onDisappear {
-            store.deactivate(
-                lifecycle: document.lifecycle,
-                context: actionContext
-            )
-        }
     }
 }
 

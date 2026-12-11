@@ -36,7 +36,7 @@ All nodes (containers and views) support `id`, `style`, `styles`, `inlineStyle`,
 | `toggle` | `Implemented` | `label`, `bind`, `systemImage`, `toggleStyle` (`automatic`, `switch`, `button`) | Two-way boolean binding (`SwiftUI.Toggle`) |
 | `textField` | `Implemented` | `placeholder`, `label`, `bind`, `secure`, `keyboardType` (`default`, `email`, `number`, `decimal`, `url`, `phone`), `autocapitalization` (`sentences`, `words`, `characters`, `never`), `autocorrectionDisabled`, `textFieldStyle` (`automatic`, `plain`, `roundedBorder`), `submitLabel` (`done`, `go`, `send`, `search`, `next`, `continue`, `return`) | Two-way single-line string input (`SwiftUI.TextField` / `SecureField`) |
 | `textArea` | `Implemented` | `placeholder`, `bind`, `minHeight`, `autocorrectionDisabled` | Multi-line string editor with placeholder overlay (`SwiftUI.TextEditor`; also decodes alias `textarea`) |
-| `picker` | `Implemented` | `label`, `options` (array of strings or `{ label, value, systemImage }`), `optionsBind` (state path to dynamic array), `placeholder`, `bind`, `pickerStyle` (`automatic`, `menu`, `segmented`, `wheel`, `inline`) | Two-way string selection control (`SwiftUI.Picker`) with static or reactive state-bound options |
+| `picker` | `Implemented` | `label`, `options` (array of strings or `{ label, value, systemImage }`), `optionsBind` (state path to dynamic array), `placeholder` (omit for `segmented`), `bind`, `pickerStyle` (`automatic`, `menu`, `segmented`, `wheel`, `inline`) | Two-way string selection control (`SwiftUI.Picker`) with static or reactive state-bound options |
 | `datePicker` | `Implemented` | `label`, `bind`, `displayedComponents` (`date`, `hourAndMinute`), `datePickerStyle` (`automatic`, `compact`, `graphical`, `wheel`), `minDate`, `maxDate` | Two-way date/time selection (`SwiftUI.DatePicker`, stored as `yyyy-MM-dd`, `HH:mm`, or ISO-8601 string) |
 | `slider` | `Implemented` | `min`, `max`, `step`, `label`, `bind` | Two-way numeric range control (`SwiftUI.Slider`) |
 | `link` | `Implemented` | `label`, `url` / `artifactId`, `systemImage` | External URL or URL-artifact link (`SwiftUI.Link`) |
@@ -54,14 +54,14 @@ Views can reference a single named style (`"style": "title"`), an ordered list o
 | `font` | `Implemented` | `largeTitle`, `title`, `title2`, `title3`, `headline`, `subheadline`, `body`, `callout`, `caption`, `footnote` | Semantic Dynamic Type styles |
 | `fontSize` | `Implemented` | Number (points) | Custom system font size (takes precedence over `font`) |
 | `fontWeight` | `Implemented` | `ultraLight`, `thin`, `light`, `regular`, `medium`, `semibold`, `bold`, `heavy`, `black` | Applied to both semantic and sized fonts |
-| `foregroundColor` | `Implemented` | Semantic color name or `#RRGGBB` / `#RRGGBBAA` hex | Named: `primary`, `secondary`, `tertiary`, `accent`, `red`, `orange`, `yellow`, `green`, `mint`, `teal`, `cyan`, `blue`, `indigo`, `purple`, `pink`, `brown`, `gray`, `white`, `black`, `clear` |
+| `foregroundColor` | `Implemented` | Semantic color name or `#RGB` / `#RRGGBB` / `#RRGGBBAA` hex | Named: `primary`, `secondary`, `tertiary`, `accent`, `red`, `orange`, `yellow`, `green`, `mint`, `teal`, `cyan`, `blue`, `indigo`, `purple`, `pink`, `brown`, `gray`, `white`, `black`, `clear` |
 | `backgroundColor` | `Implemented` | Semantic color name or hex | Supports `systemBackground`, `secondarySystemBackground`, `tertiarySystemBackground` |
 | `padding` | `Implemented` | Number (uniform) or `{ top, leading, bottom, trailing }` | Applied before background/border/cornerRadius |
 | `cornerRadius` | `Implemented` | Number (points) | Clips background and shapes border |
 | `borderColor` | `Implemented` | Semantic color name or hex | Draws rounded rect stroke using `cornerRadius` |
 | `borderWidth` | `Implemented` | Number (points, default `1` when `borderColor` is set) | Stroke width |
 | `width` / `height` | `Implemented` | Number (points) | Fixed frame dimensions |
-| `maxWidth` / `maxHeight` | `Implemented` | Number or `"infinity"` | Flexible frame expansion |
+| `maxWidth` / `maxHeight` | `Implemented` | Number or `"infinity"` | Flexible frame expansion (also stretches `bordered`/`borderedProminent` button pills when applied to `button`) |
 | `frameAlignment` | `Implemented` | `leading`, `center`, `trailing`, `top`, `bottom`, `topLeading`, `topTrailing`, `bottomLeading`, `bottomTrailing` | Alignment within explicit/max frame |
 | `opacity` | `Implemented` | `0.0` – `1.0` | View opacity |
 | `buttonStyle` | `Implemented` | `automatic`, `bordered`, `borderedProminent`, `plain` | Applied to `button` nodes |
@@ -86,8 +86,8 @@ Views can reference a single named style (`"style": "title"`), an ordered list o
 
 | Hook | Status | Details |
 | :--- | :--- | :--- |
-| `willActivate` | `Implemented` | Action or action array executed when the screen appears (before initial reactive binding evaluation) |
-| `willDeactivate` | `Implemented` | Action or action array executed when the screen disappears; automatically cancels all active screen timers |
+| `willActivate` | `Implemented` | Action or action array executed whenever the screen appears (initial mount and re-appear after a pushed child screen pops back), before initial reactive binding evaluation |
+| `willDeactivate` | `Implemented` | Action or action array executed whenever the screen disappears (popped, dismissed, or covered by a pushed screen); automatically cancels all active screen timers |
 
 ### Reactive Binders (`document.bindings` / `screen.bindings`)
 
@@ -104,7 +104,7 @@ Views can reference a single named style (`"style": "title"`), an ordered list o
 | `toggle` | `Implemented` | `key` | Flips a `bool` state value |
 | `resetState` | `Implemented` | — | Resets screen state to initial values and re-evaluates reactive bindings |
 | `sequence` | `Implemented` | `actions` | Runs multiple actions in order |
-| `navigate` | `Implemented` | `presentation` (`push` / `modal`), `destination` (`screen` / `remotePayload` / `webView`), `data` (`{ fromState, static }`) | Navigates immediately; `remotePayload` shows a loading view while fetching via `AGUINetworkController` |
+| `navigate` | `Implemented` | `presentation` (`push` / `modal`), `destination` (`screen` / `remotePayload` / `webView`), `data` (`{ fromState, static }`) | Navigates immediately; `remotePayload` shows a loading view while fetching via `AGUINetworkController` (for `GET`/`query`, scalars stringify, `null` is omitted, arrays repeat keys, objects serialize as compact JSON; `data` is also injected into `$input`) |
 | `pop` | `Implemented` | — | Pops the top pushed screen (or dismisses modal if at modal root) |
 | `dismiss` | `Implemented` | — | Dismisses the active modal (or pops / dismisses root mini-app) |
 | `popToRoot` | `Implemented` | — | Pops all pushed screens back to the root of the current stack |
@@ -124,7 +124,7 @@ Views can reference a single named style (`"style": "title"`), an ordered list o
 | `image` | `base64` (`data`) | `Implemented` | Self-contained inline PNG/JPEG image in JSON |
 | `image` | `url` (`url`) | `Implemented` | Remote image loaded asynchronously via `AsyncImage` (supports `{{...}}` interpolation) |
 | `link` | `url` (`url`) | `Implemented` | External URL referenced by `link` or `webView` nodes |
-| `pdf` | `bundle` / `url` / `base64` | `Planned` | Deferred |
+| `pdf` | `url` (`url`) | `Partial` | Decodes cleanly and opens via `link`/`webView`; native inline PDFKit viewer is planned |
 
 ---
 

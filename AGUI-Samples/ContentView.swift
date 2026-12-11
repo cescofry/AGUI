@@ -172,9 +172,33 @@ private struct PayloadCardView: View {
 
 @MainActor
 @Observable
-private final class MiniAppDiagnosticsStore {
+private final class MiniAppSession {
     var networkEntries: [AGUINetworkLogEntry] = []
     var jsEntries: [AGUIJavaScriptLogEntry] = []
+    var toastMessage: String?
+
+    @ObservationIgnored lazy var networkController: AGUINetworkController = {
+        AGUINetworkController(
+            eventHandler: { [weak self] entry in
+                Task { @MainActor [weak self] in
+                    self?.recordNetwork(entry)
+                }
+            }
+        )
+    }()
+
+    @ObservationIgnored lazy var actionRegistry: AGUIActionRegistry = {
+        let registry = AGUIActionRegistry()
+        registry.register("pingHost") { [weak self] context in
+            let message = context.payload["message"]?.displayString ?? "Custom action triggered!"
+            context.state.set("status", to: .string("Host received: \(message)"))
+            self?.toastMessage = message
+        }
+        registry.onUnhandled { [weak self] context in
+            self?.toastMessage = "Unhandled custom action: \(context.actionName)"
+        }
+        return registry
+    }()
 
     func recordNetwork(_ entry: AGUINetworkLogEntry) {
         networkEntries.insert(entry, at: 0)
@@ -204,9 +228,8 @@ private struct PayloadMiniAppView: View {
     let payload: SavedPayload
     let onClose: () -> Void
 
-    @State private var hostToastMessage: String?
     @State private var isShowingInspector = false
-    @State private var diagnostics = MiniAppDiagnosticsStore()
+    @State private var session = MiniAppSession()
 
     private var sourceURL: URL? {
         if case .url(let raw) = payload.source {
@@ -215,39 +238,15 @@ private struct PayloadMiniAppView: View {
         return nil
     }
 
-    private var networkController: AGUINetworkController {
-        let diag = diagnostics
-        return AGUINetworkController(
-            eventHandler: { entry in
-                Task { @MainActor in
-                    diag.recordNetwork(entry)
-                }
-            }
-        )
-    }
-
-    private var actionRegistry: AGUIActionRegistry {
-        let registry = AGUIActionRegistry()
-        registry.register("pingHost") { context in
-            let message = context.payload["message"]?.displayString ?? "Custom action triggered!"
-            context.state.set("status", to: .string("Host received: \(message)"))
-            hostToastMessage = message
-        }
-        registry.onUnhandled { context in
-            hostToastMessage = "Unhandled custom action: \(context.actionName)"
-        }
-        return registry
-    }
-
     var body: some View {
         ZStack(alignment: .bottom) {
             AGUINavigationContainer(
                 document: payload.document,
                 sourceURL: sourceURL,
-                networkController: networkController,
-                actionRegistry: actionRegistry,
+                networkController: session.networkController,
+                actionRegistry: session.actionRegistry,
                 onJavaScriptLog: { entry in
-                    diagnostics.recordJS(entry)
+                    session.recordJS(entry)
                 },
                 onDismiss: onClose
             ) {
@@ -256,7 +255,7 @@ private struct PayloadMiniAppView: View {
                 }
             }
 
-            if let toast = hostToastMessage {
+            if let toast = session.toastMessage {
                 HStack(spacing: 8) {
                     Image(systemName: "bolt.circle.fill")
                     Text(toast)
@@ -268,14 +267,14 @@ private struct PayloadMiniAppView: View {
                 .background(.black.opacity(0.82), in: Capsule())
                 .padding(.bottom, 16)
                 .onTapGesture {
-                    hostToastMessage = nil
+                    session.toastMessage = nil
                 }
             }
         }
         .sheet(isPresented: $isShowingInspector) {
             PayloadInspectorSheet(
                 rawJSON: payload.rawJSON,
-                diagnostics: diagnostics
+                session: session
             )
         }
     }
@@ -289,7 +288,7 @@ private struct PayloadInspectorSheet: View {
     }
 
     let rawJSON: String
-    let diagnostics: MiniAppDiagnosticsStore
+    let session: MiniAppSession
 
     @Environment(\.dismiss) private var dismiss
     @State private var selectedTab: Tab = .json
@@ -299,9 +298,9 @@ private struct PayloadInspectorSheet: View {
         case .json:
             return tab.rawValue
         case .network:
-            return diagnostics.networkEntries.isEmpty ? tab.rawValue : "Network (\(diagnostics.networkEntries.count))"
+            return session.networkEntries.isEmpty ? tab.rawValue : "Network (\(session.networkEntries.count))"
         case .jsLogs:
-            return diagnostics.jsEntries.isEmpty ? tab.rawValue : "JS (\(diagnostics.jsEntries.count))"
+            return session.jsEntries.isEmpty ? tab.rawValue : "JS (\(session.jsEntries.count))"
         }
     }
 
@@ -335,14 +334,14 @@ private struct PayloadInspectorSheet: View {
                     }
 
                 case .network:
-                    if diagnostics.networkEntries.isEmpty {
+                    if session.networkEntries.isEmpty {
                         ContentUnavailableView(
                             "No Network Requests Yet",
                             systemImage: "network",
                             description: Text("Remote payload fetches triggered by this mini-app appear here.")
                         )
                     } else {
-                        List(diagnostics.networkEntries) { entry in
+                        List(session.networkEntries) { entry in
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
                                     Text(entry.method.rawValue)
@@ -374,14 +373,14 @@ private struct PayloadInspectorSheet: View {
                     }
 
                 case .jsLogs:
-                    if diagnostics.jsEntries.isEmpty {
+                    if session.jsEntries.isEmpty {
                         ContentUnavailableView(
                             "No JavaScript Logs Yet",
                             systemImage: "terminal",
                             description: Text("console.log/warn/error messages and caught JS exceptions appear here.")
                         )
                     } else {
-                        List(diagnostics.jsEntries) { entry in
+                        List(session.jsEntries) { entry in
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
                                     Text(entry.level.rawValue.uppercased())
@@ -409,16 +408,16 @@ private struct PayloadInspectorSheet: View {
             }
             .navigationTitle("Payload Inspector")
             .toolbar {
-                if selectedTab == .network && !diagnostics.networkEntries.isEmpty {
+                if selectedTab == .network && !session.networkEntries.isEmpty {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Clear") {
-                            diagnostics.clearNetwork()
+                            session.clearNetwork()
                         }
                     }
-                } else if selectedTab == .jsLogs && !diagnostics.jsEntries.isEmpty {
+                } else if selectedTab == .jsLogs && !session.jsEntries.isEmpty {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Clear") {
-                            diagnostics.clearJS()
+                            session.clearJS()
                         }
                     }
                 }
