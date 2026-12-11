@@ -126,6 +126,11 @@
       "maxWidth": "infinity",
       "cornerRadius": 10
     },
+    "errorText": {
+      "font": "caption",
+      "fontWeight": "semibold",
+      "foregroundColor": "red"
+    },
     "primaryButton": {
       "buttonStyle": "borderedProminent"
     },
@@ -449,6 +454,194 @@
           }
         ]
       }
+    },
+    "jsForm": {
+      "title": "JS Validated Form",
+      "state": {
+        "formUsername": "",
+        "formEmail": "",
+        "formCountry": "",
+        "canSubmit": false,
+        "emailError": "",
+        "validationSummary": "Fill in username, valid email, and country.",
+        "submissionPayload": null
+      },
+      "bindings": [
+        {
+          "id": "validateSignupForm",
+          "type": "javascript",
+          "inputs": [
+            "formUsername",
+            "formEmail",
+            "formCountry"
+          ],
+          "script": "const username = (inputs.formUsername || '').trim(); const email = (inputs.formEmail || '').trim(); const country = (inputs.formCountry || '').trim(); const emailOk = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email); const valid = username.length > 0 && emailOk && country.length > 0; const emailError = email.length > 0 && !emailOk ? 'Please enter a valid email address.' : ''; const summary = valid ? 'Ready to submit for ' + username + ' (' + country + ').' : 'Fill in username, valid email, and country.'; const payload = valid ? { username: username, email: email.toLowerCase(), country: country } : null; console.log('Validated form:', { valid: valid, country: country }); return { state: { canSubmit: valid, emailError: emailError, validationSummary: summary, submissionPayload: payload } };"
+        }
+      ],
+      "root": {
+        "type": "scroll",
+        "axis": "vertical",
+        "children": [
+          {
+            "type": "vstack",
+            "spacing": 16,
+            "alignment": "leading",
+            "style": "screen",
+            "children": [
+              {
+                "type": "vstack",
+                "spacing": 12,
+                "alignment": "leading",
+                "style": "card",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "JavaScriptCore Reactive Validation",
+                    "style": "sectionTitle"
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{validationSummary}}",
+                    "style": "subtitle"
+                  },
+                  {
+                    "type": "divider"
+                  },
+                  {
+                    "type": "text",
+                    "text": "USERNAME",
+                    "style": "fieldLabel"
+                  },
+                  {
+                    "type": "textField",
+                    "placeholder": "Enter username",
+                    "bind": "formUsername",
+                    "autocapitalization": "never",
+                    "autocorrectionDisabled": true
+                  },
+                  {
+                    "type": "text",
+                    "text": "EMAIL",
+                    "style": "fieldLabel"
+                  },
+                  {
+                    "type": "textField",
+                    "placeholder": "you@example.com",
+                    "bind": "formEmail",
+                    "keyboardType": "email",
+                    "autocapitalization": "never",
+                    "autocorrectionDisabled": true
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{emailError}}",
+                    "style": "errorText",
+                    "visibleWhen": "emailError"
+                  },
+                  {
+                    "type": "picker",
+                    "label": "Country",
+                    "placeholder": "Select a country…",
+                    "options": [
+                      "United States",
+                      "Italy",
+                      "United Kingdom",
+                      "Japan",
+                      "Canada",
+                      "Germany"
+                    ],
+                    "bind": "formCountry",
+                    "pickerStyle": "menu"
+                  },
+                  {
+                    "type": "button",
+                    "label": "Submit Validated Form",
+                    "systemImage": "paperplane.fill",
+                    "style": "primaryButton",
+                    "disabledWhen": "!canSubmit",
+                    "action": {
+                      "type": "javascript",
+                      "id": "submitValidatedForm",
+                      "inputs": [
+                        "submissionPayload"
+                      ],
+                      "script": "console.log('Submitting prepared payload:', inputs.submissionPayload); return { actions: [{ type: 'navigate', presentation: 'push', destination: { type: 'screen', screenId: 'jsFormSuccess' }, data: { static: { submission: inputs.submissionPayload } } }] };"
+                    }
+                  },
+                  {
+                    "type": "button",
+                    "label": "Trigger Safe JS Error (Check JS Logs)",
+                    "systemImage": "exclamationmark.triangle",
+                    "style": "secondaryButton",
+                    "action": {
+                      "type": "javascript",
+                      "id": "demoErrorIsolation",
+                      "script": "console.warn('Testing caught JS exception'); throw new Error('Simulated JS error — safely isolated');"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "jsFormSuccess": {
+      "title": "Submission Prepared",
+      "root": {
+        "type": "scroll",
+        "axis": "vertical",
+        "children": [
+          {
+            "type": "vstack",
+            "spacing": 16,
+            "alignment": "leading",
+            "style": "screen",
+            "children": [
+              {
+                "type": "vstack",
+                "spacing": 8,
+                "alignment": "leading",
+                "style": "card",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Payload Received from JS Binder",
+                    "style": "sectionTitle"
+                  },
+                  {
+                    "type": "divider"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Username: {{$input.submission.username}}",
+                    "style": "subtitle"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Email: {{$input.submission.email}}",
+                    "style": "subtitle"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Country: {{$input.submission.country}}",
+                    "style": "subtitle"
+                  }
+                ]
+              },
+              {
+                "type": "button",
+                "label": "Pop to Root",
+                "systemImage": "arrow.uturn.backward",
+                "style": "primaryButton",
+                "action": {
+                  "type": "popToRoot"
+                }
+              }
+            ]
+          }
+        ]
+      }
     }
   },
   "root": {
@@ -577,9 +770,23 @@
               },
               {
                 "type": "button",
+                "label": "Validated JS Form MVP (JavaScriptCore)",
+                "systemImage": "chevron.left.forwardslash.chevron.right",
+                "style": "primaryButton",
+                "action": {
+                  "type": "navigate",
+                  "presentation": "push",
+                  "destination": {
+                    "type": "screen",
+                    "screenId": "jsForm"
+                  }
+                }
+              },
+              {
+                "type": "button",
                 "label": "Push Embedded Screen (Timer + $input)",
                 "systemImage": "arrow.right.circle.fill",
-                "style": "primaryButton",
+                "style": "secondaryButton",
                 "action": {
                   "type": "navigate",
                   "presentation": "push",

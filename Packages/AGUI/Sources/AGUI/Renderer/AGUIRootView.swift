@@ -8,7 +8,7 @@ public struct AGUIRootView: View {
     public let activationInput: [String: AGUIValue]
     public let navigationController: AGUINavigationController?
     public let actionRegistry: AGUIActionRegistry?
-    public let onJavaScriptLog: (@Sendable (AGUIJavaScriptLogEntry) -> Void)?
+    public let onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)?
     public let resourceBundle: Bundle
 
     @State private var store: AGUIStateStore
@@ -19,7 +19,7 @@ public struct AGUIRootView: View {
         activationInput: [String: AGUIValue] = [:],
         navigationController: AGUINavigationController? = nil,
         actionRegistry: AGUIActionRegistry? = nil,
-        onJavaScriptLog: (@Sendable (AGUIJavaScriptLogEntry) -> Void)? = nil,
+        onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)? = nil,
         resourceBundle: Bundle = .main
     ) {
         self.document = document
@@ -48,7 +48,7 @@ public struct AGUIRootView: View {
         activationInput: [String: AGUIValue] = [:],
         navigationController: AGUINavigationController? = nil,
         actionRegistry: AGUIActionRegistry? = nil,
-        onJavaScriptLog: (@Sendable (AGUIJavaScriptLogEntry) -> Void)? = nil,
+        onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)? = nil,
         resourceBundle: Bundle = .main
     ) {
         self.document = document

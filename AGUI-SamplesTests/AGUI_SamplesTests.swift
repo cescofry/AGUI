@@ -203,9 +203,10 @@ final class AGUI_SamplesTests: XCTestCase {
             XCTFail("Expected base64 image artifact for embeddedBadge")
         }
 
-        // Verify the showcase exercises all catalogue views, navigation, lifecycle, timers, and dynamic controls with zero unknowns.
+        // Verify the showcase exercises all catalogue views, navigation, lifecycle, timers, dynamic controls, and JS binders with zero unknowns.
         var allNodes: [AGUINode] = []
         var allActions: [AGUIAction] = []
+        var allBindings: [AGUIBinding] = showcase.document.bindings
 
         func collectActions(_ actions: [AGUIAction]) {
             for action in actions {
@@ -240,6 +241,7 @@ final class AGUI_SamplesTests: XCTestCase {
             collectActions(lifecycle.willDeactivate)
         }
         for (_, screen) in showcase.document.screens {
+            allBindings.append(contentsOf: screen.bindings)
             collect(screen.root)
             if let lifecycle = screen.lifecycle {
                 collectActions(lifecycle.willActivate)
@@ -250,6 +252,7 @@ final class AGUI_SamplesTests: XCTestCase {
         let allKinds = allNodes.map(\.kind)
         XCTAssertFalse(allKinds.contains { if case .unknown = $0 { return true }; return false })
         XCTAssertFalse(allActions.contains { if case .unknown = $0 { return true }; return false })
+        XCTAssertFalse(allBindings.contains { if case .unknown = $0 { return true }; return false })
         XCTAssertTrue(allKinds.contains { if case .toggle = $0 { return true }; return false })
         XCTAssertTrue(allKinds.contains { if case .textField = $0 { return true }; return false })
         XCTAssertTrue(allKinds.contains { if case .textArea = $0 { return true }; return false })
@@ -263,11 +266,15 @@ final class AGUI_SamplesTests: XCTestCase {
         XCTAssertTrue(allKinds.contains { if case .webView = $0 { return true }; return false })
         XCTAssertTrue(allNodes.contains { $0.disabledWhen != nil })
 
-        // Verify screens, navigation destinations, lifecycle, and timer actions are exercised.
+        // Verify screens, navigation destinations, lifecycle, timers, and JS binders are exercised.
         XCTAssertNotNil(showcase.document.screens["details"])
         XCTAssertNotNil(showcase.document.screens["quickModal"])
+        XCTAssertNotNil(showcase.document.screens["jsForm"])
+        XCTAssertNotNil(showcase.document.screens["jsFormSuccess"])
         XCTAssertFalse(showcase.document.screens["details"]?.lifecycle?.willActivate.isEmpty ?? true)
         XCTAssertFalse(showcase.document.screens["details"]?.lifecycle?.willDeactivate.isEmpty ?? true)
+        XCTAssertTrue(allBindings.contains { if case .javascript = $0 { return true }; return false })
+        XCTAssertTrue(allActions.contains { if case .javascript = $0 { return true }; return false })
         XCTAssertTrue(allActions.contains { if case .navigate(.push, .screen, _) = $0 { return true }; return false })
         XCTAssertTrue(allActions.contains { if case .navigate(.modal, .screen, _) = $0 { return true }; return false })
         XCTAssertTrue(allActions.contains { if case .navigate(.push, .remotePayload, _) = $0 { return true }; return false })
@@ -275,7 +282,19 @@ final class AGUI_SamplesTests: XCTestCase {
         XCTAssertTrue(allActions.contains { if case .startTimer = $0 { return true }; return false })
         XCTAssertTrue(allActions.contains { if case .cancelTimer = $0 { return true }; return false })
         XCTAssertTrue(allActions.contains { if case .pop = $0 { return true }; return false })
+        XCTAssertTrue(allActions.contains { if case .popToRoot = $0 { return true }; return false })
         XCTAssertTrue(allActions.contains { if case .dismiss = $0 { return true }; return false })
+
+        // Execute the showcase's embedded jsForm screen reactive binder end-to-end to verify zero runtime JS bugs.
+        let jsFormDoc = try XCTUnwrap(showcase.document.makeScreenDocument(screenId: "jsForm"))
+        let formStore = AGUIStateStore(initialValues: jsFormDoc.state, bindings: jsFormDoc.bindings)
+        formStore.activate(lifecycle: jsFormDoc.lifecycle)
+        XCTAssertEqual(formStore["canSubmit"], .bool(false))
+        formStore.set("formUsername", to: .string("alex"))
+        formStore.set("formEmail", to: .string("alex@example.com"))
+        formStore.set("formCountry", to: .string("Italy"))
+        XCTAssertEqual(formStore["canSubmit"], .bool(true))
+        XCTAssertEqual(formStore.value(forPath: "submissionPayload.email"), .string("alex@example.com"))
     }
 
     func testNewViewsCodableBindingsAndLinkResolution() throws {
@@ -400,6 +419,29 @@ final class AGUI_SamplesTests: XCTestCase {
         } catch {
             XCTFail("Unexpected error: \(error)")
         }
+    }
+
+    func testPayloadLibraryStoreImportsFromURLUsingNetworkController() async throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("agui-net-import-\(UUID().uuidString)", isDirectory: true)
+        let storageURL = tempDir.appendingPathComponent("saved.json")
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let mock = SamplesMockNetworkController()
+        let json = """
+        {
+          "schemaVersion": "0.2",
+          "id": "url-loaded-app",
+          "title": "URL Loaded App",
+          "root": { "type": "text", "text": "Fetched via AGUINetworkController" }
+        }
+        """
+        mock.setResult(.success(AGUINetworkResponse(data: Data(json.utf8), statusCode: 200)))
+
+        let library = PayloadLibraryStore(storageURL: storageURL, bundle: .main, networkController: mock)
+        let saved = try await library.importFromURL("https://example.com/app.json")
+        XCTAssertEqual(saved.document.id, "url-loaded-app")
+        XCTAssertEqual(saved.source, .url("https://example.com/app.json"))
     }
 
     // MARK: - Phase 1: Structured AGUIValue & AGUINetworkController Tests
@@ -933,9 +975,7 @@ private final class SamplesMockNetworkController: AGUINetworkControlling, @unche
     }
 
     func send(_ request: AGUINetworkRequest) async throws -> AGUINetworkResponse {
-        lock.lock()
-        let result = nextResult
-        lock.unlock()
+        let result = lock.withLock { nextResult }
         return try result.get()
     }
 }

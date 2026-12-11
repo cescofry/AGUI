@@ -13,7 +13,7 @@ public final class AGUIStateStore {
     public private(set) var bindings: [AGUIBinding]
     public private(set) var javascriptLogs: [AGUIJavaScriptLogEntry] = []
 
-    @ObservationIgnored public var onJavaScriptLog: (@Sendable (AGUIJavaScriptLogEntry) -> Void)?
+    @ObservationIgnored public var onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)?
 
     private let initialValues: [String: AGUIValue]
     @ObservationIgnored private let jsEngine: AGUIJavaScriptEngine
@@ -25,7 +25,7 @@ public final class AGUIStateStore {
     public init(
         initialValues: [String: AGUIValue] = [:],
         bindings: [AGUIBinding] = [],
-        onJavaScriptLog: (@Sendable (AGUIJavaScriptLogEntry) -> Void)? = nil
+        onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)? = nil
     ) {
         self.values = initialValues
         self.initialValues = initialValues

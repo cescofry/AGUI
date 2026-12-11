@@ -65,9 +65,15 @@ final class PayloadLibraryStore {
 
     private let storageURL: URL
     private let bundle: Bundle
+    private let networkController: any AGUINetworkControlling
 
-    init(storageURL: URL? = nil, bundle: Bundle = .main) {
+    init(
+        storageURL: URL? = nil,
+        bundle: Bundle = .main,
+        networkController: any AGUINetworkControlling = AGUINetworkController.shared
+    ) {
         self.bundle = bundle
+        self.networkController = networkController
         if let storageURL {
             self.storageURL = storageURL
         } else {
@@ -125,19 +131,23 @@ final class PayloadLibraryStore {
     @discardableResult
     func importFromURL(_ rawURLString: String) async throws -> SavedPayload {
         let trimmed = rawURLString.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let url = URL(string: trimmed),
-              let scheme = url.scheme?.lowercased(),
-              scheme == "http" || scheme == "https" else {
-            throw PayloadLibraryError.invalidURL(rawURLString)
+        let request = AGUINetworkRequest(url: trimmed, method: .get)
+
+        let response: AGUINetworkResponse
+        do {
+            response = try await networkController.send(request)
+        } catch let networkError as AGUINetworkError {
+            switch networkError {
+            case .invalidURL, .unsupportedURLScheme:
+                throw PayloadLibraryError.invalidURL(rawURLString)
+            case .httpError(let statusCode, _):
+                throw PayloadLibraryError.httpError(statusCode: statusCode)
+            default:
+                throw networkError
+            }
         }
 
-        let (data, response) = try await URLSession.shared.data(from: url)
-        if let httpResponse = response as? HTTPURLResponse,
-           !(200...299).contains(httpResponse.statusCode) {
-            throw PayloadLibraryError.httpError(statusCode: httpResponse.statusCode)
-        }
-
-        return try importJSONData(data, source: .url(trimmed))
+        return try importJSONData(response.data, source: .url(trimmed))
     }
 
     @discardableResult

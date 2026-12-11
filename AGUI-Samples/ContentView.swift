@@ -172,25 +172,41 @@ private struct PayloadCardView: View {
 
 @MainActor
 @Observable
-private final class MiniAppNetworkLogStore {
-    var entries: [AGUINetworkLogEntry] = []
+private final class MiniAppDiagnosticsStore {
+    var networkEntries: [AGUINetworkLogEntry] = []
+    var jsEntries: [AGUIJavaScriptLogEntry] = []
 
-    func record(_ entry: AGUINetworkLogEntry) {
-        entries.insert(entry, at: 0)
-        if entries.count > 50 {
-            entries.removeLast(entries.count - 50)
+    func recordNetwork(_ entry: AGUINetworkLogEntry) {
+        networkEntries.insert(entry, at: 0)
+        if networkEntries.count > 50 {
+            networkEntries.removeLast(networkEntries.count - 50)
         }
+    }
+
+    func recordJS(_ entry: AGUIJavaScriptLogEntry) {
+        jsEntries.insert(entry, at: 0)
+        if jsEntries.count > 100 {
+            jsEntries.removeLast(jsEntries.count - 100)
+        }
+    }
+
+    func clearNetwork() {
+        networkEntries.removeAll()
+    }
+
+    func clearJS() {
+        jsEntries.removeAll()
     }
 }
 
-/// Isolated mini-app host with its own `AGUINavigationContainer`, network diagnostics, and state.
+/// Isolated mini-app host with its own `AGUINavigationContainer`, network + JS diagnostics, and isolated state.
 private struct PayloadMiniAppView: View {
     let payload: SavedPayload
     let onClose: () -> Void
 
     @State private var hostToastMessage: String?
     @State private var isShowingInspector = false
-    @State private var networkLogs = MiniAppNetworkLogStore()
+    @State private var diagnostics = MiniAppDiagnosticsStore()
 
     private var sourceURL: URL? {
         if case .url(let raw) = payload.source {
@@ -200,11 +216,11 @@ private struct PayloadMiniAppView: View {
     }
 
     private var networkController: AGUINetworkController {
-        let logStore = networkLogs
+        let diag = diagnostics
         return AGUINetworkController(
             eventHandler: { entry in
                 Task { @MainActor in
-                    logStore.record(entry)
+                    diag.recordNetwork(entry)
                 }
             }
         )
@@ -230,6 +246,9 @@ private struct PayloadMiniAppView: View {
                 sourceURL: sourceURL,
                 networkController: networkController,
                 actionRegistry: actionRegistry,
+                onJavaScriptLog: { entry in
+                    diagnostics.recordJS(entry)
+                },
                 onDismiss: onClose
             ) {
                 Button("Inspect", systemImage: "curlybraces") {
@@ -256,7 +275,7 @@ private struct PayloadMiniAppView: View {
         .sheet(isPresented: $isShowingInspector) {
             PayloadInspectorSheet(
                 rawJSON: payload.rawJSON,
-                networkEntries: networkLogs.entries
+                diagnostics: diagnostics
             )
         }
     }
@@ -266,21 +285,40 @@ private struct PayloadInspectorSheet: View {
     enum Tab: String, CaseIterable {
         case json = "JSON"
         case network = "Network"
+        case jsLogs = "JS Logs"
     }
 
     let rawJSON: String
-    let networkEntries: [AGUINetworkLogEntry]
+    let diagnostics: MiniAppDiagnosticsStore
 
     @Environment(\.dismiss) private var dismiss
     @State private var selectedTab: Tab = .json
+
+    private func label(for tab: Tab) -> String {
+        switch tab {
+        case .json:
+            return tab.rawValue
+        case .network:
+            return diagnostics.networkEntries.isEmpty ? tab.rawValue : "Network (\(diagnostics.networkEntries.count))"
+        case .jsLogs:
+            return diagnostics.jsEntries.isEmpty ? tab.rawValue : "JS (\(diagnostics.jsEntries.count))"
+        }
+    }
+
+    private func color(for level: AGUIJavaScriptLogEntry.Level) -> Color {
+        switch level {
+        case .log: return .blue
+        case .warn: return .orange
+        case .error: return .red
+        }
+    }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 Picker("Inspector", selection: $selectedTab) {
                     ForEach(Tab.allCases, id: \.self) { tab in
-                        Text(tab == .network && !networkEntries.isEmpty ? "Network (\(networkEntries.count))" : tab.rawValue)
-                            .tag(tab)
+                        Text(label(for: tab)).tag(tab)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -297,14 +335,14 @@ private struct PayloadInspectorSheet: View {
                     }
 
                 case .network:
-                    if networkEntries.isEmpty {
+                    if diagnostics.networkEntries.isEmpty {
                         ContentUnavailableView(
                             "No Network Requests Yet",
                             systemImage: "network",
                             description: Text("Remote payload fetches triggered by this mini-app appear here.")
                         )
                     } else {
-                        List(networkEntries) { entry in
+                        List(diagnostics.networkEntries) { entry in
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
                                     Text(entry.method.rawValue)
@@ -334,10 +372,56 @@ private struct PayloadInspectorSheet: View {
                             .padding(.vertical, 2)
                         }
                     }
+
+                case .jsLogs:
+                    if diagnostics.jsEntries.isEmpty {
+                        ContentUnavailableView(
+                            "No JavaScript Logs Yet",
+                            systemImage: "terminal",
+                            description: Text("console.log/warn/error messages and caught JS exceptions appear here.")
+                        )
+                    } else {
+                        List(diagnostics.jsEntries) { entry in
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text(entry.level.rawValue.uppercased())
+                                        .font(.caption2.monospaced().weight(.bold))
+                                        .foregroundStyle(color(for: entry.level))
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 2)
+                                        .background(color(for: entry.level).opacity(0.14), in: RoundedRectangle(cornerRadius: 4))
+                                    Text(entry.bindingId)
+                                        .font(.caption.monospaced().weight(.semibold))
+                                        .foregroundStyle(.secondary)
+                                    Spacer()
+                                    Text(entry.timestamp, style: .time)
+                                        .font(.caption2.monospaced())
+                                        .foregroundStyle(.tertiary)
+                                }
+                                Text(entry.message)
+                                    .font(.caption.monospaced())
+                                    .textSelection(.enabled)
+                            }
+                            .padding(.vertical, 2)
+                        }
+                    }
                 }
             }
             .navigationTitle("Payload Inspector")
             .toolbar {
+                if selectedTab == .network && !diagnostics.networkEntries.isEmpty {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Clear") {
+                            diagnostics.clearNetwork()
+                        }
+                    }
+                } else if selectedTab == .jsLogs && !diagnostics.jsEntries.isEmpty {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Clear") {
+                            diagnostics.clearJS()
+                        }
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
                         dismiss()

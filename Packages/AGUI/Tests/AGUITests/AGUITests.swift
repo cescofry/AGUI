@@ -1157,9 +1157,7 @@ private final class AGUIMockNetworkController: AGUINetworkControlling, @unchecke
     }
 
     func send(_ request: AGUINetworkRequest) async throws -> AGUINetworkResponse {
-        lock.lock()
-        let result = nextResult
-        lock.unlock()
+        let result = lock.withLock { nextResult }
         return try result.get()
     }
 }

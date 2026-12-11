@@ -67,7 +67,7 @@ public struct AGUIRemotePayloadView<LoadingView: View>: View {
     public let navigationController: AGUINavigationController
     public let networkController: any AGUINetworkControlling
     public let actionRegistry: AGUIActionRegistry?
-    public let onJavaScriptLog: (@Sendable (AGUIJavaScriptLogEntry) -> Void)?
+    public let onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)?
     public let resourceBundle: Bundle
     private let loadingView: () -> LoadingView
 
@@ -81,7 +81,7 @@ public struct AGUIRemotePayloadView<LoadingView: View>: View {
         navigationController: AGUINavigationController,
         networkController: any AGUINetworkControlling = AGUINetworkController.shared,
         actionRegistry: AGUIActionRegistry? = nil,
-        onJavaScriptLog: (@Sendable (AGUIJavaScriptLogEntry) -> Void)? = nil,
+        onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)? = nil,
         resourceBundle: Bundle = .main,
         @ViewBuilder loadingView: @escaping () -> LoadingView
     ) {
@@ -150,7 +150,7 @@ public extension AGUIRemotePayloadView where LoadingView == AGUIDefaultRemoteLoa
         navigationController: AGUINavigationController,
         networkController: any AGUINetworkControlling = AGUINetworkController.shared,
         actionRegistry: AGUIActionRegistry? = nil,
-        onJavaScriptLog: (@Sendable (AGUIJavaScriptLogEntry) -> Void)? = nil,
+        onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)? = nil,
         resourceBundle: Bundle = .main
     ) {
         self.init(
