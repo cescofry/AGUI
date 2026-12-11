@@ -38,10 +38,12 @@ public enum AGUIArtifactDecoder {
 struct AGUIArtifactImageView: View {
     let artifactId: String?
     let systemName: String?
+    let url: String?
     let contentMode: AGUIContentMode?
     let renderingMode: AGUIImageRenderingMode?
     let style: AGUIStyle
     let artifacts: [String: AGUIArtifact]
+    let store: AGUIStateStore
     let resourceBundle: Bundle
 
     private var shouldResizeSymbol: Bool {
@@ -54,7 +56,9 @@ struct AGUIArtifactImageView: View {
 
     var body: some View {
         if let systemName {
-            renderSymbol(name: systemName)
+            renderSymbol(name: store.interpolate(systemName))
+        } else if let url {
+            renderRemoteURL(store.interpolate(url), label: "image")
         } else if let artifactId, let artifact = artifacts[artifactId] {
             renderArtifact(artifact, id: artifactId)
         } else {
@@ -66,7 +70,7 @@ struct AGUIArtifactImageView: View {
     private func renderArtifact(_ artifact: AGUIArtifact, id: String) -> some View {
         switch artifact.source {
         case .sfSymbol(let name):
-            renderSymbol(name: name)
+            renderSymbol(name: store.interpolate(name))
 
         case .bundle(let name):
             renderBitmap(Image(name, bundle: resourceBundle))
@@ -79,25 +83,31 @@ struct AGUIArtifactImageView: View {
             }
 
         case .url(let urlString):
-            if let url = URL(string: urlString) {
-                AsyncImage(url: url) { phase in
-                    switch phase {
-                    case .empty:
-                        ProgressView()
-                    case .success(let image):
-                        renderBitmap(image)
-                    case .failure:
-                        missingView(label: "Failed: \(id)")
-                    @unknown default:
-                        EmptyView()
-                    }
-                }
-            } else {
-                missingView(label: "Invalid URL: \(id)")
-            }
+            renderRemoteURL(store.interpolate(urlString), label: id)
 
         case .unknown(let sourceType):
             missingView(label: "Unsupported source: \(sourceType)")
+        }
+    }
+
+    @ViewBuilder
+    private func renderRemoteURL(_ rawURL: String, label: String) -> some View {
+        let trimmed = rawURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty, let parsedURL = URL(string: trimmed), parsedURL.scheme != nil {
+            AsyncImage(url: parsedURL) { phase in
+                switch phase {
+                case .empty:
+                    ProgressView()
+                case .success(let image):
+                    renderBitmap(image)
+                case .failure:
+                    missingView(label: "Failed: \(label)")
+                @unknown default:
+                    EmptyView()
+                }
+            }
+        } else {
+            missingView(label: "Invalid URL: \(label)")
         }
     }
 

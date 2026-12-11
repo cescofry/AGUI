@@ -157,6 +157,33 @@ public struct AGUIPickerOption: Codable, Equatable, Identifiable, Sendable {
             try container.encodeIfPresent(systemImage, forKey: .systemImage)
         }
     }
+
+    /// Converts a dynamic state array of strings or `{ label, value, systemImage }` objects into picker options.
+    public static func fromStateValues(_ values: [AGUIValue]) -> [AGUIPickerOption] {
+        values.compactMap { item -> AGUIPickerOption? in
+            switch item {
+            case .string(let text):
+                return AGUIPickerOption(label: text, value: text)
+            case .int(let number):
+                let str = String(number)
+                return AGUIPickerOption(label: str, value: str)
+            case .double:
+                let str = item.displayString
+                return AGUIPickerOption(label: str, value: str)
+            case .object(let dict):
+                let valueStr = dict["value"]?.stringValue ?? dict["value"]?.displayString
+                let labelStr = dict["label"]?.stringValue ?? dict["label"]?.displayString
+                guard let resolvedValue = valueStr ?? labelStr else { return nil }
+                return AGUIPickerOption(
+                    label: labelStr ?? resolvedValue,
+                    value: resolvedValue,
+                    systemImage: dict["systemImage"]?.stringValue
+                )
+            case .bool, .null, .array:
+                return nil
+            }
+        }
+    }
 }
 
 public enum AGUIDatePickerComponent: String, Codable, Equatable, Hashable, Sendable {
@@ -261,6 +288,7 @@ public indirect enum AGUINodeKind: Equatable, Sendable {
     case image(
         artifactId: String?,
         systemName: String?,
+        url: String?,
         contentMode: AGUIContentMode?,
         renderingMode: AGUIImageRenderingMode?
     )
@@ -268,16 +296,14 @@ public indirect enum AGUINodeKind: Equatable, Sendable {
         label: String,
         systemImage: String?,
         actions: [AGUIAction],
-        role: AGUIButtonRole?,
-        disabledWhen: String?
+        role: AGUIButtonRole?
     )
     case divider
     case toggle(
         label: String,
         bind: String,
         systemImage: String?,
-        toggleStyle: AGUIToggleStyleToken?,
-        disabledWhen: String?
+        toggleStyle: AGUIToggleStyleToken?
     )
     case textField(
         placeholder: String,
@@ -288,22 +314,21 @@ public indirect enum AGUINodeKind: Equatable, Sendable {
         autocapitalization: AGUIAutocapitalization?,
         autocorrectionDisabled: Bool?,
         textFieldStyle: AGUITextFieldStyleToken?,
-        submitLabel: AGUISubmitLabel?,
-        disabledWhen: String?
+        submitLabel: AGUISubmitLabel?
     )
     case textArea(
         placeholder: String?,
         bind: String,
         minHeight: Double?,
-        autocorrectionDisabled: Bool?,
-        disabledWhen: String?
+        autocorrectionDisabled: Bool?
     )
     case picker(
         label: String,
         options: [AGUIPickerOption],
+        optionsBind: String?,
+        placeholder: String?,
         bind: String,
-        pickerStyle: AGUIPickerStyleToken?,
-        disabledWhen: String?
+        pickerStyle: AGUIPickerStyleToken?
     )
     case datePicker(
         label: String,
@@ -311,23 +336,20 @@ public indirect enum AGUINodeKind: Equatable, Sendable {
         displayedComponents: [AGUIDatePickerComponent]?,
         datePickerStyle: AGUIDatePickerStyleToken?,
         minDate: String?,
-        maxDate: String?,
-        disabledWhen: String?
+        maxDate: String?
     )
     case slider(
         bind: String,
         min: Double?,
         max: Double?,
         step: Double?,
-        label: String?,
-        disabledWhen: String?
+        label: String?
     )
     case link(
         label: String,
         url: String?,
         artifactId: String?,
-        systemImage: String?,
-        disabledWhen: String?
+        systemImage: String?
     )
     case map(
         latitude: Double?,
@@ -337,6 +359,11 @@ public indirect enum AGUINodeKind: Equatable, Sendable {
         markers: [AGUIMapMarker]?,
         mapStyle: AGUIMapStyleToken?,
         interactionModes: [AGUIMapInteractionMode]?
+    )
+    case webView(
+        url: String?,
+        artifactId: String?,
+        allowsBackForwardNavigationGestures: Bool?
     )
 
     // Forward-compatibility fallback
@@ -351,6 +378,7 @@ public struct AGUINode: Codable, Equatable, Sendable {
     public var styles: [String]?
     public var inlineStyle: AGUIStyle?
     public var visibleWhen: String?
+    public var disabledWhen: String?
 
     public init(
         id: String? = nil,
@@ -358,7 +386,8 @@ public struct AGUINode: Codable, Equatable, Sendable {
         style: String? = nil,
         styles: [String]? = nil,
         inlineStyle: AGUIStyle? = nil,
-        visibleWhen: String? = nil
+        visibleWhen: String? = nil,
+        disabledWhen: String? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -366,6 +395,7 @@ public struct AGUINode: Codable, Equatable, Sendable {
         self.styles = styles
         self.inlineStyle = inlineStyle
         self.visibleWhen = visibleWhen
+        self.disabledWhen = disabledWhen
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -375,6 +405,7 @@ public struct AGUINode: Codable, Equatable, Sendable {
         case styles
         case inlineStyle
         case visibleWhen
+        case disabledWhen
 
         // Container keys
         case spacing
@@ -401,7 +432,6 @@ public struct AGUINode: Codable, Equatable, Sendable {
         case action
         case actions
         case role
-        case disabledWhen
 
         // Input binding & control keys
         case bind
@@ -415,6 +445,7 @@ public struct AGUINode: Codable, Equatable, Sendable {
         case submitLabel
         case minHeight
         case options
+        case optionsBind
         case pickerStyle
         case displayedComponents
         case datePickerStyle
@@ -433,6 +464,9 @@ public struct AGUINode: Codable, Equatable, Sendable {
         case markers
         case mapStyle
         case interactionModes
+
+        // WebView keys
+        case allowsBackForwardNavigationGestures
     }
 
     public init(from decoder: Decoder) throws {
@@ -442,6 +476,7 @@ public struct AGUINode: Codable, Equatable, Sendable {
         self.styles = try container.decodeIfPresent([String].self, forKey: .styles)
         self.inlineStyle = try container.decodeIfPresent(AGUIStyle.self, forKey: .inlineStyle)
         self.visibleWhen = try container.decodeIfPresent(String.self, forKey: .visibleWhen)
+        self.disabledWhen = try container.decodeIfPresent(String.self, forKey: .disabledWhen)
 
         let rawType = try container.decode(String.self, forKey: .type)
         switch rawType {
@@ -481,11 +516,13 @@ public struct AGUINode: Codable, Equatable, Sendable {
         case "image":
             let artifactId = try container.decodeIfPresent(String.self, forKey: .artifactId)
             let systemName = try container.decodeIfPresent(String.self, forKey: .systemName)
+            let url = try container.decodeIfPresent(String.self, forKey: .url)
             let contentMode = try container.decodeIfPresent(AGUIContentMode.self, forKey: .contentMode)
             let renderingMode = try container.decodeIfPresent(AGUIImageRenderingMode.self, forKey: .renderingMode)
             self.kind = .image(
                 artifactId: artifactId,
                 systemName: systemName,
+                url: url,
                 contentMode: contentMode,
                 renderingMode: renderingMode
             )
@@ -501,13 +538,11 @@ public struct AGUINode: Codable, Equatable, Sendable {
             }
             resolvedActions.append(contentsOf: multipleActions)
             let role = try container.decodeIfPresent(AGUIButtonRole.self, forKey: .role)
-            let disabledWhen = try container.decodeIfPresent(String.self, forKey: .disabledWhen)
             self.kind = .button(
                 label: label,
                 systemImage: systemImage,
                 actions: resolvedActions,
-                role: role,
-                disabledWhen: disabledWhen
+                role: role
             )
 
         case "divider":
@@ -518,13 +553,11 @@ public struct AGUINode: Codable, Equatable, Sendable {
             let bind = try container.decode(String.self, forKey: .bind)
             let systemImage = try container.decodeIfPresent(String.self, forKey: .systemImage)
             let toggleStyle = try container.decodeIfPresent(AGUIToggleStyleToken.self, forKey: .toggleStyle)
-            let disabledWhen = try container.decodeIfPresent(String.self, forKey: .disabledWhen)
             self.kind = .toggle(
                 label: label,
                 bind: bind,
                 systemImage: systemImage,
-                toggleStyle: toggleStyle,
-                disabledWhen: disabledWhen
+                toggleStyle: toggleStyle
             )
 
         case "textField":
@@ -537,7 +570,6 @@ public struct AGUINode: Codable, Equatable, Sendable {
             let autocorrectionDisabled = try container.decodeIfPresent(Bool.self, forKey: .autocorrectionDisabled)
             let textFieldStyle = try container.decodeIfPresent(AGUITextFieldStyleToken.self, forKey: .textFieldStyle)
             let submitLabel = try container.decodeIfPresent(AGUISubmitLabel.self, forKey: .submitLabel)
-            let disabledWhen = try container.decodeIfPresent(String.self, forKey: .disabledWhen)
             self.kind = .textField(
                 placeholder: placeholder,
                 label: label,
@@ -547,8 +579,7 @@ public struct AGUINode: Codable, Equatable, Sendable {
                 autocapitalization: autocapitalization,
                 autocorrectionDisabled: autocorrectionDisabled,
                 textFieldStyle: textFieldStyle,
-                submitLabel: submitLabel,
-                disabledWhen: disabledWhen
+                submitLabel: submitLabel
             )
 
         case "textArea", "textarea":
@@ -556,27 +587,27 @@ public struct AGUINode: Codable, Equatable, Sendable {
             let bind = try container.decode(String.self, forKey: .bind)
             let minHeight = try container.decodeIfPresent(Double.self, forKey: .minHeight)
             let autocorrectionDisabled = try container.decodeIfPresent(Bool.self, forKey: .autocorrectionDisabled)
-            let disabledWhen = try container.decodeIfPresent(String.self, forKey: .disabledWhen)
             self.kind = .textArea(
                 placeholder: placeholder,
                 bind: bind,
                 minHeight: minHeight,
-                autocorrectionDisabled: autocorrectionDisabled,
-                disabledWhen: disabledWhen
+                autocorrectionDisabled: autocorrectionDisabled
             )
 
         case "picker":
             let label = try container.decodeIfPresent(String.self, forKey: .label) ?? ""
             let options = try container.decodeIfPresent([AGUIPickerOption].self, forKey: .options) ?? []
+            let optionsBind = try container.decodeIfPresent(String.self, forKey: .optionsBind)
+            let placeholder = try container.decodeIfPresent(String.self, forKey: .placeholder)
             let bind = try container.decode(String.self, forKey: .bind)
             let pickerStyle = try container.decodeIfPresent(AGUIPickerStyleToken.self, forKey: .pickerStyle)
-            let disabledWhen = try container.decodeIfPresent(String.self, forKey: .disabledWhen)
             self.kind = .picker(
                 label: label,
                 options: options,
+                optionsBind: optionsBind,
+                placeholder: placeholder,
                 bind: bind,
-                pickerStyle: pickerStyle,
-                disabledWhen: disabledWhen
+                pickerStyle: pickerStyle
             )
 
         case "datePicker":
@@ -586,15 +617,13 @@ public struct AGUINode: Codable, Equatable, Sendable {
             let datePickerStyle = try container.decodeIfPresent(AGUIDatePickerStyleToken.self, forKey: .datePickerStyle)
             let minDate = try container.decodeIfPresent(String.self, forKey: .minDate)
             let maxDate = try container.decodeIfPresent(String.self, forKey: .maxDate)
-            let disabledWhen = try container.decodeIfPresent(String.self, forKey: .disabledWhen)
             self.kind = .datePicker(
                 label: label,
                 bind: bind,
                 displayedComponents: displayedComponents,
                 datePickerStyle: datePickerStyle,
                 minDate: minDate,
-                maxDate: maxDate,
-                disabledWhen: disabledWhen
+                maxDate: maxDate
             )
 
         case "slider":
@@ -603,14 +632,12 @@ public struct AGUINode: Codable, Equatable, Sendable {
             let max = try container.decodeIfPresent(Double.self, forKey: .max)
             let step = try container.decodeIfPresent(Double.self, forKey: .step)
             let label = try container.decodeIfPresent(String.self, forKey: .label)
-            let disabledWhen = try container.decodeIfPresent(String.self, forKey: .disabledWhen)
             self.kind = .slider(
                 bind: bind,
                 min: min,
                 max: max,
                 step: step,
-                label: label,
-                disabledWhen: disabledWhen
+                label: label
             )
 
         case "link":
@@ -618,13 +645,11 @@ public struct AGUINode: Codable, Equatable, Sendable {
             let url = try container.decodeIfPresent(String.self, forKey: .url)
             let artifactId = try container.decodeIfPresent(String.self, forKey: .artifactId)
             let systemImage = try container.decodeIfPresent(String.self, forKey: .systemImage)
-            let disabledWhen = try container.decodeIfPresent(String.self, forKey: .disabledWhen)
             self.kind = .link(
                 label: label,
                 url: url,
                 artifactId: artifactId,
-                systemImage: systemImage,
-                disabledWhen: disabledWhen
+                systemImage: systemImage
             )
 
         case "map":
@@ -645,6 +670,16 @@ public struct AGUINode: Codable, Equatable, Sendable {
                 interactionModes: interactionModes
             )
 
+        case "webView", "webview":
+            let url = try container.decodeIfPresent(String.self, forKey: .url)
+            let artifactId = try container.decodeIfPresent(String.self, forKey: .artifactId)
+            let allowsBackForward = try container.decodeIfPresent(Bool.self, forKey: .allowsBackForwardNavigationGestures)
+            self.kind = .webView(
+                url: url,
+                artifactId: artifactId,
+                allowsBackForwardNavigationGestures: allowsBackForward
+            )
+
         default:
             self.kind = .unknown(type: rawType)
         }
@@ -657,6 +692,7 @@ public struct AGUINode: Codable, Equatable, Sendable {
         try container.encodeIfPresent(styles, forKey: .styles)
         try container.encodeIfPresent(inlineStyle, forKey: .inlineStyle)
         try container.encodeIfPresent(visibleWhen, forKey: .visibleWhen)
+        try container.encodeIfPresent(disabledWhen, forKey: .disabledWhen)
 
         switch kind {
         case .vstack(let spacing, let alignment, let children):
@@ -692,14 +728,15 @@ public struct AGUINode: Codable, Equatable, Sendable {
             try container.encodeIfPresent(lineLimit, forKey: .lineLimit)
             try container.encodeIfPresent(multilineAlignment, forKey: .multilineAlignment)
 
-        case .image(let artifactId, let systemName, let contentMode, let renderingMode):
+        case .image(let artifactId, let systemName, let url, let contentMode, let renderingMode):
             try container.encode("image", forKey: .type)
             try container.encodeIfPresent(artifactId, forKey: .artifactId)
             try container.encodeIfPresent(systemName, forKey: .systemName)
+            try container.encodeIfPresent(url, forKey: .url)
             try container.encodeIfPresent(contentMode, forKey: .contentMode)
             try container.encodeIfPresent(renderingMode, forKey: .renderingMode)
 
-        case .button(let label, let systemImage, let actions, let role, let disabledWhen):
+        case .button(let label, let systemImage, let actions, let role):
             try container.encode("button", forKey: .type)
             try container.encode(label, forKey: .label)
             try container.encodeIfPresent(systemImage, forKey: .systemImage)
@@ -709,18 +746,16 @@ public struct AGUINode: Codable, Equatable, Sendable {
                 try container.encode(actions, forKey: .actions)
             }
             try container.encodeIfPresent(role, forKey: .role)
-            try container.encodeIfPresent(disabledWhen, forKey: .disabledWhen)
 
         case .divider:
             try container.encode("divider", forKey: .type)
 
-        case .toggle(let label, let bind, let systemImage, let toggleStyle, let disabledWhen):
+        case .toggle(let label, let bind, let systemImage, let toggleStyle):
             try container.encode("toggle", forKey: .type)
             try container.encode(label, forKey: .label)
             try container.encode(bind, forKey: .bind)
             try container.encodeIfPresent(systemImage, forKey: .systemImage)
             try container.encodeIfPresent(toggleStyle, forKey: .toggleStyle)
-            try container.encodeIfPresent(disabledWhen, forKey: .disabledWhen)
 
         case .textField(
             let placeholder,
@@ -731,8 +766,7 @@ public struct AGUINode: Codable, Equatable, Sendable {
             let autocapitalization,
             let autocorrectionDisabled,
             let textFieldStyle,
-            let submitLabel,
-            let disabledWhen
+            let submitLabel
         ):
             try container.encode("textField", forKey: .type)
             try container.encode(placeholder, forKey: .placeholder)
@@ -744,25 +778,26 @@ public struct AGUINode: Codable, Equatable, Sendable {
             try container.encodeIfPresent(autocorrectionDisabled, forKey: .autocorrectionDisabled)
             try container.encodeIfPresent(textFieldStyle, forKey: .textFieldStyle)
             try container.encodeIfPresent(submitLabel, forKey: .submitLabel)
-            try container.encodeIfPresent(disabledWhen, forKey: .disabledWhen)
 
-        case .textArea(let placeholder, let bind, let minHeight, let autocorrectionDisabled, let disabledWhen):
+        case .textArea(let placeholder, let bind, let minHeight, let autocorrectionDisabled):
             try container.encode("textArea", forKey: .type)
             try container.encodeIfPresent(placeholder, forKey: .placeholder)
             try container.encode(bind, forKey: .bind)
             try container.encodeIfPresent(minHeight, forKey: .minHeight)
             try container.encodeIfPresent(autocorrectionDisabled, forKey: .autocorrectionDisabled)
-            try container.encodeIfPresent(disabledWhen, forKey: .disabledWhen)
 
-        case .picker(let label, let options, let bind, let pickerStyle, let disabledWhen):
+        case .picker(let label, let options, let optionsBind, let placeholder, let bind, let pickerStyle):
             try container.encode("picker", forKey: .type)
             try container.encode(label, forKey: .label)
-            try container.encode(options, forKey: .options)
+            if !options.isEmpty {
+                try container.encode(options, forKey: .options)
+            }
+            try container.encodeIfPresent(optionsBind, forKey: .optionsBind)
+            try container.encodeIfPresent(placeholder, forKey: .placeholder)
             try container.encode(bind, forKey: .bind)
             try container.encodeIfPresent(pickerStyle, forKey: .pickerStyle)
-            try container.encodeIfPresent(disabledWhen, forKey: .disabledWhen)
 
-        case .datePicker(let label, let bind, let displayedComponents, let datePickerStyle, let minDate, let maxDate, let disabledWhen):
+        case .datePicker(let label, let bind, let displayedComponents, let datePickerStyle, let minDate, let maxDate):
             try container.encode("datePicker", forKey: .type)
             try container.encode(label, forKey: .label)
             try container.encode(bind, forKey: .bind)
@@ -770,24 +805,21 @@ public struct AGUINode: Codable, Equatable, Sendable {
             try container.encodeIfPresent(datePickerStyle, forKey: .datePickerStyle)
             try container.encodeIfPresent(minDate, forKey: .minDate)
             try container.encodeIfPresent(maxDate, forKey: .maxDate)
-            try container.encodeIfPresent(disabledWhen, forKey: .disabledWhen)
 
-        case .slider(let bind, let min, let max, let step, let label, let disabledWhen):
+        case .slider(let bind, let min, let max, let step, let label):
             try container.encode("slider", forKey: .type)
             try container.encode(bind, forKey: .bind)
             try container.encodeIfPresent(min, forKey: .min)
             try container.encodeIfPresent(max, forKey: .max)
             try container.encodeIfPresent(step, forKey: .step)
             try container.encodeIfPresent(label, forKey: .label)
-            try container.encodeIfPresent(disabledWhen, forKey: .disabledWhen)
 
-        case .link(let label, let url, let artifactId, let systemImage, let disabledWhen):
+        case .link(let label, let url, let artifactId, let systemImage):
             try container.encode("link", forKey: .type)
             try container.encode(label, forKey: .label)
             try container.encodeIfPresent(url, forKey: .url)
             try container.encodeIfPresent(artifactId, forKey: .artifactId)
             try container.encodeIfPresent(systemImage, forKey: .systemImage)
-            try container.encodeIfPresent(disabledWhen, forKey: .disabledWhen)
 
         case .map(let latitude, let longitude, let latitudeDelta, let longitudeDelta, let markers, let mapStyle, let interactionModes):
             try container.encode("map", forKey: .type)
@@ -798,6 +830,12 @@ public struct AGUINode: Codable, Equatable, Sendable {
             try container.encodeIfPresent(markers, forKey: .markers)
             try container.encodeIfPresent(mapStyle, forKey: .mapStyle)
             try container.encodeIfPresent(interactionModes, forKey: .interactionModes)
+
+        case .webView(let url, let artifactId, let allowsBackForward):
+            try container.encode("webView", forKey: .type)
+            try container.encodeIfPresent(url, forKey: .url)
+            try container.encodeIfPresent(artifactId, forKey: .artifactId)
+            try container.encodeIfPresent(allowsBackForward, forKey: .allowsBackForwardNavigationGestures)
 
         case .unknown(let type):
             try container.encode(type, forKey: .type)

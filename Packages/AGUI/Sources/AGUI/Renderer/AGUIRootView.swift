@@ -1,8 +1,12 @@
 import SwiftUI
 
-/// Top-level SwiftUI view that renders an `AGUIDocument`.
+/// Top-level SwiftUI view that renders a single `AGUIDocument` with lifecycle support.
+/// For full multi-screen push/modal navigation, use `AGUINavigationContainer`.
 public struct AGUIRootView: View {
     public let document: AGUIDocument
+    public let sourceURL: URL?
+    public let activationInput: [String: AGUIValue]
+    public let navigationController: AGUINavigationController?
     public let actionRegistry: AGUIActionRegistry?
     public let resourceBundle: Bundle
 
@@ -10,25 +14,50 @@ public struct AGUIRootView: View {
 
     public init(
         document: AGUIDocument,
+        sourceURL: URL? = nil,
+        activationInput: [String: AGUIValue] = [:],
+        navigationController: AGUINavigationController? = nil,
         actionRegistry: AGUIActionRegistry? = nil,
         resourceBundle: Bundle = .main
     ) {
         self.document = document
+        self.sourceURL = sourceURL
+        self.activationInput = activationInput
+        self.navigationController = navigationController
         self.actionRegistry = actionRegistry
         self.resourceBundle = resourceBundle
-        self._store = State(initialValue: AGUIStateStore(initialValues: document.state))
+
+        var seededState = document.state
+        seededState["$input"] = .object(activationInput)
+        self._store = State(initialValue: AGUIStateStore(initialValues: seededState))
     }
 
     public init(
         document: AGUIDocument,
         store: AGUIStateStore,
+        sourceURL: URL? = nil,
+        activationInput: [String: AGUIValue] = [:],
+        navigationController: AGUINavigationController? = nil,
         actionRegistry: AGUIActionRegistry? = nil,
         resourceBundle: Bundle = .main
     ) {
         self.document = document
+        self.sourceURL = sourceURL
+        self.activationInput = activationInput
+        self.navigationController = navigationController
         self.actionRegistry = actionRegistry
         self.resourceBundle = resourceBundle
         self._store = State(initialValue: store)
+    }
+
+    private var actionContext: AGUIActionExecutionContext {
+        AGUIActionExecutionContext(
+            document: document,
+            sourceURL: sourceURL,
+            registry: actionRegistry,
+            navigation: navigationController,
+            activationInput: activationInput
+        )
     }
 
     public var body: some View {
@@ -36,8 +65,21 @@ public struct AGUIRootView: View {
             node: document.root,
             document: document,
             store: store,
-            actionRegistry: actionRegistry,
+            actionContext: actionContext,
             resourceBundle: resourceBundle
         )
+        .onAppear {
+            store.activate(
+                input: activationInput,
+                lifecycle: document.lifecycle,
+                context: actionContext
+            )
+        }
+        .onDisappear {
+            store.deactivate(
+                lifecycle: document.lifecycle,
+                context: actionContext
+            )
+        }
     }
 }

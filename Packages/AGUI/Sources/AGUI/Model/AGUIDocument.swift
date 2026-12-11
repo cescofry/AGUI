@@ -12,6 +12,8 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
     public var state: [String: AGUIValue]
     public var styles: [String: AGUIStyle]
     public var artifacts: [String: AGUIArtifact]
+    public var screens: [String: AGUIScreen]
+    public var lifecycle: AGUILifecycle?
     public var root: AGUINode
 
     public init(
@@ -23,6 +25,8 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         state: [String: AGUIValue] = [:],
         styles: [String: AGUIStyle] = [:],
         artifacts: [String: AGUIArtifact] = [:],
+        screens: [String: AGUIScreen] = [:],
+        lifecycle: AGUILifecycle? = nil,
         root: AGUINode
     ) {
         self.schemaVersion = schemaVersion
@@ -33,6 +37,8 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         self.state = state
         self.styles = styles
         self.artifacts = artifacts
+        self.screens = screens
+        self.lifecycle = lifecycle
         self.root = root
     }
 
@@ -45,6 +51,8 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         case state
         case styles
         case artifacts
+        case screens
+        case lifecycle
         case root
     }
 
@@ -58,7 +66,32 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         self.state = try container.decodeIfPresent([String: AGUIValue].self, forKey: .state) ?? [:]
         self.styles = try container.decodeIfPresent([String: AGUIStyle].self, forKey: .styles) ?? [:]
         self.artifacts = try container.decodeIfPresent([String: AGUIArtifact].self, forKey: .artifacts) ?? [:]
+        self.screens = try container.decodeIfPresent([String: AGUIScreen].self, forKey: .screens) ?? [:]
+        self.lifecycle = try container.decodeIfPresent(AGUILifecycle.self, forKey: .lifecycle)
         self.root = try container.decode(AGUINode.self, forKey: .root)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(schemaVersion, forKey: .schemaVersion)
+        try container.encode(id, forKey: .id)
+        try container.encode(title, forKey: .title)
+        try container.encodeIfPresent(description, forKey: .description)
+        try container.encodeIfPresent(icon, forKey: .icon)
+        if !state.isEmpty {
+            try container.encode(state, forKey: .state)
+        }
+        if !styles.isEmpty {
+            try container.encode(styles, forKey: .styles)
+        }
+        if !artifacts.isEmpty {
+            try container.encode(artifacts, forKey: .artifacts)
+        }
+        if !screens.isEmpty {
+            try container.encode(screens, forKey: .screens)
+        }
+        try container.encodeIfPresent(lifecycle, forKey: .lifecycle)
+        try container.encode(root, forKey: .root)
     }
 
     /// Resolves named styles (`node.style`, `node.styles`) and `node.inlineStyle` in left-to-right precedence order.
@@ -78,5 +111,24 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
             resolved = resolved.merged(with: inline)
         }
         return resolved
+    }
+
+    /// Materializes an embedded screen from `screens[screenId]` into a standalone `AGUIDocument`
+    /// with isolated state while inheriting and merging styles, artifacts, and sibling screens.
+    public func makeScreenDocument(screenId: String) -> AGUIDocument? {
+        guard let screen = screens[screenId] else { return nil }
+        return AGUIDocument(
+            schemaVersion: schemaVersion,
+            id: "\(id)#\(screenId)",
+            title: screen.title ?? title,
+            description: nil,
+            icon: icon,
+            state: screen.state,
+            styles: styles.merging(screen.styles) { _, screenStyle in screenStyle },
+            artifacts: artifacts.merging(screen.artifacts) { _, screenArtifact in screenArtifact },
+            screens: screens,
+            lifecycle: screen.lifecycle,
+            root: screen.root
+        )
     }
 }

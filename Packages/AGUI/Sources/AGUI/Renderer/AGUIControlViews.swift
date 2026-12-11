@@ -26,8 +26,8 @@ public enum AGUILinkResolver {
         }
         if let artifactId, let artifact = artifacts[artifactId] {
             if case .url(let artifactURL) = artifact.source {
-                let trimmed = artifactURL.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !trimmed.isEmpty, let parsed = URL(string: trimmed), parsed.scheme != nil {
+                let interpolated = store.interpolate(artifactURL).trimmingCharacters(in: .whitespacesAndNewlines)
+                if !interpolated.isEmpty, let parsed = URL(string: interpolated), parsed.scheme != nil {
                     return parsed
                 }
             }
@@ -43,12 +43,10 @@ struct AGUIToggleView: View {
     let bind: String
     let systemImage: String?
     let toggleStyle: AGUIToggleStyleToken?
-    let disabledWhen: String?
     let store: AGUIStateStore
 
     var body: some View {
         let resolvedLabel = store.interpolate(label)
-        let isDisabled = disabledWhen.map { store.evaluateCondition($0) } ?? false
 
         Toggle(isOn: store.boolBinding(for: bind)) {
             if let systemImage, !systemImage.isEmpty {
@@ -58,7 +56,6 @@ struct AGUIToggleView: View {
             }
         }
         .modifier(AGUIToggleStyleModifier(token: toggleStyle))
-        .disabled(isDisabled)
     }
 }
 
@@ -74,7 +71,6 @@ struct AGUITextFieldView: View {
     let autocorrectionDisabled: Bool?
     let textFieldStyle: AGUITextFieldStyleToken?
     let submitLabel: AGUISubmitLabel?
-    let disabledWhen: String?
     let style: AGUIStyle
     let store: AGUIStateStore
 
@@ -92,7 +88,6 @@ struct AGUITextFieldView: View {
         let resolvedPlaceholder = store.interpolate(placeholder)
         let resolvedLabel = label.map { store.interpolate($0) }
         let binding = store.stringBinding(for: bind)
-        let isDisabled = disabledWhen.map { store.evaluateCondition($0) } ?? false
 
         field(label: resolvedLabel, placeholder: resolvedPlaceholder, binding: binding)
             .modifier(AGUITextFieldStyleModifier(token: effectiveStyle))
@@ -100,7 +95,6 @@ struct AGUITextFieldView: View {
             .modifier(AGUIAutocapitalizationModifier(autocapitalization: autocapitalization))
             .modifier(OptionalAutocorrectionModifier(disabled: autocorrectionDisabled))
             .modifier(OptionalSubmitLabelModifier(submitLabel: submitLabel))
-            .disabled(isDisabled)
     }
 
     @ViewBuilder
@@ -128,7 +122,6 @@ struct AGUITextAreaView: View {
     let bind: String
     let minHeight: Double?
     let autocorrectionDisabled: Bool?
-    let disabledWhen: String?
     let style: AGUIStyle
     let store: AGUIStateStore
 
@@ -148,7 +141,6 @@ struct AGUITextAreaView: View {
 
     var body: some View {
         let binding = store.stringBinding(for: bind)
-        let isDisabled = disabledWhen.map { store.evaluateCondition($0) } ?? false
         let resolvedPlaceholder = placeholder.map { store.interpolate($0) } ?? ""
 
         ZStack(alignment: .topLeading) {
@@ -167,7 +159,6 @@ struct AGUITextAreaView: View {
         }
         .frame(minHeight: resolvedMinHeight, alignment: .topLeading)
         .modifier(DefaultTextAreaChromeModifier(enabled: !hasCustomContainerStyle))
-        .disabled(isDisabled)
     }
 }
 
@@ -176,24 +167,50 @@ struct AGUITextAreaView: View {
 struct AGUIPickerView: View {
     let label: String
     let options: [AGUIPickerOption]
+    let optionsBind: String?
+    let placeholder: String?
     let bind: String
     let pickerStyle: AGUIPickerStyleToken?
-    let disabledWhen: String?
     let store: AGUIStateStore
+
+    private var resolvedOptions: [AGUIPickerOption] {
+        var base: [AGUIPickerOption]
+        if let optionsBind, let array = store.value(forPath: optionsBind)?.arrayValue {
+            base = AGUIPickerOption.fromStateValues(array)
+        } else {
+            base = options
+        }
+
+        if let placeholder, !placeholder.isEmpty, !base.contains(where: { $0.value.isEmpty }) {
+            let resolvedPlaceholder = store.interpolate(placeholder)
+            base.insert(AGUIPickerOption(label: resolvedPlaceholder, value: ""), at: 0)
+        }
+        return base
+    }
 
     var body: some View {
         let resolvedLabel = store.interpolate(label)
-        let defaultOption = options.first?.value ?? ""
+        let currentOptions = resolvedOptions
+        let defaultOption = placeholder != nil ? "" : (currentOptions.first?.value ?? "")
         let binding = store.stringBinding(for: bind, default: defaultOption)
-        let isDisabled = disabledWhen.map { store.evaluateCondition($0) } ?? false
 
         Group {
-            if resolvedLabel.isEmpty {
-                pickerControl(label: "", binding: binding)
+            if currentOptions.isEmpty {
+                if resolvedLabel.isEmpty {
+                    Text(placeholder.map { store.interpolate($0) } ?? "No options")
+                        .foregroundStyle(.secondary)
+                } else {
+                    LabeledContent(resolvedLabel) {
+                        Text(placeholder.map { store.interpolate($0) } ?? "No options")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            } else if resolvedLabel.isEmpty {
+                pickerControl(label: "", options: currentOptions, binding: binding)
                     .labelsHidden()
             } else if pickerStyle == nil || pickerStyle == .automatic || pickerStyle == .menu {
                 LabeledContent(resolvedLabel) {
-                    pickerControl(label: resolvedLabel, binding: binding)
+                    pickerControl(label: resolvedLabel, options: currentOptions, binding: binding)
                         .labelsHidden()
                 }
             } else if pickerStyle == .segmented {
@@ -201,18 +218,21 @@ struct AGUIPickerView: View {
                     Text(resolvedLabel)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                    pickerControl(label: resolvedLabel, binding: binding)
+                    pickerControl(label: resolvedLabel, options: currentOptions, binding: binding)
                         .labelsHidden()
                 }
             } else {
-                pickerControl(label: resolvedLabel, binding: binding)
+                pickerControl(label: resolvedLabel, options: currentOptions, binding: binding)
             }
         }
-        .disabled(isDisabled)
     }
 
     @ViewBuilder
-    private func pickerControl(label: String, binding: Binding<String>) -> some View {
+    private func pickerControl(
+        label: String,
+        options: [AGUIPickerOption],
+        binding: Binding<String>
+    ) -> some View {
         Picker(label, selection: binding) {
             ForEach(Array(options.enumerated()), id: \.offset) { _, option in
                 if let systemImage = option.systemImage, !systemImage.isEmpty {
@@ -237,7 +257,6 @@ struct AGUIDatePickerView: View {
     let datePickerStyle: AGUIDatePickerStyleToken?
     let minDate: String?
     let maxDate: String?
-    let disabledWhen: String?
     let store: AGUIStateStore
 
     var body: some View {
@@ -246,7 +265,6 @@ struct AGUIDatePickerView: View {
         let binding = store.dateBinding(for: bind, components: displayedComponents)
         let parsedMin = minDate.flatMap { AGUIDateCodec.parse($0) }
         let parsedMax = maxDate.flatMap { AGUIDateCodec.parse($0) }
-        let isDisabled = disabledWhen.map { store.evaluateCondition($0) } ?? false
 
         pickerBody(
             label: resolvedLabel,
@@ -257,7 +275,6 @@ struct AGUIDatePickerView: View {
         )
         .modifier(OptionalLabelsHiddenModifier(hidden: resolvedLabel.isEmpty))
         .modifier(AGUIDatePickerStyleModifier(token: datePickerStyle))
-        .disabled(isDisabled)
     }
 
     @ViewBuilder
@@ -288,7 +305,6 @@ struct AGUISliderView: View {
     let maxValue: Double?
     let step: Double?
     let label: String?
-    let disabledWhen: String?
     let store: AGUIStateStore
 
     private var resolvedRange: ClosedRange<Double> {
@@ -302,11 +318,9 @@ struct AGUISliderView: View {
     var body: some View {
         let range = resolvedRange
         let binding = store.doubleBinding(for: bind, default: range.lowerBound, clampedTo: range)
-        let isDisabled = disabledWhen.map { store.evaluateCondition($0) } ?? false
         let resolvedLabel = label.map { store.interpolate($0) }
 
         sliderControl(binding: binding, range: range, label: resolvedLabel)
-            .disabled(isDisabled)
     }
 
     @ViewBuilder
@@ -334,13 +348,11 @@ struct AGUILinkView: View {
     let url: String?
     let artifactId: String?
     let systemImage: String?
-    let disabledWhen: String?
     let artifacts: [String: AGUIArtifact]
     let store: AGUIStateStore
 
     var body: some View {
         let resolvedLabel = store.interpolate(label)
-        let isDisabled = disabledWhen.map { store.evaluateCondition($0) } ?? false
         let destination = AGUILinkResolver.resolveURL(
             url: url,
             artifactId: artifactId,
@@ -352,7 +364,6 @@ struct AGUILinkView: View {
             Link(destination: destination) {
                 linkLabel(resolvedLabel)
             }
-            .disabled(isDisabled)
         } else {
             linkLabel(resolvedLabel)
                 .foregroundStyle(.secondary)

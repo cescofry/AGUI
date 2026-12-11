@@ -176,7 +176,7 @@ final class AGUITests: XCTestCase {
         }
         XCTAssertEqual(children.count, 8)
 
-        if case .textArea(let placeholder, let bind, let minHeight, let autocorrectionDisabled, _) = children[2].kind {
+        if case .textArea(let placeholder, let bind, let minHeight, let autocorrectionDisabled) = children[2].kind {
             XCTAssertEqual(placeholder, "Enter bio")
             XCTAssertEqual(bind, "bio")
             XCTAssertEqual(minHeight, 120)
@@ -185,7 +185,7 @@ final class AGUITests: XCTestCase {
             XCTFail("Expected textArea node from 'textarea' alias")
         }
 
-        if case .picker(_, let options, let bind, let pickerStyle, _) = children[3].kind {
+        if case .picker(_, let options, _, _, let bind, let pickerStyle) = children[3].kind {
             XCTAssertEqual(bind, "size")
             XCTAssertEqual(pickerStyle, .segmented)
             XCTAssertEqual(options, [
@@ -196,7 +196,7 @@ final class AGUITests: XCTestCase {
             XCTFail("Expected picker node")
         }
 
-        if case .datePicker(_, _, let components, _, _, _, _) = children[4].kind {
+        if case .datePicker(_, _, let components, _, _, _) = children[4].kind {
             XCTAssertEqual(components, [.date, .hourAndMinute])
         } else {
             XCTFail("Expected datePicker node")
@@ -532,6 +532,354 @@ final class AGUITests: XCTestCase {
         XCTAssertEqual(entries.count, 3)
         XCTAssertEqual(entries[0].statusCode, 200)
         XCTAssertEqual(entries[1].statusCode, 503)
+    }
+
+    // MARK: - Phase 2: Navigation, Screens, Lifecycle, Timers, WebView, Dynamic Picker & Image
+
+    func testNavigationScreensLifecycleAndNewNodesRoundTrip() throws {
+        let json = """
+        {
+          "schemaVersion": "0.2",
+          "id": "car-finder",
+          "title": "Car Finder",
+          "state": {
+            "brand": "Honda",
+            "car": "Civic",
+            "models": ["Civic", "Accord", { "label": "CR-V Hybrid", "value": "crv" }],
+            "carImageURL": "https://images.example.com/civic.jpg",
+            "isLocked": false
+          },
+          "styles": {
+            "banner": { "padding": 12, "backgroundColor": "#FFE082" }
+          },
+          "artifacts": {
+            "logo": { "kind": "image", "source": { "type": "sfSymbol", "name": "car.fill" } }
+          },
+          "screens": {
+            "details": {
+              "title": "Car Details",
+              "state": { "secondsLeft": 60, "expired": false },
+              "styles": { "localTag": { "font": "caption" } },
+              "lifecycle": {
+                "willActivate": [
+                  {
+                    "type": "startTimer",
+                    "id": "countdown",
+                    "interval": 1.0,
+                    "repeats": true,
+                    "action": { "type": "increment", "key": "secondsLeft", "amount": -1 }
+                  }
+                ],
+                "willDeactivate": {
+                  "type": "cancelTimer",
+                  "id": "countdown"
+                }
+              },
+              "root": {
+                "type": "vstack",
+                "disabledWhen": "expired",
+                "children": [
+                  { "type": "text", "text": "{{$input.brand}} {{$input.car}}" },
+                  { "type": "image", "url": "{{$input.imageURL}}", "contentMode": "fill" },
+                  {
+                    "type": "button",
+                    "label": "Search Carvana",
+                    "action": {
+                      "type": "navigate",
+                      "presentation": "push",
+                      "destination": {
+                        "type": "webView",
+                        "url": "https://www.carvana.com/cars/{{$input.brand}}",
+                        "title": "Carvana"
+                      }
+                    }
+                  },
+                  {
+                    "type": "button",
+                    "label": "Done",
+                    "action": { "type": "pop" }
+                  }
+                ]
+              }
+            }
+          },
+          "root": {
+            "type": "vstack",
+            "children": [
+              {
+                "type": "picker",
+                "label": "Model",
+                "optionsBind": "models",
+                "placeholder": "Select model",
+                "bind": "car"
+              },
+              {
+                "type": "webView",
+                "url": "https://example.com/embed",
+                "allowsBackForwardNavigationGestures": false
+              },
+              {
+                "type": "button",
+                "label": "Details",
+                "action": {
+                  "type": "navigate",
+                  "presentation": "push",
+                  "destination": { "type": "screen", "screenId": "details" },
+                  "data": {
+                    "fromState": { "brand": "brand", "car": "car", "imageURL": "carImageURL" },
+                    "static": { "source": "start" }
+                  }
+                }
+              },
+              {
+                "type": "button",
+                "label": "Remote Report",
+                "action": {
+                  "type": "navigate",
+                  "presentation": "modal",
+                  "destination": {
+                    "type": "remotePayload",
+                    "url": "screens/thanks.json",
+                    "method": "POST",
+                    "headers": { "X-Brand": "{{brand}}" },
+                    "title": "Report Received"
+                  },
+                  "data": { "fromState": ["brand", "car"] }
+                }
+              }
+            ]
+          }
+        }
+        """
+
+        let doc = try AGUICoder.decode(json)
+        XCTAssertEqual(doc.screens.count, 1)
+
+        // Embedded screen inherits parent styles/artifacts and keeps isolated state
+        let detailsDoc = try XCTUnwrap(doc.makeScreenDocument(screenId: "details"))
+        XCTAssertEqual(detailsDoc.title, "Car Details")
+        XCTAssertNotNil(detailsDoc.styles["banner"])
+        XCTAssertNotNil(detailsDoc.styles["localTag"])
+        XCTAssertNotNil(detailsDoc.artifacts["logo"])
+        XCTAssertEqual(detailsDoc.state["secondsLeft"], .int(60))
+        XCTAssertNil(detailsDoc.state["brand"])
+        XCTAssertEqual(detailsDoc.root.disabledWhen, "expired")
+        XCTAssertEqual(detailsDoc.lifecycle?.willActivate.count, 1)
+        XCTAssertEqual(detailsDoc.lifecycle?.willDeactivate.count, 1)
+
+        // Dynamic picker options conversion
+        let dynamicOptions = AGUIPickerOption.fromStateValues(doc.state["models"]?.arrayValue ?? [])
+        XCTAssertEqual(dynamicOptions, [
+            AGUIPickerOption(label: "Civic", value: "Civic"),
+            AGUIPickerOption(label: "Accord", value: "Accord"),
+            AGUIPickerOption(label: "CR-V Hybrid", value: "crv")
+        ])
+
+        // Round-trip encode/decode
+        let encoded = try AGUICoder.encode(doc)
+        let roundTripped = try AGUICoder.decode(encoded)
+        XCTAssertEqual(doc, roundTripped)
+    }
+
+    func testNavigationControllerPushModalDismissAndResolution() throws {
+        let screen = AGUIScreen(
+            title: "Detail Screen",
+            state: ["count": .int(0)],
+            root: AGUINode(kind: .text(text: "{{$input.brand}}", lineLimit: nil, multilineAlignment: nil))
+        )
+        let doc = AGUIDocument(
+            id: "nav-app",
+            title: "Root",
+            state: ["brand": .string("Toyota"), "car": .string("Supra")],
+            screens: ["details": screen],
+            root: AGUINode(kind: .text(text: "Home", lineLimit: nil, multilineAlignment: nil))
+        )
+        let store = AGUIStateStore(initialValues: doc.state)
+        let baseURL = try XCTUnwrap(URL(string: "https://cdn.example.com/apps/index.json"))
+
+        var rootDismissed = false
+        let nav = AGUINavigationController(onRootDismiss: { rootDismissed = true })
+        let ctx = AGUIActionExecutionContext(document: doc, sourceURL: baseURL, navigation: nav)
+
+        // Push embedded screen
+        store.execute(
+            .navigate(
+                presentation: .push,
+                destination: .screen(screenId: "details"),
+                data: AGUINavigationData(fromStateKeys: ["brand", "car"])
+            ),
+            context: ctx
+        )
+        XCTAssertEqual(nav.path.count, 1)
+        XCTAssertEqual(nav.path.first?.input["brand"], .string("Toyota"))
+        if case .document(let pushedDoc) = nav.path.first?.destination {
+            XCTAssertEqual(pushedDoc.title, "Detail Screen")
+        } else {
+            XCTFail("Expected embedded document route")
+        }
+
+        // Push remote payload immediately (relative URL + headers + input)
+        store.execute(
+            .navigate(
+                presentation: .push,
+                destination: .remotePayload(
+                    url: "screens/thanks.json",
+                    method: .post,
+                    headers: ["X-Brand": "{{brand}}"],
+                    encoding: .jsonBody,
+                    title: "Thanks"
+                ),
+                data: AGUINavigationData(fromStateKeys: ["brand"])
+            ),
+            context: ctx
+        )
+        XCTAssertEqual(nav.path.count, 2)
+        if case .remotePayload(let req) = nav.path.last?.destination {
+            XCTAssertEqual(try req.resolvedURL().absoluteString, "https://cdn.example.com/apps/screens/thanks.json")
+            XCTAssertEqual(req.method, .post)
+            XCTAssertEqual(req.headers["X-Brand"], "Toyota")
+            XCTAssertEqual(req.parameters["brand"], .string("Toyota"))
+        } else {
+            XCTFail("Expected remotePayload route")
+        }
+
+        // Present modal webView with interpolated URL + query data
+        store.execute(
+            .navigate(
+                presentation: .modal,
+                destination: .webView(url: "https://www.autotrader.com/cars-for-sale/{{brand}}", title: "AutoTrader"),
+                data: AGUINavigationData(fromState: ["model": "car"])
+            ),
+            context: ctx
+        )
+        XCTAssertNotNil(nav.presentedModal)
+        if case .webView(let url) = nav.presentedModal?.destination {
+            XCTAssertEqual(url.absoluteString, "https://www.autotrader.com/cars-for-sale/Toyota?model=Supra")
+        } else {
+            XCTFail("Expected webView route")
+        }
+
+        // Child modal controller dismisses parent modal
+        let childModalNav = AGUINavigationController(parent: nav)
+        childModalNav.dismiss()
+        XCTAssertNil(nav.presentedModal)
+
+        // Pop & PopToRoot & Root dismiss
+        store.execute(.pop, context: ctx)
+        XCTAssertEqual(nav.path.count, 1)
+        store.execute(.popToRoot, context: ctx)
+        XCTAssertTrue(nav.path.isEmpty)
+        store.execute(.dismiss, context: ctx)
+        XCTAssertTrue(rootDismissed)
+    }
+
+    @MainActor
+    func testLifecycleHooksAndTimerCleanupOnDeactivate() async throws {
+        let nav = AGUINavigationController()
+        let dummyRoute = AGUINavigationRoute(destination: .error("placeholder"))
+        nav.push(dummyRoute)
+        XCTAssertEqual(nav.path.count, 1)
+
+        let lifecycle = AGUILifecycle(
+            willActivate: [
+                .setState(key: "status", value: .string("Active")),
+                .startTimer(
+                    id: "tick",
+                    interval: 0.03,
+                    repeats: true,
+                    actions: [.increment(key: "ticks", amount: .int(1))]
+                ),
+                .startTimer(
+                    id: "autoPop",
+                    interval: 0.08,
+                    repeats: false,
+                    actions: [.pop]
+                )
+            ],
+            willDeactivate: [
+                .setState(key: "deactivated", value: .bool(true))
+            ]
+        )
+
+        let store = AGUIStateStore(initialValues: ["ticks": .int(0), "deactivated": .bool(false)])
+        let ctx = AGUIActionExecutionContext(navigation: nav)
+
+        store.activate(
+            input: ["brand": .string("Mazda"), "car": .string("MX-5")],
+            lifecycle: lifecycle,
+            context: ctx
+        )
+        XCTAssertEqual(store["status"], .string("Active"))
+        XCTAssertEqual(store.interpolate("{{$input.brand}} {{$input.car}}"), "Mazda MX-5")
+        XCTAssertEqual(store.activeTimerIDs, Set(["tick", "autoPop"]))
+
+        try await Task.sleep(nanoseconds: 140_000_000)
+        XCTAssertGreaterThanOrEqual(store["ticks"]?.intValue ?? 0, 2)
+        XCTAssertTrue(nav.path.isEmpty, "One-shot timer should have popped the route")
+
+        let ticksBeforeDeactivate = store["ticks"]?.intValue ?? 0
+        store.deactivate(lifecycle: lifecycle, context: ctx)
+        XCTAssertEqual(store["deactivated"], .bool(true))
+        XCTAssertTrue(store.activeTimerIDs.isEmpty)
+
+        try await Task.sleep(nanoseconds: 80_000_000)
+        XCTAssertEqual(store["ticks"]?.intValue, ticksBeforeDeactivate, "Cancelled repeating timer should not fire after deactivate")
+    }
+
+    @MainActor
+    func testRemotePayloadLoaderSuccessAndFailureTransitions() async throws {
+        let mock = AGUIMockNetworkController()
+        let loader = AGUIRemotePayloadLoader()
+        let request = AGUINetworkRequest(url: "https://mock.agui.local/report-received.json")
+
+        // Failure case first
+        mock.setResult(.failure(AGUINetworkError.httpError(statusCode: 500, responseBody: "Boom")))
+        await loader.load(request: request, using: mock)
+        if case .failed(let message) = loader.state {
+            XCTAssertTrue(message.contains("500"))
+        } else {
+            XCTFail("Expected failed state")
+        }
+
+        // Retry succeeds
+        let payload = """
+        {
+          "schemaVersion": "0.2",
+          "id": "thanks",
+          "title": "Report Received",
+          "root": { "type": "text", "text": "Thanks for reporting {{$input.brand}}" }
+        }
+        """
+        mock.setResult(.success(AGUINetworkResponse(
+            data: Data(payload.utf8),
+            statusCode: 200,
+            finalURL: URL(string: "https://mock.agui.local/report-received.json")
+        )))
+        await loader.load(request: request, using: mock)
+        if case .loaded(let doc, let finalURL) = loader.state {
+            XCTAssertEqual(doc.id, "thanks")
+            XCTAssertEqual(finalURL?.absoluteString, "https://mock.agui.local/report-received.json")
+        } else {
+            XCTFail("Expected loaded state")
+        }
+    }
+}
+
+private final class AGUIMockNetworkController: AGUINetworkControlling, @unchecked Sendable {
+    private let lock = NSLock()
+    private var nextResult: Result<AGUINetworkResponse, Error> = .failure(AGUINetworkError.invalidResponse)
+
+    func setResult(_ result: Result<AGUINetworkResponse, Error>) {
+        lock.lock()
+        defer { lock.unlock() }
+        nextResult = result
+    }
+
+    func send(_ request: AGUINetworkRequest) async throws -> AGUINetworkResponse {
+        lock.lock()
+        let result = nextResult
+        lock.unlock()
+        return try result.get()
     }
 }
 

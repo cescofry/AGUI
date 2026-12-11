@@ -4,7 +4,7 @@ struct AGUINodeView: View {
     let node: AGUINode
     let document: AGUIDocument
     let store: AGUIStateStore
-    let actionRegistry: AGUIActionRegistry?
+    let actionContext: AGUIActionExecutionContext
     let resourceBundle: Bundle
 
     var body: some View {
@@ -12,8 +12,10 @@ struct AGUINodeView: View {
             EmptyView()
         } else {
             let resolvedStyle = document.resolvedStyle(for: node)
+            let isDisabled = node.disabledWhen.map { store.evaluateCondition($0) } ?? false
             renderKind(resolvedStyle: resolvedStyle)
                 .aguiStyle(resolvedStyle)
+                .disabled(isDisabled)
         }
     }
 
@@ -65,22 +67,23 @@ struct AGUINodeView: View {
                 .lineLimit(lineLimit)
                 .multilineTextAlignment(multilineAlignment?.textAlignment ?? .leading)
 
-        case .image(let artifactId, let systemName, let contentMode, let renderingMode):
+        case .image(let artifactId, let systemName, let url, let contentMode, let renderingMode):
             AGUIArtifactImageView(
                 artifactId: artifactId,
                 systemName: systemName,
+                url: url,
                 contentMode: contentMode,
                 renderingMode: renderingMode,
                 style: resolvedStyle,
                 artifacts: document.artifacts,
+                store: store,
                 resourceBundle: resourceBundle
             )
 
-        case .button(let label, let systemImage, let actions, let role, let disabledWhen):
+        case .button(let label, let systemImage, let actions, let role):
             let resolvedLabel = store.interpolate(label)
-            let isDisabled = disabledWhen.map { store.evaluateCondition($0) } ?? false
             Button(role: role?.swiftUIRole) {
-                store.execute(actions, registry: actionRegistry)
+                store.execute(actions, context: actionContext)
             } label: {
                 if let systemImage {
                     Label(resolvedLabel, systemImage: systemImage)
@@ -89,18 +92,16 @@ struct AGUINodeView: View {
                 }
             }
             .aguiButtonStyle(resolvedStyle.buttonStyle)
-            .disabled(isDisabled)
 
         case .divider:
             Divider()
 
-        case .toggle(let label, let bind, let systemImage, let toggleStyle, let disabledWhen):
+        case .toggle(let label, let bind, let systemImage, let toggleStyle):
             AGUIToggleView(
                 label: label,
                 bind: bind,
                 systemImage: systemImage,
                 toggleStyle: toggleStyle,
-                disabledWhen: disabledWhen,
                 store: store
             )
 
@@ -113,8 +114,7 @@ struct AGUINodeView: View {
             let autocapitalization,
             let autocorrectionDisabled,
             let textFieldStyle,
-            let submitLabel,
-            let disabledWhen
+            let submitLabel
         ):
             AGUITextFieldView(
                 placeholder: placeholder,
@@ -126,33 +126,32 @@ struct AGUINodeView: View {
                 autocorrectionDisabled: autocorrectionDisabled,
                 textFieldStyle: textFieldStyle,
                 submitLabel: submitLabel,
-                disabledWhen: disabledWhen,
                 style: resolvedStyle,
                 store: store
             )
 
-        case .textArea(let placeholder, let bind, let minHeight, let autocorrectionDisabled, let disabledWhen):
+        case .textArea(let placeholder, let bind, let minHeight, let autocorrectionDisabled):
             AGUITextAreaView(
                 placeholder: placeholder,
                 bind: bind,
                 minHeight: minHeight,
                 autocorrectionDisabled: autocorrectionDisabled,
-                disabledWhen: disabledWhen,
                 style: resolvedStyle,
                 store: store
             )
 
-        case .picker(let label, let options, let bind, let pickerStyle, let disabledWhen):
+        case .picker(let label, let options, let optionsBind, let placeholder, let bind, let pickerStyle):
             AGUIPickerView(
                 label: label,
                 options: options,
+                optionsBind: optionsBind,
+                placeholder: placeholder,
                 bind: bind,
                 pickerStyle: pickerStyle,
-                disabledWhen: disabledWhen,
                 store: store
             )
 
-        case .datePicker(let label, let bind, let displayedComponents, let datePickerStyle, let minDate, let maxDate, let disabledWhen):
+        case .datePicker(let label, let bind, let displayedComponents, let datePickerStyle, let minDate, let maxDate):
             AGUIDatePickerView(
                 label: label,
                 bind: bind,
@@ -160,28 +159,25 @@ struct AGUINodeView: View {
                 datePickerStyle: datePickerStyle,
                 minDate: minDate,
                 maxDate: maxDate,
-                disabledWhen: disabledWhen,
                 store: store
             )
 
-        case .slider(let bind, let minValue, let maxValue, let step, let label, let disabledWhen):
+        case .slider(let bind, let minValue, let maxValue, let step, let label):
             AGUISliderView(
                 bind: bind,
                 minValue: minValue,
                 maxValue: maxValue,
                 step: step,
                 label: label,
-                disabledWhen: disabledWhen,
                 store: store
             )
 
-        case .link(let label, let url, let artifactId, let systemImage, let disabledWhen):
+        case .link(let label, let url, let artifactId, let systemImage):
             AGUILinkView(
                 label: label,
                 url: url,
                 artifactId: artifactId,
                 systemImage: systemImage,
-                disabledWhen: disabledWhen,
                 artifacts: document.artifacts,
                 store: store
             )
@@ -196,6 +192,16 @@ struct AGUINodeView: View {
                 mapStyle: mapStyle,
                 interactionModes: interactionModes,
                 style: resolvedStyle,
+                store: store
+            )
+
+        case .webView(let url, let artifactId, let allowsBackForward):
+            AGUIWebNodeView(
+                url: url,
+                artifactId: artifactId,
+                allowsBackForwardNavigationGestures: allowsBackForward,
+                style: resolvedStyle,
+                artifacts: document.artifacts,
                 store: store
             )
 
@@ -223,7 +229,7 @@ struct AGUINodeView: View {
                 node: child,
                 document: document,
                 store: store,
-                actionRegistry: actionRegistry,
+                actionContext: actionContext,
                 resourceBundle: resourceBundle
             )
         }
