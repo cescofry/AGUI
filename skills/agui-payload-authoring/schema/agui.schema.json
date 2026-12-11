@@ -1,0 +1,516 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/cescofry/AGUI/main/skills/agui-payload-authoring/schema/agui.schema.json",
+  "title": "AGUI v0.2 Document Payload",
+  "description": "Declarative JSON schema for Agent Driven UI (AGUI) v0.2 iOS/macOS mini-apps.",
+  "type": "object",
+  "required": ["schemaVersion", "title", "root"],
+  "properties": {
+    "schemaVersion": { "const": "0.2" },
+    "id": { "type": "string", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "icon": { "type": "string" },
+    "state": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/AGUIValue" }
+    },
+    "styles": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/AGUIStyle" }
+    },
+    "artifacts": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/AGUIArtifact" }
+    },
+    "lifecycle": { "$ref": "#/$defs/AGUILifecycle" },
+    "bindings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/AGUIBinding" }
+    },
+    "screens": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/AGUIScreen" }
+    },
+    "root": { "$ref": "#/$defs/AGUINode" }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "AGUIValue": {
+      "oneOf": [
+        { "type": "null" },
+        { "type": "boolean" },
+        { "type": "integer" },
+        { "type": "number" },
+        { "type": "string" },
+        { "type": "array", "items": { "$ref": "#/$defs/AGUIValue" } },
+        { "type": "object", "additionalProperties": { "$ref": "#/$defs/AGUIValue" } }
+      ]
+    },
+    "AGUIAlignment": {
+      "type": "string",
+      "enum": [
+        "leading", "center", "trailing",
+        "top", "bottom",
+        "topLeading", "topTrailing",
+        "bottomLeading", "bottomTrailing"
+      ]
+    },
+    "AGUIDimension": {
+      "oneOf": [
+        { "type": "number" },
+        { "const": "infinity" }
+      ]
+    },
+    "AGUIPadding": {
+      "oneOf": [
+        { "type": "number" },
+        {
+          "type": "object",
+          "properties": {
+            "top": { "type": "number" },
+            "leading": { "type": "number" },
+            "bottom": { "type": "number" },
+            "trailing": { "type": "number" }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "AGUIStyle": {
+      "type": "object",
+      "properties": {
+        "font": {
+          "type": "string",
+          "enum": [
+            "largeTitle", "title", "title2", "title3",
+            "headline", "subheadline", "body", "callout", "caption", "footnote"
+          ]
+        },
+        "fontSize": { "type": "number", "exclusiveMinimum": 0 },
+        "fontWeight": {
+          "type": "string",
+          "enum": [
+            "ultraLight", "thin", "light", "regular",
+            "medium", "semibold", "bold", "heavy", "black"
+          ]
+        },
+        "foregroundColor": { "type": "string" },
+        "backgroundColor": { "type": "string" },
+        "padding": { "$ref": "#/$defs/AGUIPadding" },
+        "cornerRadius": { "type": "number", "minimum": 0 },
+        "borderColor": { "type": "string" },
+        "borderWidth": { "type": "number", "minimum": 0 },
+        "width": { "type": "number", "minimum": 0 },
+        "height": { "type": "number", "minimum": 0 },
+        "maxWidth": { "$ref": "#/$defs/AGUIDimension" },
+        "maxHeight": { "$ref": "#/$defs/AGUIDimension" },
+        "frameAlignment": { "$ref": "#/$defs/AGUIAlignment" },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "buttonStyle": {
+          "type": "string",
+          "enum": ["automatic", "bordered", "borderedProminent", "plain"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "AGUIArtifact": {
+      "type": "object",
+      "required": ["kind", "source"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["image", "document", "pdf", "link"]
+        },
+        "source": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["type", "name"],
+              "properties": {
+                "type": { "const": "sfSymbol" },
+                "name": { "type": "string", "minLength": 1 }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "required": ["type", "name"],
+              "properties": {
+                "type": { "const": "bundle" },
+                "name": { "type": "string", "minLength": 1 }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "required": ["type", "data"],
+              "properties": {
+                "type": { "const": "base64" },
+                "data": { "type": "string", "minLength": 1 }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "required": ["type", "url"],
+              "properties": {
+                "type": { "const": "url" },
+                "url": { "type": "string", "minLength": 1 }
+              },
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "AGUILifecycle": {
+      "type": "object",
+      "properties": {
+        "willActivate": {
+          "oneOf": [
+            { "$ref": "#/$defs/AGUIAction" },
+            { "type": "array", "items": { "$ref": "#/$defs/AGUIAction" } }
+          ]
+        },
+        "willDeactivate": {
+          "oneOf": [
+            { "$ref": "#/$defs/AGUIAction" },
+            { "type": "array", "items": { "$ref": "#/$defs/AGUIAction" } }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "AGUIBinding": {
+      "type": "object",
+      "required": ["script"],
+      "properties": {
+        "type": { "type": "string", "enum": ["javascript", "js"] },
+        "id": { "type": "string" },
+        "inputs": { "type": "array", "items": { "type": "string" } },
+        "script": { "type": "string", "minLength": 1 },
+        "output": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "AGUIScreen": {
+      "type": "object",
+      "required": ["root"],
+      "properties": {
+        "title": { "type": "string" },
+        "state": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/AGUIValue" }
+        },
+        "styles": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/AGUIStyle" }
+        },
+        "artifacts": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/AGUIArtifact" }
+        },
+        "lifecycle": { "$ref": "#/$defs/AGUILifecycle" },
+        "bindings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AGUIBinding" }
+        },
+        "root": { "$ref": "#/$defs/AGUINode" }
+      },
+      "additionalProperties": false
+    },
+    "AGUINavigationData": {
+      "type": "object",
+      "properties": {
+        "fromState": {
+          "oneOf": [
+            { "type": "array", "items": { "type": "string" } },
+            { "type": "object", "additionalProperties": { "type": "string" } }
+          ]
+        },
+        "static": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/AGUIValue" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "AGUINavigationDestination": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["type", "screenId"],
+          "properties": {
+            "type": { "const": "screen" },
+            "screenId": { "type": "string", "minLength": 1 },
+            "title": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "url"],
+          "properties": {
+            "type": { "const": "remotePayload" },
+            "url": { "type": "string", "minLength": 1 },
+            "method": {
+              "type": "string",
+              "enum": ["GET", "POST", "PUT", "PATCH", "DELETE", "get", "post", "put", "patch", "delete"]
+            },
+            "headers": {
+              "type": "object",
+              "additionalProperties": { "type": "string" }
+            },
+            "encoding": {
+              "type": "string",
+              "enum": ["automatic", "query", "jsonBody"]
+            },
+            "title": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "url"],
+          "properties": {
+            "type": { "const": "webView" },
+            "url": { "type": "string", "minLength": 1 },
+            "title": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "AGUIAction": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["type", "key", "value"],
+          "properties": {
+            "type": { "const": "setState" },
+            "key": { "type": "string", "minLength": 1 },
+            "value": { "$ref": "#/$defs/AGUIValue" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "key"],
+          "properties": {
+            "type": { "const": "increment" },
+            "key": { "type": "string", "minLength": 1 },
+            "amount": { "type": "number" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "key"],
+          "properties": {
+            "type": { "const": "toggle" },
+            "key": { "type": "string", "minLength": 1 }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type"],
+          "properties": { "type": { "const": "resetState" } },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "actions"],
+          "properties": {
+            "type": { "const": "sequence" },
+            "actions": { "type": "array", "items": { "$ref": "#/$defs/AGUIAction" } }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "destination"],
+          "properties": {
+            "type": { "const": "navigate" },
+            "presentation": { "type": "string", "enum": ["push", "modal"] },
+            "destination": { "$ref": "#/$defs/AGUINavigationDestination" },
+            "data": { "$ref": "#/$defs/AGUINavigationData" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type"],
+          "properties": { "type": { "const": "pop" } },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type"],
+          "properties": { "type": { "const": "dismiss" } },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type"],
+          "properties": { "type": { "const": "popToRoot" } },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id"],
+          "properties": {
+            "type": { "const": "startTimer" },
+            "id": { "type": "string", "minLength": 1 },
+            "interval": { "type": "number", "exclusiveMinimum": 0 },
+            "delay": { "type": "number", "exclusiveMinimum": 0 },
+            "repeats": { "type": "boolean" },
+            "action": { "$ref": "#/$defs/AGUIAction" },
+            "actions": { "type": "array", "items": { "$ref": "#/$defs/AGUIAction" } }
+          },
+          "anyOf": [{ "required": ["interval"] }, { "required": ["delay"] }],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id"],
+          "properties": {
+            "type": { "const": "cancelTimer" },
+            "id": { "type": "string", "minLength": 1 }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "script"],
+          "properties": {
+            "type": { "type": "string", "enum": ["javascript", "js"] },
+            "id": { "type": "string" },
+            "inputs": { "type": "array", "items": { "type": "string" } },
+            "script": { "type": "string", "minLength": 1 },
+            "output": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "name"],
+          "properties": {
+            "type": { "const": "custom" },
+            "name": { "type": "string", "minLength": 1 },
+            "payload": {
+              "type": "object",
+              "additionalProperties": { "$ref": "#/$defs/AGUIValue" }
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "AGUIPickerOption": {
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "properties": {
+            "label": { "type": "string" },
+            "value": { "type": "string" },
+            "systemImage": { "type": "string" }
+          },
+          "anyOf": [{ "required": ["value"] }, { "required": ["label"] }],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "AGUIMapMarker": {
+      "type": "object",
+      "required": ["title", "latitude", "longitude"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "systemImage": { "type": "string" },
+        "tint": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "AGUINode": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "id": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": [
+            "vstack", "hstack", "zstack", "scroll", "spacer",
+            "text", "image", "button", "divider",
+            "toggle", "textField", "textArea", "textarea",
+            "picker", "datePicker", "slider", "link", "map",
+            "webView", "webview"
+          ]
+        },
+        "style": { "type": "string" },
+        "styles": { "type": "array", "items": { "type": "string" } },
+        "inlineStyle": { "$ref": "#/$defs/AGUIStyle" },
+        "visibleWhen": { "type": "string" },
+        "disabledWhen": { "type": "string" },
+        "spacing": { "type": "number" },
+        "alignment": { "$ref": "#/$defs/AGUIAlignment" },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/AGUINode" } },
+        "axis": { "type": "string", "enum": ["vertical", "horizontal"] },
+        "showsIndicators": { "type": "boolean" },
+        "minLength": { "type": "number" },
+        "text": { "type": "string" },
+        "lineLimit": { "type": "integer", "minimum": 1 },
+        "multilineAlignment": { "$ref": "#/$defs/AGUIAlignment" },
+        "artifactId": { "type": "string" },
+        "systemName": { "type": "string" },
+        "contentMode": { "type": "string", "enum": ["fit", "fill"] },
+        "renderingMode": { "type": "string", "enum": ["original", "template"] },
+        "label": { "type": "string" },
+        "systemImage": { "type": "string" },
+        "action": { "$ref": "#/$defs/AGUIAction" },
+        "actions": { "type": "array", "items": { "$ref": "#/$defs/AGUIAction" } },
+        "role": { "type": "string", "enum": ["destructive", "cancel"] },
+        "bind": { "type": "string" },
+        "toggleStyle": { "type": "string", "enum": ["automatic", "switch", "button"] },
+        "placeholder": { "type": "string" },
+        "secure": { "type": "boolean" },
+        "keyboardType": { "type": "string", "enum": ["default", "email", "number", "decimal", "url", "phone"] },
+        "autocapitalization": { "type": "string", "enum": ["sentences", "words", "characters", "never"] },
+        "autocorrectionDisabled": { "type": "boolean" },
+        "textFieldStyle": { "type": "string", "enum": ["automatic", "plain", "roundedBorder"] },
+        "submitLabel": { "type": "string", "enum": ["done", "go", "send", "search", "next", "continue", "return"] },
+        "minHeight": { "type": "number" },
+        "options": { "type": "array", "items": { "$ref": "#/$defs/AGUIPickerOption" } },
+        "optionsBind": { "type": "string" },
+        "pickerStyle": { "type": "string", "enum": ["automatic", "menu", "segmented", "wheel", "inline"] },
+        "displayedComponents": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["date", "hourAndMinute", "time"] }
+        },
+        "datePickerStyle": { "type": "string", "enum": ["automatic", "compact", "graphical", "wheel"] },
+        "minDate": { "type": "string" },
+        "maxDate": { "type": "string" },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "step": { "type": "number" },
+        "url": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "latitudeDelta": { "type": "number" },
+        "longitudeDelta": { "type": "number" },
+        "markers": { "type": "array", "items": { "$ref": "#/$defs/AGUIMapMarker" } },
+        "mapStyle": { "type": "string", "enum": ["standard", "imagery", "hybrid"] },
+        "interactionModes": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["pan", "zoom", "rotate", "pitch", "all", "none"] }
+        },
+        "allowsBackForwardNavigationGestures": { "type": "boolean" }
+      }
+    }
+  }
+}

@@ -1,0 +1,170 @@
+{
+  "schemaVersion": "0.2",
+  "id": "agui-car-finder-report-received",
+  "title": "Report Received",
+  "description": "Remote confirmation screen (Screen D) thanking the user for reporting a missing car or brand.",
+  "icon": "checkmark.circle.fill",
+  "state": {
+    "thankYouHeadline": "Thank You for Your Report!",
+    "reportCategoryLabel": "Missing Vehicle",
+    "reportedBrand": "",
+    "reportedCar": "",
+    "hasReportedCar": false,
+    "thankYouBody": "We received your submission and will review it for our upcoming catalogue update."
+  },
+  "styles": {
+    "screen": {
+      "padding": 20,
+      "maxWidth": "infinity",
+      "frameAlignment": "top"
+    },
+    "heroTitle": {
+      "font": "title2",
+      "fontWeight": "bold",
+      "foregroundColor": "primary"
+    },
+    "sectionTitle": {
+      "font": "headline",
+      "fontWeight": "semibold"
+    },
+    "subtitle": {
+      "font": "subheadline",
+      "foregroundColor": "secondary"
+    },
+    "valueText": {
+      "font": "body",
+      "fontWeight": "semibold",
+      "foregroundColor": "primary"
+    },
+    "card": {
+      "padding": 16,
+      "maxWidth": "infinity",
+      "frameAlignment": "leading",
+      "backgroundColor": "secondarySystemBackground",
+      "cornerRadius": 14,
+      "borderColor": "#8E8E9333",
+      "borderWidth": 1
+    },
+    "successBanner": {
+      "padding": 16,
+      "maxWidth": "infinity",
+      "frameAlignment": "leading",
+      "backgroundColor": "#34C7591F",
+      "cornerRadius": 14,
+      "borderColor": "#34C75955",
+      "borderWidth": 1
+    },
+    "primaryButton": {
+      "buttonStyle": "borderedProminent",
+      "maxWidth": "infinity"
+    },
+    "secondaryButton": {
+      "buttonStyle": "bordered",
+      "maxWidth": "infinity"
+    }
+  },
+  "lifecycle": {
+    "willActivate": [
+      {
+        "type": "javascript",
+        "id": "formatReportConfirmation",
+        "script": "const isBrand = input.reportType === 'brand'; const brand = (input.brand || 'Unknown Brand').trim(); const car = (input.car || '').trim(); const category = isBrand ? 'Missing Brand' : 'Missing Car Model'; const body = isBrand ? ('Thanks for letting us know about ' + brand + '. Our team has logged this brand for a future catalogue update.') : ('Thanks for letting us know about the ' + brand + ' ' + car + '. Our team has logged this model for a future catalogue update.'); console.log('Remote Screen D received report:', { reportType: input.reportType, brand: brand, car: car }); return { state: { reportCategoryLabel: category, reportedBrand: brand, reportedCar: car, hasReportedCar: !isBrand && car.length > 0, thankYouBody: body } };"
+      }
+    ]
+  },
+  "root": {
+    "type": "scroll",
+    "axis": "vertical",
+    "children": [
+      {
+        "type": "vstack",
+        "spacing": 18,
+        "alignment": "leading",
+        "style": "screen",
+        "children": [
+          {
+            "type": "hstack",
+            "spacing": 12,
+            "alignment": "center",
+            "style": "successBanner",
+            "children": [
+              {
+                "type": "image",
+                "systemName": "checkmark.seal.fill",
+                "inlineStyle": {
+                  "fontSize": 34,
+                  "foregroundColor": "green"
+                }
+              },
+              {
+                "type": "vstack",
+                "spacing": 4,
+                "alignment": "leading",
+                "children": [
+                  { "type": "text", "text": "{{thankYouHeadline}}", "style": "heroTitle" },
+                  { "type": "text", "text": "{{thankYouBody}}", "style": "subtitle" }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "vstack",
+            "spacing": 10,
+            "alignment": "leading",
+            "style": "card",
+            "children": [
+              { "type": "text", "text": "Submission Details", "style": "sectionTitle" },
+              { "type": "divider" },
+              {
+                "type": "hstack",
+                "children": [
+                  { "type": "text", "text": "Report Type", "style": "subtitle" },
+                  { "type": "spacer" },
+                  { "type": "text", "text": "{{reportCategoryLabel}}", "style": "valueText" }
+                ]
+              },
+              {
+                "type": "hstack",
+                "children": [
+                  { "type": "text", "text": "Brand", "style": "subtitle" },
+                  { "type": "spacer" },
+                  { "type": "text", "text": "{{reportedBrand}}", "style": "valueText" }
+                ]
+              },
+              {
+                "type": "hstack",
+                "visibleWhen": "hasReportedCar",
+                "children": [
+                  { "type": "text", "text": "Car Model", "style": "subtitle" },
+                  { "type": "spacer" },
+                  { "type": "text", "text": "{{reportedCar}}", "style": "valueText" }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "vstack",
+            "spacing": 10,
+            "alignment": "leading",
+            "children": [
+              {
+                "type": "button",
+                "label": "Back to Car Selection",
+                "systemImage": "house.fill",
+                "style": "primaryButton",
+                "action": { "type": "popToRoot" }
+              },
+              {
+                "type": "button",
+                "label": "Submit Another Report",
+                "systemImage": "arrow.uturn.backward",
+                "style": "secondaryButton",
+                "action": { "type": "pop" }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

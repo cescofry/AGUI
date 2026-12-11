@@ -1144,6 +1144,178 @@ final class AGUITests: XCTestCase {
         cyclicStore.set("a", to: .int(1))
         XCTAssertTrue(cyclicStore.javascriptLogs.contains { $0.level == .warn && $0.message.contains("cycle") })
     }
+
+    // MARK: - Phase 5: Portable Skill Examples & Car-Finder Stress Test Verification
+
+    @MainActor
+    func testAllSkillExamplePayloadsDecodeWithoutUnknownsAndRunCarFinderFlow() throws {
+        let repoRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // AGUITests
+            .deletingLastPathComponent() // Tests
+            .deletingLastPathComponent() // AGUI
+            .deletingLastPathComponent() // Packages
+            .deletingLastPathComponent() // repo root
+        let examplesDir = repoRoot
+            .appendingPathComponent("skills")
+            .appendingPathComponent("agui-payload-authoring")
+            .appendingPathComponent("examples")
+
+        let files = try FileManager.default.contentsOfDirectory(at: examplesDir, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "json" }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+
+        XCTAssertGreaterThanOrEqual(files.count, 3, "Expected golden example payloads in skills/agui-payload-authoring/examples/")
+
+        var docsByName: [String: AGUIDocument] = [:]
+        for fileURL in files {
+            let data = try Data(contentsOf: fileURL)
+            let doc = try AGUICoder.decode(data)
+            XCTAssertEqual(doc.schemaVersion, "0.2", "Expected schema v0.2 in \(fileURL.lastPathComponent)")
+            assertNoUnknowns(in: doc, fileName: fileURL.lastPathComponent)
+            docsByName[fileURL.lastPathComponent] = doc
+        }
+
+        // End-to-end JavaScriptCore verification of Car Finder (Screens A, B, C, and Remote Screen D)
+        let carApp = try XCTUnwrap(docsByName["car-finder-app.json"])
+        let reportReceivedDoc = try XCTUnwrap(docsByName["car-finder-report-received.json"])
+
+        // Screen A: dependent brand -> 10 models picker & submit gating
+        let storeA = AGUIStateStore(initialValues: carApp.state, bindings: carApp.bindings)
+        storeA.activate(lifecycle: carApp.lifecycle)
+        XCTAssertEqual(storeA["canSubmit"], .bool(false))
+
+        storeA.set("selectedBrand", to: .string("Honda"))
+        XCTAssertEqual(storeA["availableCars"]?.arrayValue?.count, 10)
+        XCTAssertEqual(storeA["canSubmit"], .bool(false))
+        storeA.set("selectedCar", to: .string("Civic"))
+        XCTAssertEqual(storeA["canSubmit"], .bool(true))
+
+        storeA.set("selectedBrand", to: .string("Tesla"))
+        XCTAssertEqual(storeA["selectedCar"], .string(""))
+        XCTAssertEqual(storeA["availableCars"]?.arrayValue?.count, 10)
+        XCTAssertEqual(storeA["canSubmit"], .bool(false))
+        storeA.set("selectedCar", to: .string("Model 3"))
+        XCTAssertEqual(storeA["canSubmit"], .bool(true))
+
+        // Screen B: car details, third-party image URL, deal WebView URLs, and 60s countdown expiration
+        let detailsDoc = try XCTUnwrap(carApp.makeScreenDocument(screenId: "carDetails"))
+        let storeB = AGUIStateStore(initialValues: detailsDoc.state, bindings: detailsDoc.bindings)
+        let nav = AGUINavigationController()
+        nav.push(AGUINavigationRoute(destination: .document(detailsDoc)))
+        let ctxB = AGUIActionExecutionContext(document: detailsDoc, navigation: nav)
+
+        storeB.activate(
+            input: ["brand": .string("Tesla"), "car": .string("Model 3")],
+            lifecycle: detailsDoc.lifecycle,
+            context: ctxB
+        )
+        XCTAssertEqual(storeB["formattedTimer"], .string("01:00"))
+        XCTAssertEqual(storeB["offersExpired"], .bool(false))
+        XCTAssertTrue(storeB["carImageURL"]?.stringValue?.contains("cdn.imagin.studio") ?? false)
+        XCTAssertTrue(storeB["carvanaURL"]?.stringValue?.contains("tesla-model-3") ?? false)
+        XCTAssertTrue(storeB["autotraderURL"]?.stringValue?.contains("tesla/model-3") ?? false)
+        XCTAssertTrue(storeB.activeTimerIDs.contains("offerCountdown"))
+
+        // Simulate countdown hitting 0 -> error banner, controls locked, 5s redirect timer armed
+        storeB.set("secondsRemaining", to: .int(0))
+        XCTAssertEqual(storeB["offersExpired"], .bool(true))
+        XCTAssertFalse(storeB.activeTimerIDs.contains("offerCountdown"))
+        XCTAssertTrue(storeB.activeTimerIDs.contains("redirectAfterExpiry"))
+
+        storeB.deactivate(lifecycle: detailsDoc.lifecycle, context: ctxB)
+        XCTAssertTrue(storeB.activeTimerIDs.isEmpty)
+
+        // Screen C: segmented control validation (missing car vs missing brand)
+        let reportDoc = try XCTUnwrap(carApp.makeScreenDocument(screenId: "reportMissing"))
+        let storeC = AGUIStateStore(initialValues: reportDoc.state, bindings: reportDoc.bindings)
+        storeC.activate(lifecycle: reportDoc.lifecycle)
+        XCTAssertEqual(storeC["isCarMode"], .bool(true))
+        XCTAssertEqual(storeC["canSubmitReport"], .bool(false))
+
+        storeC.set("reportBrand", to: .string("Toyota"))
+        storeC.set("missingCarName", to: .string("Supra"))
+        XCTAssertEqual(storeC["canSubmitReport"], .bool(true))
+        XCTAssertEqual(storeC["submittedBrand"], .string("Toyota"))
+        XCTAssertEqual(storeC["submittedCar"], .string("Supra"))
+
+        storeC.set("reportType", to: .string("brand"))
+        XCTAssertEqual(storeC["isBrandMode"], .bool(true))
+        XCTAssertEqual(storeC["canSubmitReport"], .bool(false))
+        storeC.set("missingBrandName", to: .string("Rivian"))
+        XCTAssertEqual(storeC["canSubmitReport"], .bool(true))
+        XCTAssertEqual(storeC["submittedBrand"], .string("Rivian"))
+        XCTAssertEqual(storeC["submittedCar"], .string(""))
+
+        // Screen D: remote report-received confirmation
+        let storeDCar = AGUIStateStore(initialValues: reportReceivedDoc.state, bindings: reportReceivedDoc.bindings)
+        storeDCar.activate(
+            input: ["reportType": .string("car"), "brand": .string("Toyota"), "car": .string("Supra")],
+            lifecycle: reportReceivedDoc.lifecycle
+        )
+        XCTAssertEqual(storeDCar["hasReportedCar"], .bool(true))
+        XCTAssertTrue(storeDCar["thankYouBody"]?.stringValue?.contains("Toyota Supra") ?? false)
+
+        let storeDBrand = AGUIStateStore(initialValues: reportReceivedDoc.state, bindings: reportReceivedDoc.bindings)
+        storeDBrand.activate(
+            input: ["reportType": .string("brand"), "brand": .string("Rivian"), "car": .string("")],
+            lifecycle: reportReceivedDoc.lifecycle
+        )
+        XCTAssertEqual(storeDBrand["hasReportedCar"], .bool(false))
+        XCTAssertTrue(storeDBrand["thankYouBody"]?.stringValue?.contains("Rivian") ?? false)
+    }
+
+    private func assertNoUnknowns(in document: AGUIDocument, fileName: String) {
+        func checkActions(_ actions: [AGUIAction]) {
+            for action in actions {
+                if case .unknown(let type) = action {
+                    XCTFail("Unknown action '\(type)' in \(fileName)")
+                } else if case .sequence(let nested) = action {
+                    checkActions(nested)
+                } else if case .startTimer(_, _, _, let nested) = action {
+                    checkActions(nested)
+                }
+            }
+        }
+
+        func checkNode(_ node: AGUINode) {
+            switch node.kind {
+            case .unknown(let type):
+                XCTFail("Unknown node '\(type)' in \(fileName)")
+            case .vstack(_, _, let children),
+                 .hstack(_, _, let children),
+                 .zstack(_, let children),
+                 .scroll(_, _, let children):
+                children.forEach(checkNode)
+            case .button(_, _, let actions, _):
+                checkActions(actions)
+            default:
+                break
+            }
+        }
+
+        func checkBindings(_ bindings: [AGUIBinding]) {
+            for binding in bindings {
+                if case .unknown(let type) = binding {
+                    XCTFail("Unknown binding '\(type)' in \(fileName)")
+                }
+            }
+        }
+
+        checkNode(document.root)
+        checkBindings(document.bindings)
+        if let lc = document.lifecycle {
+            checkActions(lc.willActivate)
+            checkActions(lc.willDeactivate)
+        }
+        for (_, screen) in document.screens {
+            checkNode(screen.root)
+            checkBindings(screen.bindings)
+            if let lc = screen.lifecycle {
+                checkActions(lc.willActivate)
+                checkActions(lc.willDeactivate)
+            }
+        }
+    }
 }
 
 private final class AGUIMockNetworkController: AGUINetworkControlling, @unchecked Sendable {

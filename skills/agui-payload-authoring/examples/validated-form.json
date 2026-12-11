@@ -1,0 +1,163 @@
+{
+  "schemaVersion": "0.2",
+  "id": "agui-validated-signup-form",
+  "title": "Validated Signup Form",
+  "description": "Minimal golden example demonstrating JavaScriptCore reactive form validation, payload preparation, and push navigation.",
+  "icon": "checkmark.shield.fill",
+  "state": {
+    "username": "",
+    "email": "",
+    "country": "",
+    "canSubmit": false,
+    "emailError": "",
+    "submissionPayload": null
+  },
+  "styles": {
+    "screen": {
+      "padding": 20,
+      "maxWidth": "infinity",
+      "frameAlignment": "top"
+    },
+    "card": {
+      "padding": 16,
+      "maxWidth": "infinity",
+      "frameAlignment": "leading",
+      "backgroundColor": "secondarySystemBackground",
+      "cornerRadius": 14,
+      "borderColor": "#8E8E9333",
+      "borderWidth": 1
+    },
+    "sectionTitle": {
+      "font": "headline",
+      "fontWeight": "semibold"
+    },
+    "subtitle": {
+      "font": "subheadline",
+      "foregroundColor": "secondary"
+    },
+    "fieldLabel": {
+      "font": "caption",
+      "fontWeight": "semibold",
+      "foregroundColor": "secondary"
+    },
+    "errorText": {
+      "font": "caption",
+      "fontWeight": "semibold",
+      "foregroundColor": "red"
+    },
+    "primaryButton": {
+      "buttonStyle": "borderedProminent"
+    }
+  },
+  "bindings": [
+    {
+      "id": "validateSignup",
+      "type": "javascript",
+      "inputs": ["username", "email", "country"],
+      "script": "const username = (inputs.username || '').trim(); const email = (inputs.email || '').trim(); const country = (inputs.country || '').trim(); const emailValid = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email); const valid = username.length > 0 && emailValid && country.length > 0; return { state: { canSubmit: valid, emailError: email.length > 0 && !emailValid ? 'Please enter a valid email address.' : '', submissionPayload: valid ? { username: username, email: email.toLowerCase(), country: country } : null } };"
+    }
+  ],
+  "screens": {
+    "confirmation": {
+      "title": "Signup Prepared",
+      "root": {
+        "type": "scroll",
+        "children": [
+          {
+            "type": "vstack",
+            "spacing": 16,
+            "alignment": "leading",
+            "style": "screen",
+            "children": [
+              {
+                "type": "vstack",
+                "spacing": 8,
+                "alignment": "leading",
+                "style": "card",
+                "children": [
+                  { "type": "text", "text": "Account Ready", "style": "sectionTitle" },
+                  { "type": "divider" },
+                  { "type": "text", "text": "Username: {{$input.submission.username}}", "style": "subtitle" },
+                  { "type": "text", "text": "Email: {{$input.submission.email}}", "style": "subtitle" },
+                  { "type": "text", "text": "Country: {{$input.submission.country}}", "style": "subtitle" }
+                ]
+              },
+              {
+                "type": "button",
+                "label": "Done",
+                "style": "primaryButton",
+                "action": { "type": "pop" }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "root": {
+    "type": "scroll",
+    "children": [
+      {
+        "type": "vstack",
+        "spacing": 16,
+        "alignment": "leading",
+        "style": "screen",
+        "children": [
+          {
+            "type": "vstack",
+            "spacing": 12,
+            "alignment": "leading",
+            "style": "card",
+            "children": [
+              { "type": "text", "text": "Create Account", "style": "sectionTitle" },
+              { "type": "text", "text": "USERNAME", "style": "fieldLabel" },
+              {
+                "type": "textField",
+                "placeholder": "Enter username",
+                "bind": "username",
+                "autocapitalization": "never",
+                "autocorrectionDisabled": true
+              },
+              { "type": "text", "text": "EMAIL", "style": "fieldLabel" },
+              {
+                "type": "textField",
+                "placeholder": "you@example.com",
+                "bind": "email",
+                "keyboardType": "email",
+                "autocapitalization": "never",
+                "autocorrectionDisabled": true
+              },
+              {
+                "type": "text",
+                "text": "{{emailError}}",
+                "style": "errorText",
+                "visibleWhen": "emailError"
+              },
+              {
+                "type": "picker",
+                "label": "Country",
+                "placeholder": "Select country…",
+                "options": ["United States", "Italy", "United Kingdom", "Canada", "Japan"],
+                "bind": "country",
+                "pickerStyle": "menu"
+              },
+              {
+                "type": "button",
+                "label": "Submit",
+                "systemImage": "paperplane.fill",
+                "style": "primaryButton",
+                "disabledWhen": "!canSubmit",
+                "action": {
+                  "type": "navigate",
+                  "presentation": "push",
+                  "destination": { "type": "screen", "screenId": "confirmation" },
+                  "data": { "fromState": { "submission": "submissionPayload" } }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
