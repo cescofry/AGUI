@@ -58,7 +58,7 @@ public final class AGUIJavaScriptEngine {
 
     #if canImport(JavaScriptCore)
     private let context: JSContext?
-    private let runner: JSValue?
+    private var runner: JSValue? = nil
     private var lastUnhandledException: String?
     #endif
 
@@ -86,8 +86,6 @@ public final class AGUIJavaScriptEngine {
 
             ctx.evaluateScript(Self.bootstrapScript)
             self.runner = ctx.objectForKeyedSubscript("__aguiRun")
-        } else {
-            self.runner = nil
         }
         #endif
     }
