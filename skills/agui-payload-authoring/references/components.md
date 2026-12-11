@@ -54,7 +54,7 @@ Flexible spacing (`SwiftUI.Spacer`).
 ### `image`
 Provide one of `systemName`, `url`, or `artifactId` (checked in that priority order).
 - `systemName`: `string` (SF Symbol name, interpolated)
-- `url`: `string` (remote HTTP/HTTPS image URL, interpolated, loaded via `AsyncImage`)
+- `url`: `string` (remote HTTP/HTTPS image URL, interpolated, loaded via `AsyncImage`; renders a `ProgressView` while loading and a missing-photo fallback on invalid/empty URL or network failure — gate dynamic URLs with `"visibleWhen": "myImageURL"` if the initial value is `""`)
 - `artifactId`: `string` (key in `document.artifacts` / `screen.artifacts`)
 - `contentMode`: `"fit"` (default) | `"fill"`
 - `renderingMode`: `"original"` | `"template"`
@@ -98,7 +98,7 @@ Two-way boolean binding.
 Two-way single-line string input (`TextField` or `SecureField`).
 - `bind` **(required)**: `string` (state key)
 - `placeholder`: `string` (interpolated, default `""`)
-- `label`: `string` (optional, interpolated)
+- `label`: `string` (optional, interpolated; passed as SwiftUI's accessibility/form title—inside plain `vstack` cards on iOS, use a separate `text` caption node above the field for a visible heading)
 - `secure`: `boolean` (default `false`)
 - `keyboardType`: `"default"` | `"email"` | `"number"` | `"decimal"` | `"url"` | `"phone"`
 - `autocapitalization`: `"sentences"` | `"words"` | `"characters"` | `"never"`
@@ -119,7 +119,7 @@ Two-way string selection control (`SwiftUI.Picker`).
 - `label`: `string` (interpolated, default `""`)
 - `options`: array of plain strings (`"Toyota"`) OR objects `{ "label": string, "value": string, "systemImage"?: string }`
 - `optionsBind`: `string` (optional state path pointing to an array of strings or `{ label, value, systemImage }` objects; takes precedence over static `options` when present)
-- `placeholder`: `string` (optional; automatically prepends `{ label: placeholder, value: "" }` so initial state `""` represents unselected cleanly without SwiftUI tag warnings)
+- `placeholder`: `string` (optional; automatically prepends `{ label: placeholder, value: "" }` so initial state `""` represents unselected cleanly without SwiftUI tag warnings. **Omit `placeholder` when `pickerStyle` is `"segmented"`**, otherwise it creates an extra blank segment.)
 - `pickerStyle`: `"automatic"` | `"menu"` | `"segmented"` | `"wheel"` | `"inline"`
 
 ### `datePicker`

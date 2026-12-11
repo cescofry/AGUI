@@ -1,0 +1,1865 @@
+{
+  "schemaVersion": "0.2",
+  "id": "blind-car-finder-app",
+  "title": "Car Finder",
+  "description": "Browse top car brands and models, inspect time-limited car details and live deals on Carvana & Autotrader, or report missing vehicles.",
+  "icon": "car.2.fill",
+  "state": {
+    "selectedBrand": "",
+    "selectedCar": "",
+    "availableCars": [],
+    "canSubmit": false,
+    "selectedCarDetails": null,
+    "selectionSummary": "Choose a brand and model to view details and live deals.",
+    "catalog": {
+      "Toyota": [
+        {
+          "name": "Camry",
+          "year": "2025",
+          "category": "Midsize Hybrid Sedan",
+          "msrp": "$28,400",
+          "powertrain": "2.5L 4-Cyl Hybrid (FWD / AWD)",
+          "horsepower": "225–232 hp",
+          "efficiency": "Up to 51 MPG combined",
+          "seating": "5 passengers",
+          "summary": "All-hybrid midsize sedan pairing everyday comfort, proven reliability, and class-leading fuel efficiency."
+        },
+        {
+          "name": "Corolla",
+          "year": "2025",
+          "category": "Compact Sedan",
+          "msrp": "$22,175",
+          "powertrain": "2.0L 4-Cyl / Hybrid (FWD / AWD)",
+          "horsepower": "138–169 hp",
+          "efficiency": "Up to 50 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Dependable, easy-to-park compact car with Toyota Safety Sense 3.0 standard across every trim."
+        },
+        {
+          "name": "RAV4",
+          "year": "2025",
+          "category": "Compact SUV",
+          "msrp": "$28,850",
+          "powertrain": "2.5L 4-Cyl / Hybrid / Plug-In Hybrid",
+          "horsepower": "203–302 hp",
+          "efficiency": "Up to 40 MPG combined",
+          "seating": "5 passengers",
+          "summary": "America's best-selling SUV, offering generous cargo room, available AWD, and hybrid efficiency."
+        },
+        {
+          "name": "Highlander",
+          "year": "2025",
+          "category": "Three-Row Midsize SUV",
+          "msrp": "$39,520",
+          "powertrain": "2.4L Turbo 4-Cyl / Hybrid",
+          "horsepower": "243–265 hp",
+          "efficiency": "Up to 36 MPG combined",
+          "seating": "7–8 passengers",
+          "summary": "Refined family crossover with three rows of seating, quiet cabin manners, and strong resale value."
+        },
+        {
+          "name": "Tacoma",
+          "year": "2025",
+          "category": "Midsize Pickup Truck",
+          "msrp": "$31,590",
+          "powertrain": "2.4L Turbo i-FORCE / i-FORCE MAX Hybrid",
+          "horsepower": "228–326 hp",
+          "efficiency": "Up to 24 MPG combined",
+          "seating": "2–5 passengers",
+          "summary": "Trail-ready midsize pickup redesigned with coil-spring suspension and an optional high-torque hybrid."
+        },
+        {
+          "name": "Tundra",
+          "year": "2025",
+          "category": "Full-Size Pickup Truck",
+          "msrp": "$40,090",
+          "powertrain": "3.4L Twin-Turbo V6 / Hybrid",
+          "horsepower": "358–437 hp",
+          "efficiency": "Up to 22 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Full-size work and towing truck with up to 12,000 lbs towing capacity and a rugged boxed steel frame."
+        },
+        {
+          "name": "Prius",
+          "year": "2025",
+          "category": "Compact Hybrid Hatchback",
+          "msrp": "$28,350",
+          "powertrain": "2.0L 4-Cyl Hybrid (FWD / AWD)",
+          "horsepower": "194–196 hp",
+          "efficiency": "Up to 57 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Sleek, aerodynamic hybrid hatchback combining sharp styling with standout acceleration and mileage."
+        },
+        {
+          "name": "4Runner",
+          "year": "2025",
+          "category": "Body-on-Frame Off-Road SUV",
+          "msrp": "$40,770",
+          "powertrain": "2.4L Turbo 4-Cyl / i-FORCE MAX Hybrid",
+          "horsepower": "278–326 hp",
+          "efficiency": "Up to 23 MPG combined",
+          "seating": "5–7 passengers",
+          "summary": "Adventure-focused SUV featuring a power rear window, rugged body-on-frame chassis, and serious 4WD hardware."
+        },
+        {
+          "name": "Sienna",
+          "year": "2025",
+          "category": "Hybrid Minivan",
+          "msrp": "$39,185",
+          "powertrain": "2.5L 4-Cyl Hybrid (FWD / AWD)",
+          "horsepower": "245 hp",
+          "efficiency": "Up to 36 MPG combined",
+          "seating": "7–8 passengers",
+          "summary": "Exclusively hybrid minivan offering available all-wheel drive, versatile seating, and road-trip range."
+        },
+        {
+          "name": "GR86",
+          "year": "2025",
+          "category": "Rear-Wheel-Drive Sports Coupe",
+          "msrp": "$30,000",
+          "powertrain": "2.4L Flat-4 Boxer (RWD)",
+          "horsepower": "228 hp",
+          "efficiency": "22 MPG combined",
+          "seating": "4 passengers",
+          "summary": "Lightweight driver's coupe engineered for razor-sharp handling, balanced chassis feedback, and pure fun."
+        }
+      ],
+      "Honda": [
+        {
+          "name": "Civic",
+          "year": "2025",
+          "category": "Compact Sedan / Hatchback",
+          "msrp": "$24,250",
+          "powertrain": "2.0L 4-Cyl / Two-Motor Hybrid",
+          "horsepower": "150–200 hp",
+          "efficiency": "Up to 49 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Benchmark compact car praised for its crisp steering, upscale interior layout, and punchy hybrid trim."
+        },
+        {
+          "name": "Accord",
+          "year": "2025",
+          "category": "Midsize Sedan",
+          "msrp": "$28,295",
+          "powertrain": "1.5L Turbo 4-Cyl / 2.0L Hybrid",
+          "horsepower": "192–204 hp",
+          "efficiency": "Up to 48 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Spacious midsize sedan with a clean minimalist dash, generous rear legroom, and composed highway ride."
+        },
+        {
+          "name": "CR-V",
+          "year": "2025",
+          "category": "Compact SUV",
+          "msrp": "$30,100",
+          "powertrain": "1.5L Turbo 4-Cyl / 2.0L Hybrid",
+          "horsepower": "190–204 hp",
+          "efficiency": "Up to 40 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Well-rounded family SUV blending cavernous cargo space, intuitive controls, and smooth hybrid power."
+        },
+        {
+          "name": "Pilot",
+          "year": "2025",
+          "category": "Three-Row Midsize SUV",
+          "msrp": "$40,200",
+          "powertrain": "3.5L V6 (FWD / i-VTM4 AWD)",
+          "horsepower": "285 hp",
+          "efficiency": "Up to 22 MPG combined",
+          "seating": "7–8 passengers",
+          "summary": "Capable three-row family hauler with a stowable middle-row seat and an available TrailSport off-road package."
+        },
+        {
+          "name": "HR-V",
+          "year": "2025",
+          "category": "Subcompact SUV",
+          "msrp": "$25,400",
+          "powertrain": "2.0L 4-Cyl (FWD / AWD)",
+          "horsepower": "158 hp",
+          "efficiency": "Up to 28 MPG combined",
+          "seating": "5 passengers",
+          "summary": "City-friendly subcompact crossover built on Civic architecture with roomy rear seats and refined ergonomics."
+        },
+        {
+          "name": "Odyssey",
+          "year": "2025",
+          "category": "Minivan",
+          "msrp": "$42,220",
+          "powertrain": "3.5L V6 (FWD)",
+          "horsepower": "280 hp",
+          "efficiency": "22 MPG combined",
+          "seating": "8 passengers",
+          "summary": "Family-first minivan featuring Magic Slide second-row seats, smooth V6 acceleration, and rear cabin tech."
+        },
+        {
+          "name": "Ridgeline",
+          "year": "2025",
+          "category": "Midsize Pickup Truck",
+          "msrp": "$40,150",
+          "powertrain": "3.5L V6 (AWD)",
+          "horsepower": "280 hp",
+          "efficiency": "21 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Unibody pickup delivering SUV-like ride comfort, a dual-action tailgate, and a lockable in-bed trunk."
+        },
+        {
+          "name": "Passport",
+          "year": "2025",
+          "category": "Two-Row Midsize SUV",
+          "msrp": "$42,400",
+          "powertrain": "3.5L V6 (AWD)",
+          "horsepower": "280 hp",
+          "efficiency": "21 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Wide-body two-row SUV offering massive behind-the-seat storage and confident torque-vectoring AWD."
+        },
+        {
+          "name": "Prologue",
+          "year": "2025",
+          "category": "All-Electric Midsize SUV",
+          "msrp": "$47,400",
+          "powertrain": "Single-Motor FWD / Dual-Motor AWD EV",
+          "horsepower": "220–300 hp",
+          "efficiency": "Up to 308 miles EPA range",
+          "seating": "5 passengers",
+          "summary": "Honda's spacious all-electric SUV with Google built-in, DC fast charging, and clean neo-rugged styling."
+        },
+        {
+          "name": "Fit",
+          "year": "2020",
+          "category": "Subcompact Hatchback",
+          "msrp": "$16,190 (original)",
+          "powertrain": "1.5L 4-Cyl (FWD)",
+          "horsepower": "128–130 hp",
+          "efficiency": "Up to 36 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Beloved used-market hatchback famous for its Magic Seat cargo flexibility and thrifty ownership costs."
+        }
+      ],
+      "Ford": [
+        {
+          "name": "F-150",
+          "year": "2025",
+          "category": "Full-Size Pickup Truck",
+          "msrp": "$38,810",
+          "powertrain": "2.7L / 3.5L EcoBoost V6, 5.0L V8, or PowerBoost Hybrid",
+          "horsepower": "325–430 hp",
+          "efficiency": "Up to 23 MPG combined",
+          "seating": "3–6 passengers",
+          "summary": "Iconic full-size pickup offering Pro Power Onboard generator tech and up to 13,500 lbs towing capacity."
+        },
+        {
+          "name": "Mustang",
+          "year": "2025",
+          "category": "Sports Coupe / Convertible",
+          "msrp": "$31,920",
+          "powertrain": "2.3L EcoBoost 4-Cyl / 5.0L Coyote V8",
+          "horsepower": "315–500 hp",
+          "efficiency": "Up to 26 MPG combined",
+          "seating": "4 passengers",
+          "summary": "American performance icon combining a modern dual-screen cockpit with unmistakable V8 muscle."
+        },
+        {
+          "name": "Explorer",
+          "year": "2025",
+          "category": "Three-Row Midsize SUV",
+          "msrp": "$39,755",
+          "powertrain": "2.3L EcoBoost 4-Cyl / 3.0L Twin-Turbo V6",
+          "horsepower": "300–400 hp",
+          "efficiency": "Up to 24 MPG combined",
+          "seating": "6–7 passengers",
+          "summary": "Rear-wheel-drive-based family SUV with refreshed cabin tech, BlueCruise hands-free driving, and strong turbo power."
+        },
+        {
+          "name": "Escape",
+          "year": "2025",
+          "category": "Compact SUV",
+          "msrp": "$28,150",
+          "powertrain": "1.5L / 2.0L EcoBoost / Hybrid / PHEV",
+          "horsepower": "180–250 hp",
+          "efficiency": "Up to 39 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Practical compact crossover with sliding rear seats and efficient hybrid and plug-in hybrid options."
+        },
+        {
+          "name": "Bronco",
+          "year": "2025",
+          "category": "Off-Road SUV",
+          "msrp": "$37,995",
+          "powertrain": "2.3L EcoBoost / 2.7L Twin-Turbo V6 (4WD)",
+          "horsepower": "300–330 hp",
+          "efficiency": "Up to 20 MPG combined",
+          "seating": "4–5 passengers",
+          "summary": "Open-air trail machine with removable roof and doors, G.O.A.T. terrain modes, and available Sasquatch package."
+        },
+        {
+          "name": "Maverick",
+          "year": "2025",
+          "category": "Compact Pickup Truck",
+          "msrp": "$26,395",
+          "powertrain": "2.5L Hybrid / 2.0L EcoBoost (FWD / AWD)",
+          "horsepower": "191–238 hp",
+          "efficiency": "Up to 38 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Smart, affordable compact truck offering standard hybrid efficiency, available AWD, and an easy-to-load FLEXBED."
+        },
+        {
+          "name": "Edge",
+          "year": "2024",
+          "category": "Two-Row Midsize SUV",
+          "msrp": "$38,465",
+          "powertrain": "2.0L EcoBoost / 2.7L Twin-Turbo V6 (AWD)",
+          "horsepower": "250–335 hp",
+          "efficiency": "Up to 23 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Comfortable two-row crossover with standard all-wheel drive, a large 12-inch touchscreen, and wide cargo floor."
+        },
+        {
+          "name": "Ranger",
+          "year": "2025",
+          "category": "Midsize Pickup Truck",
+          "msrp": "$32,980",
+          "powertrain": "2.3L EcoBoost / 2.7L V6 / 3.0L Raptor V6",
+          "horsepower": "270–405 hp",
+          "efficiency": "Up to 22 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Globally engineered midsize pickup with wide bed clearances, trail control, and a high-output Raptor variant."
+        },
+        {
+          "name": "Expedition",
+          "year": "2025",
+          "category": "Full-Size Three-Row SUV",
+          "msrp": "$61,700",
+          "powertrain": "3.5L EcoBoost Twin-Turbo V6",
+          "horsepower": "400–440 hp",
+          "efficiency": "Up to 19 MPG combined",
+          "seating": "7–8 passengers",
+          "summary": "Commanding full-size SUV built for large families, long highway journeys, and heavy boat or trailer towing."
+        },
+        {
+          "name": "Mustang Mach-E",
+          "year": "2025",
+          "category": "All-Electric Compact SUV",
+          "msrp": "$36,495",
+          "powertrain": "Single-Motor RWD / Dual-Motor AWD EV",
+          "horsepower": "264–480 hp",
+          "efficiency": "Up to 320 miles EPA range",
+          "seating": "5 passengers",
+          "summary": "Sporty all-electric crossover featuring brisk acceleration, a 15.5-inch vertical display, and NACS fast-charge access."
+        }
+      ],
+      "Chevrolet": [
+        {
+          "name": "Silverado",
+          "year": "2025",
+          "category": "Full-Size Pickup Truck",
+          "msrp": "$37,000",
+          "powertrain": "2.7L TurboMax, 5.3L / 6.2L V8, or 3.0L Duramax Diesel",
+          "horsepower": "305–420 hp",
+          "efficiency": "Up to 26 MPG combined (Diesel)",
+          "seating": "3–6 passengers",
+          "summary": "Hard-working full-size pickup with Multi-Flex Tailgate versatility and an available Duramax turbo-diesel."
+        },
+        {
+          "name": "Equinox",
+          "year": "2025",
+          "category": "Compact SUV",
+          "msrp": "$28,600",
+          "powertrain": "1.5L Turbo 4-Cyl (FWD / AWD)",
+          "horsepower": "175 hp",
+          "efficiency": "Up to 27 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Freshly redesigned compact SUV with dual digital screens, rugged ACTIV trim, and approachable everyday value."
+        },
+        {
+          "name": "Tahoe",
+          "year": "2025",
+          "category": "Full-Size Three-Row SUV",
+          "msrp": "$59,000",
+          "powertrain": "5.3L / 6.2L V8 or 3.0L Duramax Diesel",
+          "horsepower": "305–420 hp",
+          "efficiency": "Up to 24 MPG combined (Diesel)",
+          "seating": "7–8 passengers",
+          "summary": "Classic full-size family SUV featuring a 17.7-inch infotainment screen, independent rear suspension, and V8 grit."
+        },
+        {
+          "name": "Corvette",
+          "year": "2025",
+          "category": "Mid-Engine Sports Car",
+          "msrp": "$68,300",
+          "powertrain": "6.2L LT2 V8 / E-Ray Hybrid / 5.5L Z06 V8",
+          "horsepower": "490–670 hp",
+          "efficiency": "19 MPG combined (Stingray)",
+          "seating": "2 passengers",
+          "summary": "Supercar-slaying mid-engine American icon delivering blistering 0–60 times and surprising grand-touring comfort."
+        },
+        {
+          "name": "Traverse",
+          "year": "2025",
+          "category": "Three-Row Midsize SUV",
+          "msrp": "$40,600",
+          "powertrain": "2.5L Turbo 4-Cyl (FWD / AWD)",
+          "horsepower": "328 hp",
+          "efficiency": "Up to 23 MPG combined",
+          "seating": "7–8 passengers",
+          "summary": "Roomiest midsize three-row SUV in its class, boasting 98 cu. ft. of max cargo volume and available Super Cruise."
+        },
+        {
+          "name": "Malibu",
+          "year": "2025",
+          "category": "Midsize Sedan",
+          "msrp": "$25,800",
+          "powertrain": "1.5L Turbo 4-Cyl (FWD)",
+          "horsepower": "163 hp",
+          "efficiency": "31 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Smooth-riding, budget-conscious midsize sedan offering spacious seating and straightforward infotainment."
+        },
+        {
+          "name": "Camaro",
+          "year": "2024",
+          "category": "Sports Coupe / Convertible",
+          "msrp": "$30,900",
+          "powertrain": "3.6L V6 / 6.2L V8 / Supercharged ZL1 V8",
+          "horsepower": "335–650 hp",
+          "efficiency": "Up to 22 MPG combined",
+          "seating": "4 passengers",
+          "summary": "Track-capable pony car celebrated for its rigid Alpha chassis, communicative steering, and thunderous V8 soundtrack."
+        },
+        {
+          "name": "Blazer",
+          "year": "2025",
+          "category": "Two-Row Midsize SUV",
+          "msrp": "$35,600",
+          "powertrain": "2.0L Turbo 4-Cyl / 3.6L V6 (FWD / AWD)",
+          "horsepower": "228–308 hp",
+          "efficiency": "Up to 25 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Athletic styling inspired by the Camaro paired with nimble handling and an optional punchy 3.6L V6."
+        },
+        {
+          "name": "Colorado",
+          "year": "2025",
+          "category": "Midsize Pickup Truck",
+          "msrp": "$31,900",
+          "powertrain": "2.7L TurboMax 4-Cyl (RWD / 4WD)",
+          "horsepower": "310 hp",
+          "efficiency": "Up to 21 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Award-winning midsize pickup with strong low-end torque, built-in tailgate storage, and rugged ZR2 off-road trims."
+        },
+        {
+          "name": "Suburban",
+          "year": "2025",
+          "category": "Extended Full-Size SUV",
+          "msrp": "$62,000",
+          "powertrain": "5.3L / 6.2L V8 or 3.0L Duramax Diesel",
+          "horsepower": "305–420 hp",
+          "efficiency": "Up to 23 MPG combined (Diesel)",
+          "seating": "7–8 passengers",
+          "summary": "Long-wheelbase flagship SUV delivering unmatched third-row legroom and over 144 cu. ft. of cargo capacity."
+        }
+      ],
+      "BMW": [
+        {
+          "name": "3 Series",
+          "year": "2025",
+          "category": "Compact Luxury Sport Sedan",
+          "msrp": "$45,950",
+          "powertrain": "2.0L Turbo 4-Cyl / 3.0L Turbo Inline-6 Mild Hybrid",
+          "horsepower": "255–386 hp",
+          "efficiency": "Up to 31 MPG combined",
+          "seating": "5 passengers",
+          "summary": "The quintessential sport sedan, balancing razor-sharp dynamics, curved iDrive display, and refined daily comfort."
+        },
+        {
+          "name": "5 Series",
+          "year": "2025",
+          "category": "Midsize Luxury Sedan",
+          "msrp": "$58,200",
+          "powertrain": "2.0L Turbo / 3.0L Inline-6 / Plug-In Hybrid",
+          "horsepower": "255–483 hp",
+          "efficiency": "Up to 30 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Executive luxury sedan combining serene highway composure, ambient Interaction Bar cabin tech, and effortless power."
+        },
+        {
+          "name": "X3",
+          "year": "2025",
+          "category": "Compact Luxury SUV",
+          "msrp": "$49,500",
+          "powertrain": "2.0L Turbo 4-Cyl / 3.0L Inline-6 M50 (AWD)",
+          "horsepower": "255–393 hp",
+          "efficiency": "Up to 29 MPG combined",
+          "seating": "5 passengers",
+          "summary": "All-new fourth-generation BMW X3 blending engaging chassis balance, standard xDrive AWD, and modern cabin tech."
+        },
+        {
+          "name": "X5",
+          "year": "2025",
+          "category": "Midsize Luxury SUV",
+          "msrp": "$66,300",
+          "powertrain": "3.0L Inline-6 / PHEV / 4.4L Twin-Turbo V8",
+          "horsepower": "375–523 hp",
+          "efficiency": "Up to 25 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Segment-leading luxury SUV praised for its silky inline-six engine, split tailgate, and upscale materials."
+        },
+        {
+          "name": "X1",
+          "year": "2025",
+          "category": "Subcompact Luxury SUV",
+          "msrp": "$40,950",
+          "powertrain": "2.0L Turbo 4-Cyl (xDrive AWD)",
+          "horsepower": "241–312 hp",
+          "efficiency": "28 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Surprisingly spacious entry luxury crossover with lively turbo performance and standard all-wheel drive."
+        },
+        {
+          "name": "4 Series",
+          "year": "2025",
+          "category": "Luxury Coupe / Gran Coupe / Convertible",
+          "msrp": "$50,700",
+          "powertrain": "2.0L Turbo 4-Cyl / 3.0L Turbo Inline-6",
+          "horsepower": "255–386 hp",
+          "efficiency": "Up to 31 MPG combined",
+          "seating": "4–5 passengers",
+          "summary": "Boldly styled two-door or sleek four-door Gran Coupe engineered for athletic poise and crisp response."
+        },
+        {
+          "name": "7 Series",
+          "year": "2025",
+          "category": "Full-Size Flagship Luxury Sedan",
+          "msrp": "$97,300",
+          "powertrain": "3.0L Inline-6 / PHEV / 4.4L Twin-Turbo V8",
+          "horsepower": "375–536 hp",
+          "efficiency": "Up to 28 MPG combined",
+          "seating": "5 passengers",
+          "summary": "First-class flagship sedan offering optional automatic doors, executive lounge seating, and a 31-inch Theater Screen."
+        },
+        {
+          "name": "i4",
+          "year": "2025",
+          "category": "All-Electric Luxury Gran Coupe",
+          "msrp": "$52,800",
+          "powertrain": "Single-Motor RWD / Dual-Motor AWD EV",
+          "horsepower": "282–536 hp",
+          "efficiency": "Up to 318 miles EPA range",
+          "seating": "5 passengers",
+          "summary": "Practical hatchback EV that drives like a classic BMW sport sedan with whisper-quiet instant torque."
+        },
+        {
+          "name": "iX",
+          "year": "2025",
+          "category": "All-Electric Midsize Luxury SUV",
+          "msrp": "$87,250",
+          "powertrain": "Dual-Motor AWD EV",
+          "horsepower": "516–610 hp",
+          "efficiency": "Up to 309 miles EPA range",
+          "seating": "5 passengers",
+          "summary": "Avant-garde electric flagship SUV featuring a lounge-like cabin, electrochromic panoramic roof, and rapid acceleration."
+        },
+        {
+          "name": "M3",
+          "year": "2025",
+          "category": "High-Performance Sport Sedan",
+          "msrp": "$76,000",
+          "powertrain": "3.0L Twin-Turbo Inline-6 (RWD / M xDrive AWD)",
+          "horsepower": "473–523 hp",
+          "efficiency": "18 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Motorsport-bred sedan available with a 6-speed manual or blistering M xDrive Competition all-wheel drive."
+        }
+      ],
+      "Mercedes-Benz": [
+        {
+          "name": "C-Class",
+          "year": "2025",
+          "category": "Compact Luxury Sedan",
+          "msrp": "$48,450",
+          "powertrain": "2.0L Turbo 4-Cyl Mild Hybrid (RWD / 4MATIC)",
+          "horsepower": "255 hp",
+          "efficiency": "Up to 29 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Sophisticated luxury sedan inheriting S-Class cabin ambience, MBUX portrait display, and plush ride quality."
+        },
+        {
+          "name": "E-Class",
+          "year": "2025",
+          "category": "Midsize Luxury Sedan",
+          "msrp": "$62,450",
+          "powertrain": "2.0L Turbo 4-Cyl / 3.0L Turbo Inline-6 Mild Hybrid",
+          "horsepower": "255–375 hp",
+          "efficiency": "Up to 28 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Masterpiece of modern executive travel featuring the available MBUX Superscreen and whisper-quiet refinement."
+        },
+        {
+          "name": "GLC",
+          "year": "2025",
+          "category": "Compact Luxury SUV",
+          "msrp": "$49,250",
+          "powertrain": "2.0L Turbo Mild Hybrid / Plug-In Hybrid",
+          "horsepower": "255–313 hp",
+          "efficiency": "Up to 27 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Best-selling Mercedes SUV blending sculpted exterior lines, rich interior trim, and effortless daily comfort."
+        },
+        {
+          "name": "GLE",
+          "year": "2025",
+          "category": "Midsize Luxury SUV",
+          "msrp": "$61,850",
+          "powertrain": "2.0L Turbo / 3.0L Inline-6 / PHEV / 4.0L V8",
+          "horsepower": "255–510 hp",
+          "efficiency": "Up to 23 MPG combined",
+          "seating": "5–7 passengers",
+          "summary": "Plush midsize luxury cruiser with optional third-row seating, air suspension, and commanding road presence."
+        },
+        {
+          "name": "S-Class",
+          "year": "2025",
+          "category": "Full-Size Flagship Luxury Sedan",
+          "msrp": "$117,750",
+          "powertrain": "3.0L Inline-6 / PHEV / 4.0L Twin-Turbo V8 (4MATIC)",
+          "horsepower": "442–510 hp",
+          "efficiency": "Up to 24 MPG combined",
+          "seating": "5 passengers",
+          "summary": "The global benchmark for luxury sedans, delivering cloud-like ride isolation, rear-axle steering, and bespoke craftsmanship."
+        },
+        {
+          "name": "GLA",
+          "year": "2025",
+          "category": "Subcompact Luxury SUV",
+          "msrp": "$43,000",
+          "powertrain": "2.0L Turbo 4-Cyl Mild Hybrid (FWD / 4MATIC)",
+          "horsepower": "221 hp",
+          "efficiency": "Up to 29 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Agile urban luxury crossover with elevated seating, dual 10.25-inch displays, and crisp turbo responsiveness."
+        },
+        {
+          "name": "CLA",
+          "year": "2025",
+          "category": "Compact Four-Door Luxury Coupe",
+          "msrp": "$44,400",
+          "powertrain": "2.0L Turbo 4-Cyl Mild Hybrid (FWD / 4MATIC)",
+          "horsepower": "221 hp",
+          "efficiency": "Up to 30 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Frameless-window four-door coupe bringing dramatic silhouette styling and sleek cockpit tech to the entry luxury tier."
+        },
+        {
+          "name": "A-Class",
+          "year": "2022",
+          "category": "Subcompact Luxury Sedan",
+          "msrp": "$33,950 (original)",
+          "powertrain": "2.0L Turbo 4-Cyl (FWD / 4MATIC)",
+          "horsepower": "188 hp",
+          "efficiency": "Up to 28 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Approachable pre-owned luxury sedan offering voice-controlled MBUX infotainment and refined German styling."
+        },
+        {
+          "name": "G-Class",
+          "year": "2025",
+          "category": "Iconic Luxury Off-Road SUV",
+          "msrp": "$148,250",
+          "powertrain": "3.0L Inline-6 / 4.0L AMG V8 / Quad-Motor EV",
+          "horsepower": "443–579 hp",
+          "efficiency": "18 MPG combined (G 550)",
+          "seating": "5 passengers",
+          "summary": "Unmistakable hand-built luxury icon featuring three locking differentials, solid vault-like doors, and opulent leather."
+        },
+        {
+          "name": "EQS",
+          "year": "2025",
+          "category": "All-Electric Flagship Luxury Sedan",
+          "msrp": "$104,400",
+          "powertrain": "Single-Motor RWD / Dual-Motor 4MATIC EV",
+          "horsepower": "355–536 hp",
+          "efficiency": "Up to 390 miles EPA range",
+          "seating": "5 passengers",
+          "summary": "Ultra-aerodynamic electric flagship boasting a huge 118 kWh battery, MBUX Hyperscreen, and serene silence."
+        }
+      ],
+      "Tesla": [
+        {
+          "name": "Model 3",
+          "year": "2025",
+          "category": "All-Electric Compact Sedan",
+          "msrp": "$42,490",
+          "powertrain": "Single-Motor RWD / Dual-Motor AWD EV",
+          "horsepower": "286–510 hp",
+          "efficiency": "Up to 363 miles EPA range",
+          "seating": "5 passengers",
+          "summary": "Refreshed electric sport sedan with acoustic glass, ventilated seats, Supercharger access, and razor-sharp efficiency."
+        },
+        {
+          "name": "Model Y",
+          "year": "2025",
+          "category": "All-Electric Compact SUV",
+          "msrp": "$44,990",
+          "powertrain": "Single-Motor RWD / Dual-Motor AWD EV",
+          "horsepower": "295–455 hp",
+          "efficiency": "Up to 337 miles EPA range",
+          "seating": "5–7 passengers",
+          "summary": "World's top-selling electric crossover combining hatchback practicality, huge frunk storage, and effortless road-trip charging."
+        },
+        {
+          "name": "Model S",
+          "year": "2025",
+          "category": "All-Electric Luxury Liftback",
+          "msrp": "$79,990",
+          "powertrain": "Dual-Motor AWD / Tri-Motor Plaid EV",
+          "horsepower": "670–1,020 hp",
+          "efficiency": "Up to 402 miles EPA range",
+          "seating": "5 passengers",
+          "summary": "Long-range electric flagship offering hypercar-grade Plaid acceleration alongside generous hatchback cargo utility."
+        },
+        {
+          "name": "Model X",
+          "year": "2025",
+          "category": "All-Electric Luxury SUV",
+          "msrp": "$84,990",
+          "powertrain": "Dual-Motor AWD / Tri-Motor Plaid EV",
+          "horsepower": "670–1,020 hp",
+          "efficiency": "Up to 329 miles EPA range",
+          "seating": "5–7 passengers",
+          "summary": "Distinctive electric family SUV with motorized Falcon Wing rear doors, panoramic windshield, and 5,000-lb towing."
+        },
+        {
+          "name": "Cybertruck",
+          "year": "2025",
+          "category": "All-Electric Full-Size Pickup",
+          "msrp": "$79,990",
+          "powertrain": "Dual-Motor AWD / Tri-Motor Cyberbeast EV",
+          "horsepower": "600–845 hp",
+          "efficiency": "Up to 325 miles EPA range",
+          "seating": "5 passengers",
+          "summary": "Stainless-steel exoskeleton electric truck featuring steer-by-wire, adaptive air suspension, and 11,000-lb towing."
+        }
+      ],
+      "Hyundai": [
+        {
+          "name": "Elantra",
+          "year": "2025",
+          "category": "Compact Sedan",
+          "msrp": "$21,875",
+          "powertrain": "2.0L 4-Cyl / Hybrid / 2.0L Turbo N",
+          "horsepower": "139–276 hp",
+          "efficiency": "Up to 54 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Sharp-creased compact sedan backed by Hyundai's 10-year powertrain warranty and an acclaimed Elantra N hot trim."
+        },
+        {
+          "name": "Tucson",
+          "year": "2025",
+          "category": "Compact SUV",
+          "msrp": "$28,605",
+          "powertrain": "2.5L 4-Cyl / Hybrid / Plug-In Hybrid",
+          "horsepower": "187–268 hp",
+          "efficiency": "Up to 38 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Feature-packed compact SUV updated with a panoramic curved screen, tactile climate knobs, and smooth hybrid power."
+        },
+        {
+          "name": "Santa Fe",
+          "year": "2025",
+          "category": "Three-Row Midsize SUV",
+          "msrp": "$34,200",
+          "powertrain": "2.5L Turbo 4-Cyl / 1.6L Turbo Hybrid",
+          "horsepower": "231–277 hp",
+          "efficiency": "Up to 36 MPG combined",
+          "seating": "6–7 passengers",
+          "summary": "Boldly boxy three-row crossover with a massive terrace-style tailgate opening and upscale dual-wireless-charger cabin."
+        },
+        {
+          "name": "Sonata",
+          "year": "2025",
+          "category": "Midsize Sedan",
+          "msrp": "$26,650",
+          "powertrain": "2.5L 4-Cyl / Hybrid / 2.5L Turbo N Line",
+          "horsepower": "191–290 hp",
+          "efficiency": "Up to 47 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Sleek fastback sedan offering available all-wheel drive, full-width Horizon LED light bar, and loaded driver assists."
+        },
+        {
+          "name": "Kona",
+          "year": "2025",
+          "category": "Subcompact SUV",
+          "msrp": "$24,350",
+          "powertrain": "2.0L 4-Cyl / 1.6L Turbo / All-Electric EV",
+          "horsepower": "147–201 hp",
+          "efficiency": "Up to 31 MPG / 261 mi EV",
+          "seating": "5 passengers",
+          "summary": "Futuristic subcompact SUV offering surprising rear-seat room, crisp tech displays, and gas or electric powertrains."
+        },
+        {
+          "name": "Palisade",
+          "year": "2025",
+          "category": "Three-Row Midsize SUV",
+          "msrp": "$36,800",
+          "powertrain": "3.8L V6 (FWD / HTRAC AWD)",
+          "horsepower": "291 hp",
+          "efficiency": "Up to 22 MPG combined",
+          "seating": "7–8 passengers",
+          "summary": "Near-luxury family cruiser celebrated for its quiet quilted Calligraphy interior and genuinely adult-sized third row."
+        },
+        {
+          "name": "Ioniq 5",
+          "year": "2025",
+          "category": "All-Electric Compact SUV",
+          "msrp": "$42,500",
+          "powertrain": "Single-Motor RWD / Dual-Motor AWD EV",
+          "horsepower": "168–320 hp",
+          "efficiency": "Up to 318 miles EPA range",
+          "seating": "5 passengers",
+          "summary": "Retro-modern 800-volt EV with ultra-fast 10–80% charging in ~20 minutes, native NACS port, and flat-floor space."
+        },
+        {
+          "name": "Ioniq 6",
+          "year": "2025",
+          "category": "All-Electric Streamliner Sedan",
+          "msrp": "$37,750",
+          "powertrain": "Single-Motor RWD / Dual-Motor AWD EV",
+          "horsepower": "149–320 hp",
+          "efficiency": "Up to 342 miles EPA range",
+          "seating": "5 passengers",
+          "summary": "Sculpted low-drag electric sedan pairing rapid 800-volt charging speeds with standout highway efficiency."
+        },
+        {
+          "name": "Venue",
+          "year": "2025",
+          "category": "Entry Subcompact Crossover",
+          "msrp": "$20,100",
+          "powertrain": "1.6L 4-Cyl (FWD)",
+          "horsepower": "121 hp",
+          "efficiency": "31 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Budget-friendly city hatchback crossover that squeezes into tight parking spots while packing modern safety tech."
+        },
+        {
+          "name": "Santa Cruz",
+          "year": "2025",
+          "category": "Sport Adventure Pickup",
+          "msrp": "$28,500",
+          "powertrain": "2.5L 4-Cyl / 2.5L Turbo (FWD / AWD)",
+          "horsepower": "191–281 hp",
+          "efficiency": "Up to 25 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Crossover-smooth compact truck featuring an integrated lockable tonneau cover, under-bed cooler, and turbo punch."
+        }
+      ],
+      "Nissan": [
+        {
+          "name": "Altima",
+          "year": "2025",
+          "category": "Midsize Sedan",
+          "msrp": "$27,000",
+          "powertrain": "2.5L 4-Cyl (FWD / AWD)",
+          "horsepower": "188 hp",
+          "efficiency": "Up to 32 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Comfortable highway commuter featuring NASA-inspired Zero Gravity front seats and available all-wheel drive."
+        },
+        {
+          "name": "Rogue",
+          "year": "2025",
+          "category": "Compact SUV",
+          "msrp": "$29,230",
+          "powertrain": "1.5L VC-Turbo 3-Cyl (FWD / AWD)",
+          "horsepower": "201 hp",
+          "efficiency": "Up to 33 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Nissan's flagship crossover featuring ProPILOT Assist highway tech, Google built-in, and clever Divide-N-Hide cargo storage."
+        },
+        {
+          "name": "Sentra",
+          "year": "2025",
+          "category": "Compact Sedan",
+          "msrp": "$21,590",
+          "powertrain": "2.0L 4-Cyl (FWD)",
+          "horsepower": "149 hp",
+          "efficiency": "Up to 34 MPG combined",
+          "seating": "5 passengers",
+          "summary": "High-value compact sedan offering plush seating, standard Safety Shield 360, and upscale cabin styling."
+        },
+        {
+          "name": "Pathfinder",
+          "year": "2025",
+          "category": "Three-Row Midsize SUV",
+          "msrp": "$37,070",
+          "powertrain": "3.5L V6 (FWD / 4WD)",
+          "horsepower": "284–295 hp",
+          "efficiency": "Up to 23 MPG combined",
+          "seating": "7–8 passengers",
+          "summary": "Ruggedly styled family SUV with a 9-speed automatic, 6,000-lb max towing, and an off-road-ready Rock Creek edition."
+        },
+        {
+          "name": "Frontier",
+          "year": "2025",
+          "category": "Midsize Pickup Truck",
+          "msrp": "$32,050",
+          "powertrain": "3.8L V6 (RWD / 4WD)",
+          "horsepower": "310 hp",
+          "efficiency": "Up to 21 MPG combined",
+          "seating": "4–5 passengers",
+          "summary": "Old-school dependable V6 midsize truck updated with a 12.3-inch display, Utili-track bed channels, and PRO-4X capability."
+        },
+        {
+          "name": "Murano",
+          "year": "2025",
+          "category": "Two-Row Midsize SUV",
+          "msrp": "$40,470",
+          "powertrain": "2.0L VC-Turbo 4-Cyl (FWD / AWD)",
+          "horsepower": "241 hp",
+          "efficiency": "23 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Completely redesigned lounge-like two-row crossover with massaging front seats, dual 12.3-inch displays, and sleek lighting."
+        },
+        {
+          "name": "Kicks",
+          "year": "2025",
+          "category": "Subcompact SUV",
+          "msrp": "$21,830",
+          "powertrain": "2.0L 4-Cyl (FWD / AWD)",
+          "horsepower": "141 hp",
+          "efficiency": "Up to 31 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Freshly redesigned entry crossover now offering available all-wheel drive, bold styling, and generous cargo space."
+        },
+        {
+          "name": "Armada",
+          "year": "2025",
+          "category": "Full-Size Three-Row SUV",
+          "msrp": "$56,520",
+          "powertrain": "3.5L Twin-Turbo V6 (RWD / 4WD)",
+          "horsepower": "425 hp",
+          "efficiency": "Up to 18 MPG combined",
+          "seating": "7–8 passengers",
+          "summary": "All-new flagship body-on-frame SUV delivering 8,500-lb towing, twin-turbo V6 power, and a trail-focused PRO-4X trim."
+        },
+        {
+          "name": "Ariya",
+          "year": "2025",
+          "category": "All-Electric Compact SUV",
+          "msrp": "$39,770",
+          "powertrain": "Single-Motor FWD / e-4ORCE Dual-Motor AWD EV",
+          "horsepower": "214–389 hp",
+          "efficiency": "Up to 289 miles EPA range",
+          "seating": "5 passengers",
+          "summary": "Japanese-minimalist electric crossover with haptic wood-grain controls, flat lounge floor, and smooth e-4ORCE traction."
+        },
+        {
+          "name": "Z",
+          "year": "2025",
+          "category": "Rear-Wheel-Drive Sports Coupe",
+          "msrp": "$42,970",
+          "powertrain": "3.0L Twin-Turbo V6 (RWD)",
+          "horsepower": "400–420 hp",
+          "efficiency": "20 MPG combined",
+          "seating": "2 passengers",
+          "summary": "Heritage-inspired two-seat coupe pairing a rev-happy 400-hp twin-turbo V6 with an engaging 6-speed manual option."
+        }
+      ],
+      "Audi": [
+        {
+          "name": "A4",
+          "year": "2025",
+          "category": "Compact Luxury Sedan",
+          "msrp": "$44,100",
+          "powertrain": "2.0L Turbo 4-Cyl Mild Hybrid (quattro AWD)",
+          "horsepower": "261 hp",
+          "efficiency": "26 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Precision-built luxury sport sedan featuring standard quattro all-wheel drive, Audi Virtual Cockpit, and crisp design."
+        },
+        {
+          "name": "A6",
+          "year": "2025",
+          "category": "Midsize Luxury Sedan",
+          "msrp": "$58,100",
+          "powertrain": "2.0L Turbo 4-Cyl / 3.0L Turbo V6 (quattro AWD)",
+          "horsepower": "261–335 hp",
+          "efficiency": "Up to 26 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Understated executive sedan delivering rock-solid all-weather grip, dual haptic touchscreens, and hushed Autobahn poise."
+        },
+        {
+          "name": "Q5",
+          "year": "2025",
+          "category": "Compact Luxury SUV",
+          "msrp": "$45,400",
+          "powertrain": "2.0L Turbo / Plug-In Hybrid / 3.0L V6 SQ5",
+          "horsepower": "201–362 hp",
+          "efficiency": "Up to 26 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Audi's top-selling luxury SUV celebrated for its balanced handling, crisp interior craftsmanship, and standard quattro."
+        },
+        {
+          "name": "Q7",
+          "year": "2025",
+          "category": "Three-Row Midsize Luxury SUV",
+          "msrp": "$60,500",
+          "powertrain": "2.0L Turbo 4-Cyl / 3.0L Turbo V6 (quattro AWD)",
+          "horsepower": "261–335 hp",
+          "efficiency": "Up to 21 MPG combined",
+          "seating": "7 passengers",
+          "summary": "Refined three-row luxury SUV combining sedan-like steering precision, 7,700-lb towing, and OLED lighting accents."
+        },
+        {
+          "name": "Q3",
+          "year": "2025",
+          "category": "Subcompact Luxury SUV",
+          "msrp": "$39,800",
+          "powertrain": "2.0L Turbo 4-Cyl (quattro AWD)",
+          "horsepower": "228 hp",
+          "efficiency": "23 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Compact premium crossover offering standard quattro traction, panoramic sunroof, and solid German build quality."
+        },
+        {
+          "name": "A3",
+          "year": "2025",
+          "category": "Subcompact Luxury Sedan",
+          "msrp": "$38,200",
+          "powertrain": "2.0L Turbo 4-Cyl Mild Hybrid (quattro AWD)",
+          "horsepower": "201 hp",
+          "efficiency": "28 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Nimble entry luxury sedan with standard quattro AWD, crisp digital cockpit, and agile urban manners."
+        },
+        {
+          "name": "A5",
+          "year": "2025",
+          "category": "Compact Luxury Sportback",
+          "msrp": "$48,400",
+          "powertrain": "2.0L Turbo 4-Cyl Mild Hybrid (quattro AWD)",
+          "horsepower": "261 hp",
+          "efficiency": "26 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Striking fastback silhouette concealing a practical wide-opening hatchback liftgate and confident quattro grip."
+        },
+        {
+          "name": "Q8",
+          "year": "2025",
+          "category": "Flagship Two-Row Luxury SUV",
+          "msrp": "$74,400",
+          "powertrain": "3.0L Turbo V6 Mild Hybrid (quattro AWD)",
+          "horsepower": "335 hp",
+          "efficiency": "19 MPG combined",
+          "seating": "5 passengers",
+          "summary": "Flagship coupe-profile luxury SUV pairing dramatic Singleframe styling with air suspension and sumptuous cabin leather."
+        },
+        {
+          "name": "e-tron GT",
+          "year": "2025",
+          "category": "All-Electric Grand Touring Sedan",
+          "msrp": "$125,500",
+          "powertrain": "Dual-Motor quattro AWD EV",
+          "horsepower": "670–912 hp",
+          "efficiency": "Up to 300 miles EPA range",
+          "seating": "5 passengers",
+          "summary": "Low-slung electric super-sedan featuring 800-volt rapid charging, active suspension, and breathtaking design."
+        },
+        {
+          "name": "Q4 e-tron",
+          "year": "2025",
+          "category": "All-Electric Compact Luxury SUV",
+          "msrp": "$49,800",
+          "powertrain": "Single-Motor RWD / Dual-Motor quattro EV",
+          "horsepower": "282–335 hp",
+          "efficiency": "Up to 288 miles EPA range",
+          "seating": "5 passengers",
+          "summary": "Approachable luxury electric SUV with an augmented-reality head-up display and comfortable family-ready space."
+        }
+      ]
+    }
+  },
+  "styles": {
+    "screen": {
+      "padding": 20,
+      "maxWidth": "infinity",
+      "frameAlignment": "top"
+    },
+    "card": {
+      "padding": 16,
+      "maxWidth": "infinity",
+      "frameAlignment": "leading",
+      "backgroundColor": "secondarySystemBackground",
+      "cornerRadius": 14,
+      "borderColor": "#8E8E9333",
+      "borderWidth": 1
+    },
+    "heroImageBox": {
+      "height": 200,
+      "maxWidth": "infinity",
+      "backgroundColor": "tertiarySystemBackground",
+      "cornerRadius": 12,
+      "padding": 8,
+      "frameAlignment": "center"
+    },
+    "timerBannerActive": {
+      "padding": 14,
+      "maxWidth": "infinity",
+      "frameAlignment": "leading",
+      "backgroundColor": "#007AFF1A",
+      "cornerRadius": 12,
+      "borderColor": "blue",
+      "borderWidth": 1
+    },
+    "timerBannerExpired": {
+      "padding": 14,
+      "maxWidth": "infinity",
+      "frameAlignment": "leading",
+      "backgroundColor": "#FF3B301F",
+      "cornerRadius": 12,
+      "borderColor": "red",
+      "borderWidth": 1
+    },
+    "timerTitle": {
+      "font": "subheadline",
+      "fontWeight": "semibold",
+      "foregroundColor": "blue"
+    },
+    "timerCountdown": {
+      "font": "title3",
+      "fontWeight": "bold",
+      "foregroundColor": "blue"
+    },
+    "timerHint": {
+      "font": "caption",
+      "foregroundColor": "secondary"
+    },
+    "errorBannerTitle": {
+      "font": "subheadline",
+      "fontWeight": "semibold",
+      "foregroundColor": "red"
+    },
+    "pageTitle": {
+      "font": "title2",
+      "fontWeight": "bold"
+    },
+    "sectionTitle": {
+      "font": "headline",
+      "fontWeight": "semibold"
+    },
+    "subtitle": {
+      "font": "subheadline",
+      "foregroundColor": "secondary"
+    },
+    "bodyText": {
+      "font": "body",
+      "foregroundColor": "primary"
+    },
+    "fieldLabel": {
+      "font": "caption",
+      "fontWeight": "semibold",
+      "foregroundColor": "secondary"
+    },
+    "specLabel": {
+      "font": "subheadline",
+      "foregroundColor": "secondary"
+    },
+    "specValue": {
+      "font": "subheadline",
+      "fontWeight": "semibold",
+      "foregroundColor": "primary"
+    },
+    "hintText": {
+      "font": "footnote",
+      "foregroundColor": "secondary"
+    },
+    "warningText": {
+      "font": "caption",
+      "fontWeight": "medium",
+      "foregroundColor": "orange"
+    },
+    "primaryButton": {
+      "buttonStyle": "borderedProminent"
+    },
+    "secondaryButton": {
+      "buttonStyle": "bordered"
+    },
+    "headerIcon": {
+      "width": 28,
+      "height": 28,
+      "foregroundColor": "accent"
+    },
+    "bannerIconBlue": {
+      "width": 22,
+      "height": 22,
+      "foregroundColor": "blue"
+    },
+    "bannerIconRed": {
+      "width": 22,
+      "height": 22,
+      "foregroundColor": "red"
+    },
+    "placeholderIcon": {
+      "width": 56,
+      "height": 56,
+      "foregroundColor": "secondary"
+    }
+  },
+  "bindings": [
+    {
+      "id": "syncBrandAndCar",
+      "type": "javascript",
+      "inputs": ["selectedBrand", "selectedCar"],
+      "script": "const catalog = state.catalog || {}; const brand = (inputs.selectedBrand || '').trim(); const models = brand && Array.isArray(catalog[brand]) ? catalog[brand] : []; const availableCars = models.map(function(m) { return m.name; }); const rawCar = (inputs.selectedCar || '').trim(); const carValid = availableCars.indexOf(rawCar) !== -1; const effectiveCar = carValid ? rawCar : ''; let details = null; if (carValid) { for (let i = 0; i < models.length; i++) { if (models[i].name === effectiveCar) { details = models[i]; break; } } } const canSubmit = Boolean(brand && effectiveCar && details); const selectionSummary = canSubmit ? ('Selected ' + details.year + ' ' + brand + ' ' + effectiveCar + ' (' + details.category + ').') : (brand ? ('Choose from ' + availableCars.length + ' ' + brand + ' models to continue.') : 'Choose a brand and model to view details and live deals.'); return { state: { availableCars: availableCars, selectedCar: effectiveCar, selectedCarDetails: details, canSubmit: canSubmit, selectionSummary: selectionSummary } };"
+    }
+  ],
+  "screens": {
+    "carDetails": {
+      "title": "Car Details",
+      "state": {
+        "brand": "",
+        "car": "",
+        "year": "",
+        "category": "",
+        "msrp": "",
+        "powertrain": "",
+        "horsepower": "",
+        "efficiency": "",
+        "seating": "",
+        "summary": "",
+        "carImageURL": "",
+        "carvanaURL": "",
+        "autotraderURL": "",
+        "secondsRemaining": 60,
+        "timerText": "01:00",
+        "offersExpired": false
+      },
+      "lifecycle": {
+        "willActivate": [
+          {
+            "type": "javascript",
+            "id": "hydrateCarDetailsAndStartTimer",
+            "script": "const slugify = function(v) { return String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }; const brand = (input && input.brand) ? String(input.brand) : (state.brand || 'Toyota'); const car = (input && input.car) ? String(input.car) : (state.car || 'Camry'); const d = (input && input.details && typeof input.details === 'object') ? input.details : {}; const makeSlug = slugify(brand); const modelSlug = slugify(car); const carImageURL = 'https://cdn.imagin.studio/getimage?customer=img&make=' + encodeURIComponent(makeSlug) + '&modelFamily=' + encodeURIComponent(modelSlug) + '&zoomType=fullscreen&fileType=png&width=800'; const carvanaURL = 'https://www.carvana.com/cars/' + makeSlug + '-' + modelSlug; const autotraderURL = 'https://www.autotrader.com/cars-for-sale/' + makeSlug + '/' + modelSlug; const remaining = typeof state.secondsRemaining === 'number' ? state.secondsRemaining : 60; const expired = Boolean(state.offersExpired) || remaining <= 0; const clamped = Math.max(0, Math.floor(remaining)); const mins = Math.floor(clamped / 60); const secs = clamped % 60; const timerText = (mins < 10 ? '0' : '') + mins + ':' + (secs < 10 ? '0' : '') + secs; const actions = expired ? [{ type: 'startTimer', id: 'expiredRedirect', delay: 5, repeats: false, action: { type: 'pop' } }] : [{ type: 'startTimer', id: 'offerCountdown', interval: 1, repeats: true, action: { type: 'increment', key: 'secondsRemaining', amount: -1 } }]; return { state: { brand: brand, car: car, year: d.year ? String(d.year) : (state.year || '2025'), category: d.category || state.category || 'Passenger Vehicle', msrp: d.msrp || state.msrp || 'Contact dealer', powertrain: d.powertrain || state.powertrain || 'Standard Powertrain', horsepower: d.horsepower || state.horsepower || 'N/A', efficiency: d.efficiency || state.efficiency || 'N/A', seating: d.seating || state.seating || '5 passengers', summary: d.summary || state.summary || ('Explore specifications and live deals for the ' + brand + ' ' + car + '.'), carImageURL: carImageURL, carvanaURL: carvanaURL, autotraderURL: autotraderURL, secondsRemaining: clamped, timerText: timerText, offersExpired: expired }, actions: actions };"
+          }
+        ],
+        "willDeactivate": [
+          { "type": "cancelTimer", "id": "offerCountdown" },
+          { "type": "cancelTimer", "id": "expiredRedirect" }
+        ]
+      },
+      "bindings": [
+        {
+          "id": "watchOfferCountdown",
+          "type": "javascript",
+          "inputs": ["secondsRemaining"],
+          "script": "const raw = typeof inputs.secondsRemaining === 'number' ? inputs.secondsRemaining : 0; const clamped = Math.max(0, Math.floor(raw)); const mins = Math.floor(clamped / 60); const secs = clamped % 60; const timerText = (mins < 10 ? '0' : '') + mins + ':' + (secs < 10 ? '0' : '') + secs; if (clamped <= 0 && !state.offersExpired) { return { state: { secondsRemaining: 0, timerText: '00:00', offersExpired: true }, actions: [{ type: 'cancelTimer', id: 'offerCountdown' }, { type: 'startTimer', id: 'expiredRedirect', delay: 5, repeats: false, action: { type: 'pop' } }] }; } return { state: { timerText: timerText } };"
+        }
+      ],
+      "root": {
+        "type": "scroll",
+        "children": [
+          {
+            "type": "vstack",
+            "spacing": 16,
+            "alignment": "leading",
+            "style": "screen",
+            "children": [
+              {
+                "id": "activeOfferBanner",
+                "type": "hstack",
+                "spacing": 12,
+                "alignment": "center",
+                "style": "timerBannerActive",
+                "visibleWhen": "!offersExpired",
+                "children": [
+                  {
+                    "type": "image",
+                    "systemName": "clock.badge.exclamationmark",
+                    "renderingMode": "template",
+                    "style": "bannerIconBlue"
+                  },
+                  {
+                    "type": "vstack",
+                    "spacing": 2,
+                    "alignment": "leading",
+                    "children": [
+                      {
+                        "type": "text",
+                        "text": "Live Deal Offers Expire Soon",
+                        "style": "timerTitle"
+                      },
+                      {
+                        "type": "text",
+                        "text": "Search deals before the timer hits zero.",
+                        "style": "timerHint"
+                      }
+                    ]
+                  },
+                  { "type": "spacer" },
+                  {
+                    "type": "text",
+                    "text": "{{timerText}}",
+                    "style": "timerCountdown"
+                  }
+                ]
+              },
+              {
+                "id": "expiredOfferBanner",
+                "type": "hstack",
+                "spacing": 12,
+                "alignment": "center",
+                "style": "timerBannerExpired",
+                "visibleWhen": "offersExpired",
+                "children": [
+                  {
+                    "type": "image",
+                    "systemName": "exclamationmark.triangle.fill",
+                    "renderingMode": "template",
+                    "style": "bannerIconRed"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Offers are expired. You will be redirected to car selection shortly",
+                    "style": "errorBannerTitle"
+                  }
+                ]
+              },
+              {
+                "id": "detailsBodyContainer",
+                "type": "vstack",
+                "spacing": 16,
+                "alignment": "leading",
+                "disabledWhen": "offersExpired",
+                "children": [
+                  {
+                    "type": "vstack",
+                    "spacing": 12,
+                    "alignment": "leading",
+                    "style": "card",
+                    "children": [
+                      {
+                        "type": "vstack",
+                        "spacing": 4,
+                        "alignment": "leading",
+                        "children": [
+                          {
+                            "type": "text",
+                            "text": "{{brand}} {{car}}",
+                            "style": "pageTitle"
+                          },
+                          {
+                            "type": "text",
+                            "text": "{{year}} • {{category}}",
+                            "style": "subtitle"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "zstack",
+                        "alignment": "center",
+                        "style": "heroImageBox",
+                        "children": [
+                          {
+                            "type": "image",
+                            "systemName": "car.fill",
+                            "renderingMode": "template",
+                            "style": "placeholderIcon",
+                            "visibleWhen": "!carImageURL"
+                          },
+                          {
+                            "type": "image",
+                            "url": "{{carImageURL}}",
+                            "contentMode": "fit",
+                            "visibleWhen": "carImageURL",
+                            "inlineStyle": {
+                              "height": 184,
+                              "maxWidth": "infinity"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "{{summary}}",
+                        "style": "bodyText"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "vstack",
+                    "spacing": 10,
+                    "alignment": "leading",
+                    "style": "card",
+                    "children": [
+                      {
+                        "type": "text",
+                        "text": "Key Specifications",
+                        "style": "sectionTitle"
+                      },
+                      { "type": "divider" },
+                      {
+                        "type": "hstack",
+                        "alignment": "center",
+                        "children": [
+                          { "type": "text", "text": "Starting MSRP", "style": "specLabel" },
+                          { "type": "spacer" },
+                          { "type": "text", "text": "{{msrp}}", "style": "specValue" }
+                        ]
+                      },
+                      { "type": "divider" },
+                      {
+                        "type": "hstack",
+                        "alignment": "top",
+                        "children": [
+                          { "type": "text", "text": "Powertrain", "style": "specLabel" },
+                          { "type": "spacer", "minLength": 12 },
+                          { "type": "text", "text": "{{powertrain}}", "style": "specValue", "multilineAlignment": "trailing" }
+                        ]
+                      },
+                      { "type": "divider" },
+                      {
+                        "type": "hstack",
+                        "alignment": "center",
+                        "children": [
+                          { "type": "text", "text": "Horsepower", "style": "specLabel" },
+                          { "type": "spacer" },
+                          { "type": "text", "text": "{{horsepower}}", "style": "specValue" }
+                        ]
+                      },
+                      { "type": "divider" },
+                      {
+                        "type": "hstack",
+                        "alignment": "center",
+                        "children": [
+                          { "type": "text", "text": "Efficiency / Range", "style": "specLabel" },
+                          { "type": "spacer" },
+                          { "type": "text", "text": "{{efficiency}}", "style": "specValue" }
+                        ]
+                      },
+                      { "type": "divider" },
+                      {
+                        "type": "hstack",
+                        "alignment": "center",
+                        "children": [
+                          { "type": "text", "text": "Seating", "style": "specLabel" },
+                          { "type": "spacer" },
+                          { "type": "text", "text": "{{seating}}", "style": "specValue" }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "vstack",
+                    "spacing": 12,
+                    "alignment": "leading",
+                    "style": "card",
+                    "children": [
+                      {
+                        "type": "text",
+                        "text": "Search Online Deals",
+                        "style": "sectionTitle"
+                      },
+                      {
+                        "type": "text",
+                        "text": "Open live listings for the {{brand}} {{car}} in an in-app browser.",
+                        "style": "subtitle"
+                      },
+                      {
+                        "id": "carvanaSearchButton",
+                        "type": "button",
+                        "label": "Search Deals on Carvana",
+                        "systemImage": "car.fill",
+                        "style": "primaryButton",
+                        "disabledWhen": "offersExpired",
+                        "action": {
+                          "type": "navigate",
+                          "presentation": "push",
+                          "destination": {
+                            "type": "webView",
+                            "url": "{{carvanaURL}}",
+                            "title": "Carvana: {{brand}} {{car}}"
+                          }
+                        }
+                      },
+                      {
+                        "id": "autotraderSearchButton",
+                        "type": "button",
+                        "label": "Search Deals on Autotrader",
+                        "systemImage": "magnifyingglass",
+                        "style": "secondaryButton",
+                        "disabledWhen": "offersExpired",
+                        "action": {
+                          "type": "navigate",
+                          "presentation": "push",
+                          "destination": {
+                            "type": "webView",
+                            "url": "{{autotraderURL}}",
+                            "title": "Autotrader: {{brand}} {{car}}"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "reportMissing": {
+      "title": "Report Missing",
+      "state": {
+        "reportType": "car",
+        "selectedBrand": "",
+        "missingCarName": "",
+        "missingBrandName": "",
+        "isMissingCar": true,
+        "isMissingBrand": false,
+        "canSubmitReport": false,
+        "submittedReportType": "Missing Car",
+        "submittedBrand": "",
+        "submittedCar": "",
+        "validationMessage": "Please select a car brand first."
+      },
+      "lifecycle": {
+        "willActivate": [
+          {
+            "type": "javascript",
+            "id": "prefillBrandIfPassed",
+            "script": "const incomingBrand = (input && typeof input.brand === 'string') ? input.brand.trim() : ''; if (incomingBrand && !state.selectedBrand) { return { state: { selectedBrand: incomingBrand } }; } return;"
+          }
+        ]
+      },
+      "bindings": [
+        {
+          "id": "validateReportForm",
+          "type": "javascript",
+          "inputs": ["reportType", "selectedBrand", "missingCarName", "missingBrandName"],
+          "script": "const mode = inputs.reportType === 'brand' ? 'brand' : 'car'; const isMissingCar = mode === 'car'; const isMissingBrand = mode === 'brand'; const selectedBrand = (inputs.selectedBrand || '').trim(); const missingCar = (inputs.missingCarName || '').trim(); const missingBrand = (inputs.missingBrandName || '').trim(); const valid = isMissingCar ? (selectedBrand.length > 0 && missingCar.length > 0) : (missingBrand.length > 0); let hint = ''; if (!valid) { if (isMissingCar) { hint = !selectedBrand ? 'Please select a car brand first.' : 'Please enter the missing car model name.'; } else { hint = 'Please enter the missing car brand name.'; } } return { state: { isMissingCar: isMissingCar, isMissingBrand: isMissingBrand, canSubmitReport: valid, submittedReportType: isMissingCar ? 'Missing Car' : 'Missing Brand', submittedBrand: isMissingCar ? selectedBrand : missingBrand, submittedCar: isMissingCar ? missingCar : '', validationMessage: hint } };"
+        }
+      ],
+      "root": {
+        "type": "scroll",
+        "children": [
+          {
+            "type": "vstack",
+            "spacing": 16,
+            "alignment": "leading",
+            "style": "screen",
+            "children": [
+              {
+                "type": "vstack",
+                "spacing": 6,
+                "alignment": "leading",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Report Missing Vehicle",
+                    "style": "pageTitle"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Help us expand our catalog by reporting a missing car model or car brand.",
+                    "style": "subtitle"
+                  }
+                ]
+              },
+              {
+                "type": "vstack",
+                "spacing": 14,
+                "alignment": "leading",
+                "style": "card",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "WHAT IS MISSING?",
+                    "style": "fieldLabel"
+                  },
+                  {
+                    "id": "reportTypeSegmentedControl",
+                    "type": "picker",
+                    "label": "Report Type",
+                    "bind": "reportType",
+                    "pickerStyle": "segmented",
+                    "options": [
+                      { "label": "Missing Car", "value": "car" },
+                      { "label": "Missing Brand", "value": "brand" }
+                    ]
+                  },
+                  { "type": "divider" },
+                  {
+                    "id": "missingCarSection",
+                    "type": "vstack",
+                    "spacing": 10,
+                    "alignment": "leading",
+                    "visibleWhen": "isMissingCar",
+                    "children": [
+                      {
+                        "type": "text",
+                        "text": "CAR BRAND",
+                        "style": "fieldLabel"
+                      },
+                      {
+                        "id": "reportBrandPicker",
+                        "type": "picker",
+                        "label": "Brand",
+                        "placeholder": "Select a brand…",
+                        "bind": "selectedBrand",
+                        "pickerStyle": "menu",
+                        "options": [
+                          "Toyota",
+                          "Honda",
+                          "Ford",
+                          "Chevrolet",
+                          "BMW",
+                          "Mercedes-Benz",
+                          "Tesla",
+                          "Hyundai",
+                          "Nissan",
+                          "Audi"
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "MISSING CAR MODEL",
+                        "style": "fieldLabel"
+                      },
+                      {
+                        "id": "missingCarTextField",
+                        "type": "textField",
+                        "bind": "missingCarName",
+                        "placeholder": "e.g. Land Cruiser, Civic Type R, Mach 1",
+                        "autocapitalization": "words",
+                        "submitLabel": "done"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "missingBrandSection",
+                    "type": "vstack",
+                    "spacing": 10,
+                    "alignment": "leading",
+                    "visibleWhen": "isMissingBrand",
+                    "children": [
+                      {
+                        "type": "text",
+                        "text": "MISSING BRAND NAME",
+                        "style": "fieldLabel"
+                      },
+                      {
+                        "id": "missingBrandTextField",
+                        "type": "textField",
+                        "bind": "missingBrandName",
+                        "placeholder": "e.g. Rivian, Mazda, Porsche, Subaru",
+                        "autocapitalization": "words",
+                        "submitLabel": "done"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{validationMessage}}",
+                    "style": "warningText",
+                    "visibleWhen": "validationMessage"
+                  },
+                  {
+                    "id": "submitReportButton",
+                    "type": "button",
+                    "label": "Submit Report",
+                    "systemImage": "paperplane.fill",
+                    "style": "primaryButton",
+                    "disabledWhen": "!canSubmitReport",
+                    "action": {
+                      "type": "navigate",
+                      "presentation": "push",
+                      "destination": {
+                        "type": "remotePayload",
+                        "url": "https://raw.githubusercontent.com/cescofry/AGUI/main/skills/agui-payload-authoring/examples/blind-car-finder-report-received.json",
+                        "method": "GET",
+                        "encoding": "query",
+                        "title": "Report Received"
+                      },
+                      "data": {
+                        "fromState": {
+                          "reportType": "reportType",
+                          "reportTypeLabel": "submittedReportType",
+                          "brand": "submittedBrand",
+                          "car": "submittedCar"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "root": {
+    "type": "scroll",
+    "children": [
+      {
+        "type": "vstack",
+        "spacing": 16,
+        "alignment": "leading",
+        "style": "screen",
+        "children": [
+          {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "children": [
+              {
+                "type": "image",
+                "systemName": "car.2.fill",
+                "renderingMode": "template",
+                "style": "headerIcon"
+              },
+              {
+                "type": "vstack",
+                "spacing": 2,
+                "alignment": "leading",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Car Finder",
+                    "style": "pageTitle"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Explore top brands, specs, and live deals.",
+                    "style": "subtitle"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "vstack",
+            "spacing": 14,
+            "alignment": "leading",
+            "style": "card",
+            "children": [
+              {
+                "type": "text",
+                "text": "Select Your Vehicle",
+                "style": "sectionTitle"
+              },
+              {
+                "type": "text",
+                "text": "CAR BRAND (TOP 10)",
+                "style": "fieldLabel"
+              },
+              {
+                "id": "carBrandPicker",
+                "type": "picker",
+                "label": "Car Brand",
+                "placeholder": "Select a brand…",
+                "bind": "selectedBrand",
+                "pickerStyle": "menu",
+                "options": [
+                  "Toyota",
+                  "Honda",
+                  "Ford",
+                  "Chevrolet",
+                  "BMW",
+                  "Mercedes-Benz",
+                  "Tesla",
+                  "Hyundai",
+                  "Nissan",
+                  "Audi"
+                ]
+              },
+              { "type": "divider" },
+              {
+                "type": "text",
+                "text": "CAR NAME",
+                "style": "fieldLabel"
+              },
+              {
+                "id": "carNamePicker",
+                "type": "picker",
+                "label": "Car Name",
+                "placeholder": "Select a car…",
+                "bind": "selectedCar",
+                "optionsBind": "availableCars",
+                "pickerStyle": "menu",
+                "disabledWhen": "!selectedBrand"
+              },
+              {
+                "type": "text",
+                "text": "{{selectionSummary}}",
+                "style": "hintText"
+              },
+              {
+                "id": "submitCarButton",
+                "type": "button",
+                "label": "View Car Details",
+                "systemImage": "arrow.right.circle.fill",
+                "style": "primaryButton",
+                "disabledWhen": "!canSubmit",
+                "action": {
+                  "type": "navigate",
+                  "presentation": "push",
+                  "destination": {
+                    "type": "screen",
+                    "screenId": "carDetails",
+                    "title": "{{selectedBrand}} {{selectedCar}}"
+                  },
+                  "data": {
+                    "fromState": {
+                      "brand": "selectedBrand",
+                      "car": "selectedCar",
+                      "details": "selectedCarDetails"
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "vstack",
+            "spacing": 10,
+            "alignment": "leading",
+            "style": "card",
+            "children": [
+              {
+                "type": "text",
+                "text": "Can't find your car?",
+                "style": "sectionTitle"
+              },
+              {
+                "type": "text",
+                "text": "Let us know if a car brand or model is missing from the list.",
+                "style": "subtitle"
+              },
+              {
+                "id": "reportMissingButton",
+                "type": "button",
+                "label": "Report Missing Car or Brand",
+                "systemImage": "exclamationmark.bubble.fill",
+                "style": "secondaryButton",
+                "action": {
+                  "type": "navigate",
+                  "presentation": "push",
+                  "destination": {
+                    "type": "screen",
+                    "screenId": "reportMissing"
+                  },
+                  "data": {
+                    "fromState": {
+                      "brand": "selectedBrand"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

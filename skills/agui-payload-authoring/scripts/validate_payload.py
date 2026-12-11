@@ -57,6 +57,37 @@ NODE_TYPES = {
     "picker", "datePicker", "slider", "link", "map",
     "webView", "webview",
 }
+SHARED_NODE_KEYS = {"id", "type", "style", "styles", "inlineStyle", "visibleWhen", "disabledWhen"}
+NODE_ALLOWED_KEYS = {
+    "vstack": SHARED_NODE_KEYS | {"spacing", "alignment", "children"},
+    "hstack": SHARED_NODE_KEYS | {"spacing", "alignment", "children"},
+    "zstack": SHARED_NODE_KEYS | {"alignment", "children"},
+    "scroll": SHARED_NODE_KEYS | {"axis", "showsIndicators", "children"},
+    "spacer": SHARED_NODE_KEYS | {"minLength"},
+    "text": SHARED_NODE_KEYS | {"text", "lineLimit", "multilineAlignment"},
+    "image": SHARED_NODE_KEYS | {"artifactId", "systemName", "url", "contentMode", "renderingMode"},
+    "button": SHARED_NODE_KEYS | {"label", "systemImage", "action", "actions", "role"},
+    "divider": SHARED_NODE_KEYS,
+    "toggle": SHARED_NODE_KEYS | {"label", "bind", "systemImage", "toggleStyle"},
+    "textField": SHARED_NODE_KEYS | {
+        "placeholder", "label", "bind", "secure", "keyboardType",
+        "autocapitalization", "autocorrectionDisabled", "textFieldStyle", "submitLabel",
+    },
+    "textArea": SHARED_NODE_KEYS | {"placeholder", "bind", "minHeight", "autocorrectionDisabled"},
+    "textarea": SHARED_NODE_KEYS | {"placeholder", "bind", "minHeight", "autocorrectionDisabled"},
+    "picker": SHARED_NODE_KEYS | {"label", "options", "optionsBind", "placeholder", "bind", "pickerStyle"},
+    "datePicker": SHARED_NODE_KEYS | {
+        "label", "bind", "displayedComponents", "datePickerStyle", "minDate", "maxDate",
+    },
+    "slider": SHARED_NODE_KEYS | {"bind", "min", "max", "step", "label"},
+    "link": SHARED_NODE_KEYS | {"label", "url", "artifactId", "systemImage"},
+    "map": SHARED_NODE_KEYS | {
+        "latitude", "longitude", "latitudeDelta", "longitudeDelta",
+        "markers", "mapStyle", "interactionModes",
+    },
+    "webView": SHARED_NODE_KEYS | {"url", "artifactId", "allowsBackForwardNavigationGestures"},
+    "webview": SHARED_NODE_KEYS | {"url", "artifactId", "allowsBackForwardNavigationGestures"},
+}
 ACTION_TYPES = {
     "setState", "increment", "toggle", "resetState", "sequence",
     "navigate", "pop", "dismiss", "popToRoot",
@@ -455,6 +486,11 @@ def validate_node(
         report.error(f"{loc}.type", f"Unknown node type '{ntype}'.")
         return
 
+    allowed_keys = NODE_ALLOWED_KEYS[ntype]
+    for key in node:
+        if key not in allowed_keys:
+            report.error(f"{loc}.{key}", f"Unknown property '{key}' on '{ntype}' node.")
+
     # Shared properties
     if "style" in node:
         if not isinstance(node["style"], str):
@@ -591,6 +627,8 @@ def validate_node(
             report.error(f"{loc}.optionsBind", "picker 'optionsBind' must be a non-empty string.")
         if "pickerStyle" in node and node["pickerStyle"] not in {"automatic", "menu", "segmented", "wheel", "inline"}:
             report.error(f"{loc}.pickerStyle", f"Invalid pickerStyle '{node['pickerStyle']}'.")
+        if node.get("pickerStyle") == "segmented" and node.get("placeholder"):
+            report.warn(f"{loc}.placeholder", "Avoid 'placeholder' on segmented pickers; it adds a blank segment.")
         for field in ("label", "placeholder"):
             if isinstance(node.get(field), str):
                 check_template_tokens(node[field], f"{loc}.{field}", known_keys, has_dynamic_js, report)

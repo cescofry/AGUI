@@ -971,7 +971,9 @@ final class AGUI_SamplesTests: XCTestCase {
         let expectedNames = [
             "car-finder-app",
             "car-finder-report-received",
-            "validated-form"
+            "validated-form",
+            "blind-car-finder-app",
+            "blind-car-finder-report-received"
         ]
 
         var docs: [String: AGUIDocument] = [:]
@@ -1046,6 +1048,72 @@ final class AGUI_SamplesTests: XCTestCase {
         )
         XCTAssertEqual(storeD["hasReportedCar"], .bool(true))
         XCTAssertTrue(storeD["thankYouBody"]?.stringValue?.contains("Honda S2000") ?? false)
+
+        // Also execute the clean-room blind-generated Car Finder payloads end-to-end in JavaScriptCore
+        let blindApp = try XCTUnwrap(docs["blind-car-finder-app.json"])
+        let blindScreenD = try XCTUnwrap(docs["blind-car-finder-report-received.json"])
+
+        let blindA = AGUIStateStore(initialValues: blindApp.state, bindings: blindApp.bindings)
+        blindA.activate(lifecycle: blindApp.lifecycle)
+        XCTAssertEqual(blindA["canSubmit"], .bool(false))
+        blindA.set("selectedBrand", to: .string("BMW"))
+        XCTAssertEqual(blindA["availableCars"]?.arrayValue?.count, 10)
+        XCTAssertEqual(blindA["canSubmit"], .bool(false))
+        blindA.set("selectedCar", to: .string("X5"))
+        XCTAssertEqual(blindA["canSubmit"], .bool(true))
+        XCTAssertFalse(blindA["selectedCarDetails"]?.objectValue?.isEmpty ?? true)
+
+        let blindBDoc = try XCTUnwrap(blindApp.makeScreenDocument(screenId: "carDetails"))
+        let blindB = AGUIStateStore(initialValues: blindBDoc.state, bindings: blindBDoc.bindings)
+        let blindNav = AGUINavigationController()
+        blindNav.push(AGUINavigationRoute(destination: .document(blindBDoc)))
+        let blindCtxB = AGUIActionExecutionContext(document: blindBDoc, navigation: blindNav)
+        blindB.activate(
+            input: [
+                "brand": .string("BMW"),
+                "car": .string("X5"),
+                "details": blindA["selectedCarDetails"] ?? .object([:])
+            ],
+            lifecycle: blindBDoc.lifecycle,
+            context: blindCtxB
+        )
+        XCTAssertEqual(blindB["timerText"], .string("01:00"))
+        XCTAssertEqual(blindB["offersExpired"], .bool(false))
+        XCTAssertTrue(blindB["carImageURL"]?.stringValue?.contains("cdn.imagin.studio") ?? false)
+        XCTAssertTrue(blindB["carvanaURL"]?.stringValue?.contains("bmw-x5") ?? false)
+        XCTAssertTrue(blindB["autotraderURL"]?.stringValue?.contains("bmw/x5") ?? false)
+        XCTAssertTrue(blindB.activeTimerIDs.contains("offerCountdown"))
+
+        // Verify countdown expiration disables controls & arms 5s redirect
+        blindB.set("secondsRemaining", to: .int(0))
+        XCTAssertEqual(blindB["offersExpired"], .bool(true))
+        XCTAssertFalse(blindB.activeTimerIDs.contains("offerCountdown"))
+        XCTAssertTrue(blindB.activeTimerIDs.contains("expiredRedirect"))
+        blindB.deactivate(lifecycle: blindBDoc.lifecycle, context: blindCtxB)
+        XCTAssertTrue(blindB.activeTimerIDs.isEmpty)
+
+        // Screen C validation (missing car & missing brand modes)
+        let blindCDoc = try XCTUnwrap(blindApp.makeScreenDocument(screenId: "reportMissing"))
+        let blindC = AGUIStateStore(initialValues: blindCDoc.state, bindings: blindCDoc.bindings)
+        blindC.activate(lifecycle: blindCDoc.lifecycle)
+        XCTAssertEqual(blindC["canSubmitReport"], .bool(false))
+        blindC.set("selectedBrand", to: .string("Audi"))
+        blindC.set("missingCarName", to: .string("RS6 Avant"))
+        XCTAssertEqual(blindC["canSubmitReport"], .bool(true))
+
+        blindC.set("reportType", to: .string("brand"))
+        XCTAssertEqual(blindC["canSubmitReport"], .bool(false))
+        blindC.set("missingBrandName", to: .string("Rivian"))
+        XCTAssertEqual(blindC["canSubmitReport"], .bool(true))
+
+        // Screen D remote confirmation
+        let blindD = AGUIStateStore(initialValues: blindScreenD.state, bindings: blindScreenD.bindings)
+        blindD.activate(
+            input: ["reportType": .string("car"), "reportTypeLabel": .string("Missing Car"), "brand": .string("Audi"), "car": .string("RS6 Avant")],
+            lifecycle: blindScreenD.lifecycle
+        )
+        XCTAssertEqual(blindD["hasCarName"], .bool(true))
+        XCTAssertTrue(blindD["thankYouDetail"]?.stringValue?.contains("Audi RS6 Avant") ?? false)
     }
 
     private func assertZeroUnknowns(in document: AGUIDocument, fileName: String) {

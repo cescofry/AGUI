@@ -16,6 +16,8 @@
 		A00000030000000000000021 /* car-finder-app.json in Resources */ = {isa = PBXBuildFile; fileRef = A00000030000000000000020 /* car-finder-app.json */; };
 		A00000030000000000000023 /* car-finder-report-received.json in Resources */ = {isa = PBXBuildFile; fileRef = A00000030000000000000022 /* car-finder-report-received.json */; };
 		A00000030000000000000025 /* validated-form.json in Resources */ = {isa = PBXBuildFile; fileRef = A00000030000000000000024 /* validated-form.json */; };
+		A00000030000000000000027 /* blind-car-finder-app.json in Resources */ = {isa = PBXBuildFile; fileRef = A00000030000000000000026 /* blind-car-finder-app.json */; };
+		A00000030000000000000029 /* blind-car-finder-report-received.json in Resources */ = {isa = PBXBuildFile; fileRef = A00000030000000000000028 /* blind-car-finder-report-received.json */; };
 		A00000040000000000000003 /* AGUI in Frameworks */ = {isa = PBXBuildFile; productRef = A00000040000000000000002 /* AGUI */; };
 		A00000040000000000000005 /* AGUI in Frameworks */ = {isa = PBXBuildFile; productRef = A00000040000000000000004 /* AGUI */; };
 /* End PBXBuildFile section */
@@ -42,6 +44,8 @@
 		A00000030000000000000020 /* car-finder-app.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "car-finder-app.json"; sourceTree = "<group>"; };
 		A00000030000000000000022 /* car-finder-report-received.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "car-finder-report-received.json"; sourceTree = "<group>"; };
 		A00000030000000000000024 /* validated-form.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "validated-form.json"; sourceTree = "<group>"; };
+		A00000030000000000000026 /* blind-car-finder-app.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "blind-car-finder-app.json"; sourceTree = "<group>"; };
+		A00000030000000000000028 /* blind-car-finder-report-received.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "blind-car-finder-report-received.json"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -117,6 +121,8 @@
 				A00000030000000000000020 /* car-finder-app.json */,
 				A00000030000000000000022 /* car-finder-report-received.json */,
 				A00000030000000000000024 /* validated-form.json */,
+				A00000030000000000000026 /* blind-car-finder-app.json */,
+				A00000030000000000000028 /* blind-car-finder-report-received.json */,
 			);
 			name = SkillExamples;
 			path = "skills/agui-payload-authoring/examples";
@@ -224,6 +230,8 @@
 				A00000030000000000000021 /* car-finder-app.json in Resources */,
 				A00000030000000000000023 /* car-finder-report-received.json in Resources */,
 				A00000030000000000000025 /* validated-form.json in Resources */,
+				A00000030000000000000027 /* blind-car-finder-app.json in Resources */,
+				A00000030000000000000029 /* blind-car-finder-report-received.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

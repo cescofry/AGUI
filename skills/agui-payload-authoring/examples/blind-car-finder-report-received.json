@@ -1,0 +1,201 @@
+{
+  "schemaVersion": "0.2",
+  "id": "blind-car-finder-report-received",
+  "title": "Report Received",
+  "description": "Remote confirmation screen thanking the user for reporting a missing car brand or car model.",
+  "icon": "checkmark.circle.fill",
+  "state": {
+    "reportCategory": "Missing Car",
+    "brandName": "Not specified",
+    "carName": "",
+    "hasCarName": false,
+    "thankYouTitle": "Thank you for your report!",
+    "thankYouDetail": "We received your submission and appreciate your feedback."
+  },
+  "styles": {
+    "screen": {
+      "padding": 20,
+      "maxWidth": "infinity",
+      "frameAlignment": "top"
+    },
+    "heroCard": {
+      "padding": 20,
+      "maxWidth": "infinity",
+      "frameAlignment": "center",
+      "backgroundColor": "#34C7591A",
+      "cornerRadius": 14,
+      "borderColor": "green",
+      "borderWidth": 1
+    },
+    "card": {
+      "padding": 16,
+      "maxWidth": "infinity",
+      "frameAlignment": "leading",
+      "backgroundColor": "secondarySystemBackground",
+      "cornerRadius": 14,
+      "borderColor": "#8E8E9333",
+      "borderWidth": 1
+    },
+    "successIcon": {
+      "width": 52,
+      "height": 52,
+      "foregroundColor": "green"
+    },
+    "heroTitle": {
+      "font": "title2",
+      "fontWeight": "bold",
+      "foregroundColor": "primary"
+    },
+    "heroSubtitle": {
+      "font": "subheadline",
+      "foregroundColor": "secondary"
+    },
+    "sectionTitle": {
+      "font": "headline",
+      "fontWeight": "semibold"
+    },
+    "specLabel": {
+      "font": "subheadline",
+      "foregroundColor": "secondary"
+    },
+    "specValue": {
+      "font": "subheadline",
+      "fontWeight": "semibold",
+      "foregroundColor": "primary"
+    },
+    "noteText": {
+      "font": "footnote",
+      "foregroundColor": "secondary"
+    },
+    "primaryButton": {
+      "buttonStyle": "borderedProminent"
+    },
+    "secondaryButton": {
+      "buttonStyle": "bordered"
+    }
+  },
+  "lifecycle": {
+    "willActivate": [
+      {
+        "type": "javascript",
+        "id": "hydrateReportConfirmation",
+        "script": "const rawType = (input && input.reportType) ? String(input.reportType).trim().toLowerCase() : ''; const brand = (input && input.brand) ? String(input.brand).trim() : ''; const car = (input && input.car) ? String(input.car).trim() : ''; const isCar = rawType === 'car' || (rawType !== 'brand' && car.length > 0); const category = (input && input.reportTypeLabel) ? String(input.reportTypeLabel).trim() : (isCar ? 'Missing Car' : 'Missing Brand'); const displayBrand = brand || 'Not specified'; const hasCarName = isCar && car.length > 0; const title = hasCarName ? ('Thank you for reporting ' + displayBrand + ' ' + car + '!') : (brand ? ('Thank you for reporting ' + displayBrand + '!') : 'Thank you for your report!'); const detail = hasCarName ? ('We received your report for the missing model ' + car + ' under ' + displayBrand + '. Thank you for helping keep Car Finder complete.') : ('We received your report for the missing brand ' + displayBrand + '. Thank you for helping keep Car Finder complete.'); return { state: { reportCategory: category, brandName: displayBrand, carName: hasCarName ? car : '', hasCarName: hasCarName, thankYouTitle: title, thankYouDetail: detail } };"
+      }
+    ]
+  },
+  "root": {
+    "type": "scroll",
+    "children": [
+      {
+        "type": "vstack",
+        "spacing": 16,
+        "alignment": "leading",
+        "style": "screen",
+        "children": [
+          {
+            "type": "vstack",
+            "spacing": 10,
+            "alignment": "center",
+            "style": "heroCard",
+            "children": [
+              {
+                "type": "image",
+                "systemName": "checkmark.circle.fill",
+                "renderingMode": "template",
+                "style": "successIcon"
+              },
+              {
+                "type": "text",
+                "text": "{{thankYouTitle}}",
+                "style": "heroTitle",
+                "multilineAlignment": "center"
+              },
+              {
+                "type": "text",
+                "text": "{{thankYouDetail}}",
+                "style": "heroSubtitle",
+                "multilineAlignment": "center"
+              }
+            ]
+          },
+          {
+            "type": "vstack",
+            "spacing": 10,
+            "alignment": "leading",
+            "style": "card",
+            "children": [
+              {
+                "type": "text",
+                "text": "Report Details",
+                "style": "sectionTitle"
+              },
+              { "type": "divider" },
+              {
+                "type": "hstack",
+                "alignment": "center",
+                "children": [
+                  { "type": "text", "text": "Report Type", "style": "specLabel" },
+                  { "type": "spacer" },
+                  { "type": "text", "text": "{{reportCategory}}", "style": "specValue" }
+                ]
+              },
+              { "type": "divider" },
+              {
+                "type": "hstack",
+                "alignment": "center",
+                "children": [
+                  { "type": "text", "text": "Brand", "style": "specLabel" },
+                  { "type": "spacer" },
+                  { "type": "text", "text": "{{brandName}}", "style": "specValue" }
+                ]
+              },
+              {
+                "type": "divider",
+                "visibleWhen": "hasCarName"
+              },
+              {
+                "type": "hstack",
+                "alignment": "center",
+                "visibleWhen": "hasCarName",
+                "children": [
+                  { "type": "text", "text": "Car Model", "style": "specLabel" },
+                  { "type": "spacer" },
+                  { "type": "text", "text": "{{carName}}", "style": "specValue" }
+                ]
+              },
+              { "type": "divider" },
+              {
+                "type": "text",
+                "text": "Status: Acknowledged. Backend persistence is not connected yet and will be implemented in a future update.",
+                "style": "noteText"
+              }
+            ]
+          },
+          {
+            "type": "vstack",
+            "spacing": 10,
+            "alignment": "leading",
+            "children": [
+              {
+                "id": "backToStartButton",
+                "type": "button",
+                "label": "Back to Car Finder",
+                "systemImage": "car.2.fill",
+                "style": "primaryButton",
+                "action": { "type": "popToRoot" }
+              },
+              {
+                "id": "submitAnotherButton",
+                "type": "button",
+                "label": "Report Another",
+                "systemImage": "plus.circle",
+                "style": "secondaryButton",
+                "action": { "type": "pop" }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

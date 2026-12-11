@@ -67,6 +67,7 @@ Define secondary screens in the top-level `"screens"` dictionary keyed by `scree
    - `url`: absolute `http`/`https` URL or relative path (resolved against the parent payload's source URL). Supports `{{...}}` interpolation.
    - `method`: `"GET"` (default), `"POST"`, `"PUT"`, `"PATCH"`, `"DELETE"`.
    - `encoding`: `"automatic"` (query params for `GET`/`DELETE`, JSON body for `POST`/`PUT`/`PATCH`), `"query"`, or `"jsonBody"`.
+   - **Query parameter serialization (`GET` / `encoding: "query"`):** scalars serialize via `displayString`, `null` values are omitted, arrays emit repeated query items (`key=a&key=b`), and objects serialize as compact sorted-key JSON strings.
    - `data` is **both** encoded into the HTTP request **and** injected into the loaded remote document's `$input` / `willActivate` `input`.
    - **Important for static JSON hosts (e.g., GitHub Raw, S3, CDN):** Use `"method": "GET"` because static hosts reject `POST`.
 3. **In-app WebView (`"webView"`):**
@@ -89,9 +90,10 @@ Define secondary screens in the top-level `"screens"` dictionary keyed by `scree
 
 ## Passing Data (`$input`) & Lifecycle (`willActivate` / `willDeactivate`)
 
-When a screen mounts:
+When a screen appears (both on initial mount **and** whenever it re-appears after a pushed child screen such as a `webView` pops back):
 1. Received navigation `data` is seeded immediately into `state["$input"]` (so `{{$input.brand}}` renders on frame 1 with no flicker).
 2. `lifecycle.willActivate` runs (accepts either a single `AGUIAction` object or an `[AGUIAction]` array). Inside JS actions, received data is passed as the 3rd argument `input`.
+   - **Tip for screens with timers that also push child screens:** Because `willDeactivate` cancels timers when pushing a child screen and `willActivate` runs again upon returning, write `willActivate` JS idempotently (e.g. preserve `state.secondsRemaining` instead of blindly resetting to `60` if already initialized).
 3. All reactive `bindings` evaluate once to compute initial derived state.
 
 When a screen disappears (popped, dismissed, or covered by a pushed screen):
