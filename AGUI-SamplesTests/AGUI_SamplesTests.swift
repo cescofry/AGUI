@@ -1113,7 +1113,9 @@ final class AGUI_SamplesTests: XCTestCase {
             lifecycle: blindScreenD.lifecycle
         )
         XCTAssertEqual(blindD["hasCarName"], .bool(true))
-        XCTAssertTrue(blindD["thankYouDetail"]?.stringValue?.contains("Audi RS6 Avant") ?? false)
+        XCTAssertTrue(blindD["thankYouTitle"]?.stringValue?.contains("Audi RS6 Avant") ?? false)
+        XCTAssertTrue(blindD["thankYouDetail"]?.stringValue?.contains("RS6 Avant") ?? false)
+        XCTAssertTrue(blindD["thankYouDetail"]?.stringValue?.contains("Audi") ?? false)
     }
 
     private func assertZeroUnknowns(in document: AGUIDocument, fileName: String) {
