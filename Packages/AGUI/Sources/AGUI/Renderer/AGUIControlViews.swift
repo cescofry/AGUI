@@ -1,0 +1,574 @@
+import Foundation
+import SwiftUI
+
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
+
+// MARK: - Link URL Resolution
+
+public enum AGUILinkResolver {
+    /// Resolves a destination `URL` from either a direct `url` string (with state interpolation)
+    /// or an `artifactId` referencing a `.url` artifact.
+    public static func resolveURL(
+        url: String?,
+        artifactId: String?,
+        artifacts: [String: AGUIArtifact],
+        store: AGUIStateStore
+    ) -> URL? {
+        if let url {
+            let interpolated = store.interpolate(url).trimmingCharacters(in: .whitespacesAndNewlines)
+            if !interpolated.isEmpty, let parsed = URL(string: interpolated), parsed.scheme != nil {
+                return parsed
+            }
+        }
+        if let artifactId, let artifact = artifacts[artifactId] {
+            if case .url(let artifactURL) = artifact.source {
+                let trimmed = artifactURL.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty, let parsed = URL(string: trimmed), parsed.scheme != nil {
+                    return parsed
+                }
+            }
+        }
+        return nil
+    }
+}
+
+// MARK: - Toggle
+
+struct AGUIToggleView: View {
+    let label: String
+    let bind: String
+    let systemImage: String?
+    let toggleStyle: AGUIToggleStyleToken?
+    let disabledWhen: String?
+    let store: AGUIStateStore
+
+    var body: some View {
+        let resolvedLabel = store.interpolate(label)
+        let isDisabled = disabledWhen.map { store.evaluateCondition($0) } ?? false
+
+        Toggle(isOn: store.boolBinding(for: bind)) {
+            if let systemImage, !systemImage.isEmpty {
+                Label(resolvedLabel, systemImage: systemImage)
+            } else {
+                Text(resolvedLabel)
+            }
+        }
+        .modifier(AGUIToggleStyleModifier(token: toggleStyle))
+        .disabled(isDisabled)
+    }
+}
+
+// MARK: - TextField
+
+struct AGUITextFieldView: View {
+    let placeholder: String
+    let label: String?
+    let bind: String
+    let secure: Bool?
+    let keyboardType: AGUIKeyboardType?
+    let autocapitalization: AGUIAutocapitalization?
+    let autocorrectionDisabled: Bool?
+    let textFieldStyle: AGUITextFieldStyleToken?
+    let submitLabel: AGUISubmitLabel?
+    let disabledWhen: String?
+    let style: AGUIStyle
+    let store: AGUIStateStore
+
+    private var effectiveStyle: AGUITextFieldStyleToken {
+        if let textFieldStyle {
+            return textFieldStyle
+        }
+        if style.backgroundColor != nil || style.borderColor != nil {
+            return .plain
+        }
+        return .roundedBorder
+    }
+
+    var body: some View {
+        let resolvedPlaceholder = store.interpolate(placeholder)
+        let resolvedLabel = label.map { store.interpolate($0) }
+        let binding = store.stringBinding(for: bind)
+        let isDisabled = disabledWhen.map { store.evaluateCondition($0) } ?? false
+
+        field(label: resolvedLabel, placeholder: resolvedPlaceholder, binding: binding)
+            .modifier(AGUITextFieldStyleModifier(token: effectiveStyle))
+            .modifier(AGUIKeyboardTypeModifier(keyboardType: keyboardType))
+            .modifier(AGUIAutocapitalizationModifier(autocapitalization: autocapitalization))
+            .modifier(OptionalAutocorrectionModifier(disabled: autocorrectionDisabled))
+            .modifier(OptionalSubmitLabelModifier(submitLabel: submitLabel))
+            .disabled(isDisabled)
+    }
+
+    @ViewBuilder
+    private func field(label: String?, placeholder: String, binding: Binding<String>) -> some View {
+        if secure == true {
+            if let label, !label.isEmpty {
+                SecureField(label, text: binding, prompt: placeholder.isEmpty ? nil : Text(placeholder))
+            } else {
+                SecureField(placeholder, text: binding)
+            }
+        } else {
+            if let label, !label.isEmpty {
+                TextField(label, text: binding, prompt: placeholder.isEmpty ? nil : Text(placeholder))
+            } else {
+                TextField(placeholder, text: binding)
+            }
+        }
+    }
+}
+
+// MARK: - TextArea
+
+struct AGUITextAreaView: View {
+    let placeholder: String?
+    let bind: String
+    let minHeight: Double?
+    let autocorrectionDisabled: Bool?
+    let disabledWhen: String?
+    let style: AGUIStyle
+    let store: AGUIStateStore
+
+    private var hasCustomContainerStyle: Bool {
+        style.backgroundColor != nil || style.borderColor != nil
+    }
+
+    private var resolvedMinHeight: CGFloat? {
+        if let minHeight {
+            return CGFloat(max(minHeight, 36))
+        }
+        if style.height == nil && style.maxHeight == nil {
+            return 100
+        }
+        return nil
+    }
+
+    var body: some View {
+        let binding = store.stringBinding(for: bind)
+        let isDisabled = disabledWhen.map { store.evaluateCondition($0) } ?? false
+        let resolvedPlaceholder = placeholder.map { store.interpolate($0) } ?? ""
+
+        ZStack(alignment: .topLeading) {
+            TextEditor(text: binding)
+                .scrollContentBackground(.hidden)
+                .modifier(OptionalAutocorrectionModifier(disabled: autocorrectionDisabled))
+                .padding(4)
+
+            if binding.wrappedValue.isEmpty && !resolvedPlaceholder.isEmpty {
+                Text(resolvedPlaceholder)
+                    .foregroundStyle(.tertiary)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 12)
+                    .allowsHitTesting(false)
+            }
+        }
+        .frame(minHeight: resolvedMinHeight, alignment: .topLeading)
+        .modifier(DefaultTextAreaChromeModifier(enabled: !hasCustomContainerStyle))
+        .disabled(isDisabled)
+    }
+}
+
+// MARK: - Picker
+
+struct AGUIPickerView: View {
+    let label: String
+    let options: [AGUIPickerOption]
+    let bind: String
+    let pickerStyle: AGUIPickerStyleToken?
+    let disabledWhen: String?
+    let store: AGUIStateStore
+
+    var body: some View {
+        let resolvedLabel = store.interpolate(label)
+        let defaultOption = options.first?.value ?? ""
+        let binding = store.stringBinding(for: bind, default: defaultOption)
+        let isDisabled = disabledWhen.map { store.evaluateCondition($0) } ?? false
+
+        Group {
+            if resolvedLabel.isEmpty {
+                pickerControl(label: "", binding: binding)
+                    .labelsHidden()
+            } else if pickerStyle == nil || pickerStyle == .automatic || pickerStyle == .menu {
+                LabeledContent(resolvedLabel) {
+                    pickerControl(label: resolvedLabel, binding: binding)
+                        .labelsHidden()
+                }
+            } else if pickerStyle == .segmented {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(resolvedLabel)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    pickerControl(label: resolvedLabel, binding: binding)
+                        .labelsHidden()
+                }
+            } else {
+                pickerControl(label: resolvedLabel, binding: binding)
+            }
+        }
+        .disabled(isDisabled)
+    }
+
+    @ViewBuilder
+    private func pickerControl(label: String, binding: Binding<String>) -> some View {
+        Picker(label, selection: binding) {
+            ForEach(Array(options.enumerated()), id: \.offset) { _, option in
+                if let systemImage = option.systemImage, !systemImage.isEmpty {
+                    Label(store.interpolate(option.label), systemImage: systemImage)
+                        .tag(option.value)
+                } else {
+                    Text(store.interpolate(option.label))
+                        .tag(option.value)
+                }
+            }
+        }
+        .modifier(AGUIPickerStyleModifier(token: pickerStyle))
+    }
+}
+
+// MARK: - DatePicker
+
+struct AGUIDatePickerView: View {
+    let label: String
+    let bind: String
+    let displayedComponents: [AGUIDatePickerComponent]?
+    let datePickerStyle: AGUIDatePickerStyleToken?
+    let minDate: String?
+    let maxDate: String?
+    let disabledWhen: String?
+    let store: AGUIStateStore
+
+    var body: some View {
+        let resolvedLabel = store.interpolate(label)
+        let components = AGUIDatePickerComponent.swiftUIComponents(from: displayedComponents)
+        let binding = store.dateBinding(for: bind, components: displayedComponents)
+        let parsedMin = minDate.flatMap { AGUIDateCodec.parse($0) }
+        let parsedMax = maxDate.flatMap { AGUIDateCodec.parse($0) }
+        let isDisabled = disabledWhen.map { store.evaluateCondition($0) } ?? false
+
+        pickerBody(
+            label: resolvedLabel,
+            binding: binding,
+            components: components,
+            minDate: parsedMin,
+            maxDate: parsedMax
+        )
+        .modifier(OptionalLabelsHiddenModifier(hidden: resolvedLabel.isEmpty))
+        .modifier(AGUIDatePickerStyleModifier(token: datePickerStyle))
+        .disabled(isDisabled)
+    }
+
+    @ViewBuilder
+    private func pickerBody(
+        label: String,
+        binding: Binding<Date>,
+        components: DatePickerComponents,
+        minDate: Date?,
+        maxDate: Date?
+    ) -> some View {
+        if let minDate, let maxDate, minDate <= maxDate {
+            DatePicker(label, selection: binding, in: minDate...maxDate, displayedComponents: components)
+        } else if let minDate {
+            DatePicker(label, selection: binding, in: minDate..., displayedComponents: components)
+        } else if let maxDate {
+            DatePicker(label, selection: binding, in: ...maxDate, displayedComponents: components)
+        } else {
+            DatePicker(label, selection: binding, displayedComponents: components)
+        }
+    }
+}
+
+// MARK: - Slider
+
+struct AGUISliderView: View {
+    let bind: String
+    let minValue: Double?
+    let maxValue: Double?
+    let step: Double?
+    let label: String?
+    let disabledWhen: String?
+    let store: AGUIStateStore
+
+    private var resolvedRange: ClosedRange<Double> {
+        let lower = minValue ?? 0.0
+        let defaultUpper = lower < 1.0 ? 1.0 : lower + 100.0
+        let requestedUpper = maxValue ?? defaultUpper
+        let upper = requestedUpper > lower ? requestedUpper : lower + 1.0
+        return lower...upper
+    }
+
+    var body: some View {
+        let range = resolvedRange
+        let binding = store.doubleBinding(for: bind, default: range.lowerBound, clampedTo: range)
+        let isDisabled = disabledWhen.map { store.evaluateCondition($0) } ?? false
+        let resolvedLabel = label.map { store.interpolate($0) }
+
+        sliderControl(binding: binding, range: range, label: resolvedLabel)
+            .disabled(isDisabled)
+    }
+
+    @ViewBuilder
+    private func sliderControl(binding: Binding<Double>, range: ClosedRange<Double>, label: String?) -> some View {
+        if let step, step > 0 {
+            Slider(value: binding, in: range, step: step) {
+                if let label, !label.isEmpty {
+                    Text(label)
+                }
+            }
+        } else {
+            Slider(value: binding, in: range) {
+                if let label, !label.isEmpty {
+                    Text(label)
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Link
+
+struct AGUILinkView: View {
+    let label: String
+    let url: String?
+    let artifactId: String?
+    let systemImage: String?
+    let disabledWhen: String?
+    let artifacts: [String: AGUIArtifact]
+    let store: AGUIStateStore
+
+    var body: some View {
+        let resolvedLabel = store.interpolate(label)
+        let isDisabled = disabledWhen.map { store.evaluateCondition($0) } ?? false
+        let destination = AGUILinkResolver.resolveURL(
+            url: url,
+            artifactId: artifactId,
+            artifacts: artifacts,
+            store: store
+        )
+
+        if let destination {
+            Link(destination: destination) {
+                linkLabel(resolvedLabel)
+            }
+            .disabled(isDisabled)
+        } else {
+            linkLabel(resolvedLabel)
+                .foregroundStyle(.secondary)
+                .disabled(true)
+        }
+    }
+
+    @ViewBuilder
+    private func linkLabel(_ text: String) -> some View {
+        if let systemImage, !systemImage.isEmpty {
+            Label(text, systemImage: systemImage)
+        } else {
+            Text(text)
+        }
+    }
+}
+
+// MARK: - Supporting Style & Input Modifiers
+
+private struct AGUIToggleStyleModifier: ViewModifier {
+    let token: AGUIToggleStyleToken?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        switch token {
+        case .switch:
+            content.toggleStyle(.switch)
+        case .button:
+            content.toggleStyle(.button)
+        case .automatic, .none:
+            content.toggleStyle(.automatic)
+        }
+    }
+}
+
+private struct AGUITextFieldStyleModifier: ViewModifier {
+    let token: AGUITextFieldStyleToken
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        switch token {
+        case .plain:
+            content.textFieldStyle(.plain)
+        case .roundedBorder:
+            content.textFieldStyle(.roundedBorder)
+        case .automatic:
+            content.textFieldStyle(.automatic)
+        }
+    }
+}
+
+private struct AGUIKeyboardTypeModifier: ViewModifier {
+    let keyboardType: AGUIKeyboardType?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if let keyboardType {
+            switch keyboardType {
+            case .default:
+                content.keyboardType(.default)
+            case .email:
+                content.keyboardType(.emailAddress)
+            case .number:
+                content.keyboardType(.numberPad)
+            case .decimal:
+                content.keyboardType(.decimalPad)
+            case .url:
+                content.keyboardType(.URL)
+            case .phone:
+                content.keyboardType(.phonePad)
+            }
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
+    }
+}
+
+private struct AGUIAutocapitalizationModifier: ViewModifier {
+    let autocapitalization: AGUIAutocapitalization?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if let autocapitalization {
+            switch autocapitalization {
+            case .sentences:
+                content.textInputAutocapitalization(.sentences)
+            case .words:
+                content.textInputAutocapitalization(.words)
+            case .characters:
+                content.textInputAutocapitalization(.characters)
+            case .never:
+                content.textInputAutocapitalization(.never)
+            }
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
+    }
+}
+
+private struct OptionalAutocorrectionModifier: ViewModifier {
+    let disabled: Bool?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let disabled {
+            content.autocorrectionDisabled(disabled)
+        } else {
+            content
+        }
+    }
+}
+
+private struct OptionalSubmitLabelModifier: ViewModifier {
+    let submitLabel: AGUISubmitLabel?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let submitLabel {
+            content.submitLabel(submitLabel.swiftUISubmitLabel)
+        } else {
+            content
+        }
+    }
+}
+
+private struct OptionalLabelsHiddenModifier: ViewModifier {
+    let hidden: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if hidden {
+            content.labelsHidden()
+        } else {
+            content
+        }
+    }
+}
+
+private struct DefaultTextAreaChromeModifier: ViewModifier {
+    let enabled: Bool
+
+    private var surfaceColor: Color {
+        #if canImport(UIKit)
+        Color(uiColor: .systemBackground)
+        #elseif canImport(AppKit)
+        Color(nsColor: .textBackgroundColor)
+        #else
+        Color.white
+        #endif
+    }
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if enabled {
+            content
+                .background(surfaceColor, in: RoundedRectangle(cornerRadius: 8))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(Color.gray.opacity(0.35), lineWidth: 1)
+                )
+        } else {
+            content
+        }
+    }
+}
+
+private struct AGUIPickerStyleModifier: ViewModifier {
+    let token: AGUIPickerStyleToken?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        switch token {
+        case .menu:
+            content.pickerStyle(.menu)
+        case .segmented:
+            content.pickerStyle(.segmented)
+        case .inline:
+            content.pickerStyle(.inline)
+        case .wheel:
+            #if os(iOS)
+            content.pickerStyle(.wheel)
+            #else
+            content.pickerStyle(.automatic)
+            #endif
+        case .automatic, .none:
+            content.pickerStyle(.automatic)
+        }
+    }
+}
+
+private struct AGUIDatePickerStyleModifier: ViewModifier {
+    let token: AGUIDatePickerStyleToken?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        switch token {
+        case .compact:
+            content.datePickerStyle(.compact)
+        case .graphical:
+            content.datePickerStyle(.graphical)
+        case .wheel:
+            #if os(iOS)
+            content.datePickerStyle(.wheel)
+            #else
+            content.datePickerStyle(.automatic)
+            #endif
+        case .automatic, .none:
+            content.datePickerStyle(.automatic)
+        }
+    }
+}

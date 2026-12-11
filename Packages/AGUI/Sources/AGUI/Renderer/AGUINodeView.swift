@@ -94,6 +94,111 @@ struct AGUINodeView: View {
         case .divider:
             Divider()
 
+        case .toggle(let label, let bind, let systemImage, let toggleStyle, let disabledWhen):
+            AGUIToggleView(
+                label: label,
+                bind: bind,
+                systemImage: systemImage,
+                toggleStyle: toggleStyle,
+                disabledWhen: disabledWhen,
+                store: store
+            )
+
+        case .textField(
+            let placeholder,
+            let label,
+            let bind,
+            let secure,
+            let keyboardType,
+            let autocapitalization,
+            let autocorrectionDisabled,
+            let textFieldStyle,
+            let submitLabel,
+            let disabledWhen
+        ):
+            AGUITextFieldView(
+                placeholder: placeholder,
+                label: label,
+                bind: bind,
+                secure: secure,
+                keyboardType: keyboardType,
+                autocapitalization: autocapitalization,
+                autocorrectionDisabled: autocorrectionDisabled,
+                textFieldStyle: textFieldStyle,
+                submitLabel: submitLabel,
+                disabledWhen: disabledWhen,
+                style: resolvedStyle,
+                store: store
+            )
+
+        case .textArea(let placeholder, let bind, let minHeight, let autocorrectionDisabled, let disabledWhen):
+            AGUITextAreaView(
+                placeholder: placeholder,
+                bind: bind,
+                minHeight: minHeight,
+                autocorrectionDisabled: autocorrectionDisabled,
+                disabledWhen: disabledWhen,
+                style: resolvedStyle,
+                store: store
+            )
+
+        case .picker(let label, let options, let bind, let pickerStyle, let disabledWhen):
+            AGUIPickerView(
+                label: label,
+                options: options,
+                bind: bind,
+                pickerStyle: pickerStyle,
+                disabledWhen: disabledWhen,
+                store: store
+            )
+
+        case .datePicker(let label, let bind, let displayedComponents, let datePickerStyle, let minDate, let maxDate, let disabledWhen):
+            AGUIDatePickerView(
+                label: label,
+                bind: bind,
+                displayedComponents: displayedComponents,
+                datePickerStyle: datePickerStyle,
+                minDate: minDate,
+                maxDate: maxDate,
+                disabledWhen: disabledWhen,
+                store: store
+            )
+
+        case .slider(let bind, let minValue, let maxValue, let step, let label, let disabledWhen):
+            AGUISliderView(
+                bind: bind,
+                minValue: minValue,
+                maxValue: maxValue,
+                step: step,
+                label: label,
+                disabledWhen: disabledWhen,
+                store: store
+            )
+
+        case .link(let label, let url, let artifactId, let systemImage, let disabledWhen):
+            AGUILinkView(
+                label: label,
+                url: url,
+                artifactId: artifactId,
+                systemImage: systemImage,
+                disabledWhen: disabledWhen,
+                artifacts: document.artifacts,
+                store: store
+            )
+
+        case .map(let latitude, let longitude, let latitudeDelta, let longitudeDelta, let markers, let mapStyle, let interactionModes):
+            AGUIMapView(
+                latitude: latitude,
+                longitude: longitude,
+                latitudeDelta: latitudeDelta,
+                longitudeDelta: longitudeDelta,
+                markers: markers,
+                mapStyle: mapStyle,
+                interactionModes: interactionModes,
+                style: resolvedStyle,
+                store: store
+            )
+
         case .unknown(let type):
             HStack(spacing: 8) {
                 Image(systemName: "exclamationmark.triangle.fill")

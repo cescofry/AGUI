@@ -4,6 +4,9 @@ import Foundation
 public struct AGUIArtifact: Codable, Equatable, Sendable {
     public enum Kind: String, Codable, Equatable, Sendable {
         case image
+        case document
+        case pdf
+        case link
     }
 
     public enum Source: Codable, Equatable, Sendable {

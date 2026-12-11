@@ -32,12 +32,14 @@
 | `image` | `Implemented` | `artifactId` or `systemName`, `contentMode` (`fit`, `fill`), `renderingMode` (`original`, `template`) | Resolves SF Symbols, bundled assets, base64 inline images, and remote URLs |
 | `button` | `Implemented` | `label`, `systemImage`, `action` / `actions`, `role` (`destructive`, `cancel`), `disabledWhen` | Executes built-in or custom registered actions |
 | `divider` | `Implemented` | — | Hairline divider (`SwiftUI.Divider`) |
-| `toggle` | `Planned` | `label`, `bind` | Two-way boolean binding |
-| `textField` | `Planned` | `placeholder`, `bind` | Two-way string binding |
-| `picker` | `Planned` | `label`, `options`, `bind` | Selection control |
-| `datePicker` | `Planned` | `label`, `bind`, `displayedComponents` | Date/time selection |
-| `slider` | `Planned` | `min`, `max`, `step`, `bind` | Numeric range control |
-| `link` | `Planned` | `label`, `url` / `artifactId` | External URL or document link |
+| `toggle` | `Implemented` | `label`, `bind`, `systemImage`, `toggleStyle` (`automatic`, `switch`, `button`), `disabledWhen` | Two-way boolean binding (`SwiftUI.Toggle`) |
+| `textField` | `Implemented` | `placeholder`, `label`, `bind`, `secure`, `keyboardType` (`default`, `email`, `number`, `decimal`, `url`, `phone`), `autocapitalization` (`sentences`, `words`, `characters`, `never`), `autocorrectionDisabled`, `textFieldStyle` (`automatic`, `plain`, `roundedBorder`), `submitLabel` (`done`, `go`, `send`, `search`, `next`, `continue`, `return`), `disabledWhen` | Two-way single-line string input (`SwiftUI.TextField` / `SecureField`) |
+| `textArea` | `Implemented` | `placeholder`, `bind`, `minHeight`, `autocorrectionDisabled`, `disabledWhen` | Multi-line string editor with placeholder overlay (`SwiftUI.TextEditor`; also decodes alias `textarea`) |
+| `picker` | `Implemented` | `label`, `options` (array of strings or `{ label, value, systemImage }`), `bind`, `pickerStyle` (`automatic`, `menu`, `segmented`, `wheel`, `inline`), `disabledWhen` | Two-way string selection control (`SwiftUI.Picker`) |
+| `datePicker` | `Implemented` | `label`, `bind`, `displayedComponents` (`date`, `hourAndMinute`), `datePickerStyle` (`automatic`, `compact`, `graphical`, `wheel`), `minDate`, `maxDate`, `disabledWhen` | Two-way date/time selection (`SwiftUI.DatePicker`, stored as `yyyy-MM-dd`, `HH:mm`, or ISO-8601 string) |
+| `slider` | `Implemented` | `min`, `max`, `step`, `label`, `bind`, `disabledWhen` | Two-way numeric range control (`SwiftUI.Slider`) |
+| `link` | `Implemented` | `label`, `url` / `artifactId`, `systemImage`, `disabledWhen` | External URL or URL-artifact link (`SwiftUI.Link`) |
+| `map` | `Implemented` | `latitude`, `longitude`, `latitudeDelta`, `longitudeDelta`, `markers` (`[{ id, title, latitude, longitude, systemImage, tint }]`), `mapStyle` (`standard`, `imagery`, `hybrid`), `interactionModes` (`pan`, `zoom`, `rotate`, `pitch`, `all`, `none`) | Native interactive MapKit view (`MapKit.Map` with `Marker` annotations) |
 
 ---
 
@@ -75,7 +77,7 @@ Views can reference a single named style (`"style": "title"`), an ordered list o
 | Typed values | `Implemented` | `string`, `int`, `double`, `bool` |
 | Template interpolation | `Implemented` | `{{key}}` tokens inside `text` nodes resolve live from `AGUIStateStore` |
 | Conditional visibility (`visibleWhen`) | `Partial` | Truthiness check on a boolean state key (with optional `!key` negation) on any node |
-| Two-way input bindings | `Planned` | Will ship alongside `toggle`, `textField`, `picker`, `datePicker` |
+| Two-way input bindings | `Implemented` | Two-way `AGUIStateStore` bindings backing `toggle`, `textField`, `textArea`, `picker`, `datePicker`, and `slider` |
 
 ### Actions (`button.action` / `button.actions`)
 

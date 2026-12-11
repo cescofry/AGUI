@@ -2,12 +2,18 @@
   "schemaVersion": "0.1",
   "id": "agui-v0.1-showcase",
   "title": "AGUI v0.1 Showcase",
-  "description": "Demonstrates every v0.1 container, view, style token, image artifact, state interpolation, and action.",
+  "description": "Demonstrates every AGUI container, view, form control, map, style token, artifact, state binding, and action.",
   "icon": "sparkles.rectangle.stack.fill",
   "state": {
     "tapCount": 0,
     "showBanner": true,
-    "status": "Ready — try tapping the actions below."
+    "status": "Ready — try interacting with the views below.",
+    "username": "Alex",
+    "notes": "Agent-driven UI rendered natively in SwiftUI.",
+    "theme": "System",
+    "priority": "medium",
+    "eventDate": "2026-12-11",
+    "confidence": 75
   },
   "styles": {
     "screen": {
@@ -27,6 +33,11 @@
     },
     "subtitle": {
       "font": "subheadline",
+      "foregroundColor": "secondary"
+    },
+    "fieldLabel": {
+      "font": "caption",
+      "fontWeight": "semibold",
       "foregroundColor": "secondary"
     },
     "card": {
@@ -84,6 +95,13 @@
     },
     "secondaryButton": {
       "buttonStyle": "bordered"
+    },
+    "mapFrame": {
+      "height": 220,
+      "maxWidth": "infinity",
+      "cornerRadius": 12,
+      "borderColor": "#8E8E9333",
+      "borderWidth": 1
     }
   },
   "artifacts": {
@@ -99,6 +117,13 @@
       "source": {
         "type": "base64",
         "data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAC1ElEQVR42uXZ+TZWcRTG8X15Daszz4dUKCSFRSNKA6JQSIpCmmckoVJSFIpQKEnCchFPqz/OHbzvOb937e8dfP7cz6YNycS6ZGFNsrEqOViRXPyRPCxLSViSkvFL2o5FOQU/5R1YkHdhXk7FnJyGb3I6ZuXdmJEzMC1nYkrJwqSyF1+UbEwoORhX9mNMOYCPSi5GlTyMKPn4oBZgWC3EO/UghtRDeKMexqB6FK/VY3ilFmFALUa/VoI+7QR6tVI8106iRzuFbu00urQydGrleKpV4LF+Fo/0SjzUq3BfP497ejXu6jW4o9filn4BN/U6dBj1aDca0GZcQqvRiGtGE1qMK2g2ruKq0YwmowWXzesgzvhGsxXEGd9gtoE44+vNdhBnfJ15A8QZf9HsAHHG15q3QJzxNeZtEGd8tXkHxBl/zroL4oyvsu6BOOMrrQcgzvgK6yGIM77cegTijC+zHoM4489YT0Cc8aesThBn/EmrC8QZX2p3g6LG/y8q/HH7GShqfFAU+BK7ByQCPihsfLHdCxIFHxQmvsh+ARIJHxQW/qjdBxINHxQG/ojdDxIRHxRv/GF7ACQqPiie+IP2S5DI+KB44Qud1yDR8UHxwBc4g6BEwAfFGp/vvAElCj4olvg85y0okfBBscLnOkOgRMMHxQJ/wBkGxfqkTSR8jvMeFI97PlHw+5wPoHiNGYmAz3ZGQPFcckTHZ7mjoHjPWCLjM91PoDA2PFHxGe4YKKwBU0T8HnccFOZ6Kxo+3Z0AhT1di4RPcz+DotjtRcGnupOgqJ4WIuB3ulOgKD82UeN3uF9BUb+rosSneNMg0X51YeKTvRkQZ3ySNwvijPe97yDOeM+bA3HGO948iDPe9hZAnPGW9wPEGW94iyDOeN3/BeKM1/wlEGe86v8GccbL/jKIM17yV0Cc8dv8vyDO+K3+Kogzfou/BuKM3+yvgzjjNyVt4B9lENBTrTjhnAAAAABJRU5ErkJggg=="
+      }
+    },
+    "swiftDocs": {
+      "kind": "link",
+      "source": {
+        "type": "url",
+        "url": "https://developer.apple.com/documentation/swiftui"
       }
     }
   },
@@ -299,42 +324,207 @@
             "children": [
               {
                 "type": "text",
-                "text": "Toggle & Custom Host Binding",
+                "text": "Interactive Views & Two-Way Bindings",
                 "style": "sectionTitle"
               },
               {
                 "type": "text",
-                "text": "Built-in toggle controls banner visibility; custom actions bridge into native Swift handlers.",
+                "text": "Hello {{username}} · Theme: {{theme}} · Priority: {{priority}} · Date: {{eventDate}} · Confidence: {{confidence}}%",
+                "style": "subtitle"
+              },
+              {
+                "type": "divider"
+              },
+              {
+                "type": "toggle",
+                "label": "Show Status Banner",
+                "systemImage": "eye",
+                "bind": "showBanner"
+              },
+              {
+                "type": "text",
+                "text": "NAME (TEXTFIELD)",
+                "style": "fieldLabel"
+              },
+              {
+                "type": "textField",
+                "placeholder": "Enter your name",
+                "bind": "username",
+                "submitLabel": "done"
+              },
+              {
+                "type": "text",
+                "text": "NOTES (TEXTAREA)",
+                "style": "fieldLabel"
+              },
+              {
+                "type": "textArea",
+                "placeholder": "Write multi-line notes here…",
+                "bind": "notes",
+                "minHeight": 92
+              },
+              {
+                "type": "picker",
+                "label": "Theme",
+                "options": [
+                  "Light",
+                  "Dark",
+                  "System"
+                ],
+                "bind": "theme",
+                "pickerStyle": "segmented"
+              },
+              {
+                "type": "picker",
+                "label": "Priority",
+                "options": [
+                  {
+                    "label": "Low",
+                    "value": "low",
+                    "systemImage": "arrow.down.circle"
+                  },
+                  {
+                    "label": "Medium",
+                    "value": "medium",
+                    "systemImage": "minus.circle"
+                  },
+                  {
+                    "label": "High",
+                    "value": "high",
+                    "systemImage": "exclamationmark.circle"
+                  }
+                ],
+                "bind": "priority",
+                "pickerStyle": "menu"
+              },
+              {
+                "type": "datePicker",
+                "label": "Target Date",
+                "bind": "eventDate",
+                "displayedComponents": [
+                  "date"
+                ]
+              },
+              {
+                "type": "hstack",
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Confidence",
+                    "style": "subtitle"
+                  },
+                  {
+                    "type": "spacer"
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{confidence}}%",
+                    "style": "fieldLabel"
+                  }
+                ]
+              },
+              {
+                "type": "slider",
+                "label": "Confidence",
+                "min": 0,
+                "max": 100,
+                "step": 5,
+                "bind": "confidence"
+              }
+            ]
+          },
+          {
+            "type": "vstack",
+            "spacing": 12,
+            "alignment": "leading",
+            "style": "card",
+            "children": [
+              {
+                "type": "text",
+                "text": "Map View",
+                "style": "sectionTitle"
+              },
+              {
+                "type": "text",
+                "text": "Interactive MapKit canvas with custom markers and tints.",
+                "style": "subtitle"
+              },
+              {
+                "type": "map",
+                "latitude": 37.3346,
+                "longitude": -122.009,
+                "latitudeDelta": 0.04,
+                "longitudeDelta": 0.04,
+                "mapStyle": "standard",
+                "markers": [
+                  {
+                    "id": "apple-park",
+                    "title": "Apple Park",
+                    "latitude": 37.3346,
+                    "longitude": -122.009,
+                    "systemImage": "sparkles",
+                    "tint": "#007AFF"
+                  },
+                  {
+                    "id": "visitor-center",
+                    "title": "Visitor Center",
+                    "latitude": 37.3327,
+                    "longitude": -122.0053,
+                    "systemImage": "cup.and.saucer.fill",
+                    "tint": "orange"
+                  }
+                ],
+                "style": "mapFrame"
+              }
+            ]
+          },
+          {
+            "type": "vstack",
+            "spacing": 12,
+            "alignment": "leading",
+            "style": "card",
+            "children": [
+              {
+                "type": "text",
+                "text": "Links & Custom Host Action",
+                "style": "sectionTitle"
+              },
+              {
+                "type": "text",
+                "text": "Links open external URLs or URL artifacts; custom actions bridge into native Swift handlers.",
                 "style": "subtitle"
               },
               {
                 "type": "hstack",
-                "spacing": 10,
+                "spacing": 16,
                 "children": [
                   {
-                    "type": "button",
-                    "label": "Toggle Banner",
-                    "systemImage": "eye",
-                    "style": "secondaryButton",
-                    "action": {
-                      "type": "toggle",
-                      "key": "showBanner"
-                    }
+                    "type": "link",
+                    "label": "AGUI Repo",
+                    "url": "https://github.com/cescofry/AGUI",
+                    "systemImage": "safari"
                   },
                   {
-                    "type": "button",
-                    "label": "Ping Host",
-                    "systemImage": "bolt.fill",
-                    "style": "primaryButton",
-                    "action": {
-                      "type": "custom",
-                      "name": "pingHost",
-                      "payload": {
-                        "message": "Hello from AGUI JSON!"
-                      }
-                    }
+                    "type": "link",
+                    "label": "SwiftUI Docs",
+                    "artifactId": "swiftDocs",
+                    "systemImage": "book.fill"
                   }
                 ]
+              },
+              {
+                "type": "button",
+                "label": "Ping Host",
+                "systemImage": "bolt.fill",
+                "style": "primaryButton",
+                "action": {
+                  "type": "custom",
+                  "name": "pingHost",
+                  "payload": {
+                    "message": "Hello from AGUI JSON!"
+                  }
+                }
               }
             ]
           }

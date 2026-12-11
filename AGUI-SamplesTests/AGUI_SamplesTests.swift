@@ -202,6 +202,102 @@ final class AGUI_SamplesTests: XCTestCase {
         } else {
             XCTFail("Expected base64 image artifact for embeddedBadge")
         }
+
+        // Verify the showcase exercises all newly implemented catalogue views without any unknown nodes.
+        var allKinds: [AGUINodeKind] = []
+        func collect(_ node: AGUINode) {
+            allKinds.append(node.kind)
+            switch node.kind {
+            case .vstack(_, _, let children),
+                 .hstack(_, _, let children),
+                 .zstack(_, let children),
+                 .scroll(_, _, let children):
+                children.forEach(collect)
+            default:
+                break
+            }
+        }
+        collect(showcase.document.root)
+
+        XCTAssertFalse(allKinds.contains { if case .unknown = $0 { return true }; return false })
+        XCTAssertTrue(allKinds.contains { if case .toggle = $0 { return true }; return false })
+        XCTAssertTrue(allKinds.contains { if case .textField = $0 { return true }; return false })
+        XCTAssertTrue(allKinds.contains { if case .textArea = $0 { return true }; return false })
+        XCTAssertTrue(allKinds.contains { if case .picker = $0 { return true }; return false })
+        XCTAssertTrue(allKinds.contains { if case .datePicker = $0 { return true }; return false })
+        XCTAssertTrue(allKinds.contains { if case .slider = $0 { return true }; return false })
+        XCTAssertTrue(allKinds.contains { if case .link = $0 { return true }; return false })
+        XCTAssertTrue(allKinds.contains { if case .map = $0 { return true }; return false })
+    }
+
+    func testNewViewsCodableBindingsAndLinkResolution() throws {
+        let json = """
+        {
+          "schemaVersion": "0.1",
+          "id": "views-roundtrip",
+          "title": "Views Roundtrip",
+          "state": {
+            "enabled": true,
+            "query": "hello",
+            "notes": "line 1\\nline 2",
+            "choice": "b",
+            "date": "2026-12-11",
+            "amount": 40
+          },
+          "artifacts": {
+            "manual": {
+              "kind": "pdf",
+              "source": { "type": "url", "url": "https://example.com/manual.pdf" }
+            }
+          },
+          "root": {
+            "type": "vstack",
+            "children": [
+              { "type": "toggle", "label": "Enabled", "bind": "enabled" },
+              { "type": "textField", "placeholder": "Search", "bind": "query", "keyboardType": "default" },
+              { "type": "textArea", "placeholder": "Notes", "bind": "notes", "minHeight": 100 },
+              { "type": "picker", "label": "Choice", "options": ["a", "b"], "bind": "choice" },
+              { "type": "datePicker", "label": "Date", "bind": "date", "displayedComponents": ["date"] },
+              { "type": "slider", "min": 0, "max": 100, "step": 10, "bind": "amount" },
+              { "type": "link", "label": "Manual", "artifactId": "manual" },
+              {
+                "type": "map",
+                "latitude": 51.5072,
+                "longitude": -0.1276,
+                "markers": [
+                  { "title": "London", "latitude": 51.5072, "longitude": -0.1276, "tint": "blue" }
+                ]
+              }
+            ]
+          }
+        }
+        """
+
+        let decoded = try AGUICoder.decode(json)
+        let reencoded = try AGUICoder.encode(decoded)
+        let decodedAgain = try AGUICoder.decode(reencoded)
+        XCTAssertEqual(decoded, decodedAgain)
+
+        let store = AGUIStateStore(initialValues: decoded.state)
+        let toggleBinding = store.boolBinding(for: "enabled")
+        toggleBinding.wrappedValue = false
+        XCTAssertEqual(store["enabled"], .bool(false))
+
+        let textBinding = store.stringBinding(for: "notes")
+        textBinding.wrappedValue = "updated\nnotes"
+        XCTAssertEqual(store["notes"], .string("updated\nnotes"))
+
+        let sliderBinding = store.doubleBinding(for: "amount", clampedTo: 0...100)
+        sliderBinding.wrappedValue = 80
+        XCTAssertEqual(store["amount"], .double(80))
+
+        let resolvedURL = AGUILinkResolver.resolveURL(
+            url: nil,
+            artifactId: "manual",
+            artifacts: decoded.artifacts,
+            store: store
+        )
+        XCTAssertEqual(resolvedURL?.absoluteString, "https://example.com/manual.pdf")
     }
 
     func testPayloadLibraryStoreImportsPersistsAndDeletesPayloads() throws {
