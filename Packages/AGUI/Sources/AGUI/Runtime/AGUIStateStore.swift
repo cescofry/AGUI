@@ -18,7 +18,37 @@ public final class AGUIStateStore {
     }
 
     public func set(_ key: String, to value: AGUIValue) {
+        guard values[key] != value else { return }
         values[key] = value
+    }
+
+    /// Merges multiple state updates in one pass, skipping keys whose value did not change.
+    public func merge(_ updates: [String: AGUIValue]) {
+        for (key, value) in updates {
+            if values[key] != value {
+                values[key] = value
+            }
+        }
+    }
+
+    /// Looks up a value by exact top-level key or dot-separated path (e.g. `"submission.email"`, `"items.0.title"`).
+    public func value(forPath path: String) -> AGUIValue? {
+        let trimmed = path.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+
+        if let direct = values[trimmed] {
+            return direct
+        }
+
+        let segments = trimmed.split(separator: ".", omittingEmptySubsequences: false)
+        guard let rootSegment = segments.first else { return nil }
+        guard let rootValue = values[String(rootSegment)] else { return nil }
+
+        let remainder = segments.dropFirst()
+        if remainder.isEmpty {
+            return rootValue
+        }
+        return rootValue.value(atPathComponents: remainder)
     }
 
     public func increment(_ key: String, by amount: AGUIValue? = nil) {
@@ -26,7 +56,7 @@ public final class AGUIStateStore {
         switch (values[key], delta) {
         case (.int(let current), .int(let step)):
             values[key] = .int(current + step)
-        case (.none, .int(let step)):
+        case (.none, .int(let step)), (.null, .int(let step)):
             values[key] = .int(step)
         case (let current, let step):
             let currentDouble = current?.doubleValue ?? 0
@@ -44,18 +74,18 @@ public final class AGUIStateStore {
         values = initialValues
     }
 
-    /// Evaluates a simple state condition such as `"isExpanded"` or `"!isLocked"`.
+    /// Evaluates a simple state condition such as `"isExpanded"`, `"!isLocked"`, or `"form.isValid"`.
     public func evaluateCondition(_ expression: String) -> Bool {
         let trimmed = expression.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return true }
         if trimmed.hasPrefix("!") {
             let key = String(trimmed.dropFirst()).trimmingCharacters(in: .whitespacesAndNewlines)
-            return !(values[key]?.isTruthy ?? false)
+            return !(value(forPath: key)?.isTruthy ?? false)
         }
-        return values[trimmed]?.isTruthy ?? false
+        return value(forPath: trimmed)?.isTruthy ?? false
     }
 
-    /// Resolves `{{stateKey}}` placeholders against the live state store.
+    /// Resolves `{{stateKey}}` and `{{nested.path}}` placeholders against the live state store.
     /// Unknown keys are preserved verbatim to make template typos visible.
     public func interpolate(_ template: String) -> String {
         guard template.contains("{{") else { return template }
@@ -75,7 +105,7 @@ public final class AGUIStateStore {
             let rawKey = template[openRange.upperBound..<closeRange.lowerBound]
             let key = rawKey.trimmingCharacters(in: .whitespacesAndNewlines)
 
-            if let value = values[key] {
+            if let value = value(forPath: key) {
                 result.append(value.displayString)
             } else {
                 result.append(contentsOf: template[openRange.lowerBound..<closeRange.upperBound])

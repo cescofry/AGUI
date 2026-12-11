@@ -12,7 +12,7 @@ public enum AGUIDateCodec {
             return Date(timeIntervalSince1970: timestamp)
         case .int(let timestamp):
             return Date(timeIntervalSince1970: Double(timestamp))
-        case .bool:
+        case .bool, .null, .array, .object:
             return nil
         }
     }

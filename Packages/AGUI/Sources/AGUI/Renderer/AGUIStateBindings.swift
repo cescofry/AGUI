@@ -12,7 +12,12 @@ public extension AGUIStateStore {
     /// Creates a two-way `String` binding backed by `key` in this state store.
     func stringBinding(for key: String, default defaultValue: String = "") -> Binding<String> {
         Binding(
-            get: { self[key]?.stringValue ?? self[key]?.displayString ?? defaultValue },
+            get: {
+                guard let value = self[key], !value.isNull else {
+                    return defaultValue
+                }
+                return value.stringValue ?? value.displayString
+            },
             set: { self.set(key, to: .string($0)) }
         )
     }

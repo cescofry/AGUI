@@ -1,7 +1,7 @@
 {
-  "schemaVersion": "0.1",
-  "id": "agui-v0.1-showcase",
-  "title": "AGUI v0.1 Showcase",
+  "schemaVersion": "0.2",
+  "id": "agui-v0.2-showcase",
+  "title": "AGUI v0.2 Showcase",
   "description": "Demonstrates every AGUI container, view, form control, map, style token, artifact, state binding, and action.",
   "icon": "sparkles.rectangle.stack.fill",
   "state": {
@@ -177,7 +177,7 @@
                   },
                   {
                     "type": "text",
-                    "text": "Rendered live from JSON (schema v0.1)",
+                    "text": "Rendered live from JSON (schema v0.2)",
                     "style": "subtitle"
                   }
                 ]

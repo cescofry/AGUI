@@ -2,7 +2,7 @@ import Foundation
 
 /// Top-level JSON payload defining an AGUI application or screen.
 public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
-    public static let currentSchemaVersion = "0.1"
+    public static let currentSchemaVersion = "0.2"
 
     public var schemaVersion: String
     public var id: String

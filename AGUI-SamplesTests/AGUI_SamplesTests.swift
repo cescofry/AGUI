@@ -9,7 +9,7 @@ final class AGUI_SamplesTests: XCTestCase {
     func testDecodeAndEncodeRoundTrip() throws {
         let json = """
         {
-          "schemaVersion": "0.1",
+          "schemaVersion": "0.2",
           "id": "roundtrip-app",
           "title": "Round Trip",
           "description": "Verifies Codable round-tripping.",
@@ -55,7 +55,7 @@ final class AGUI_SamplesTests: XCTestCase {
         """
 
         let decoded = try AGUICoder.decode(json)
-        XCTAssertEqual(decoded.schemaVersion, "0.1")
+        XCTAssertEqual(decoded.schemaVersion, "0.2")
         XCTAssertEqual(decoded.state["count"], .int(42))
         XCTAssertEqual(decoded.state["ratio"], .double(1.5))
         XCTAssertEqual(decoded.state["enabled"], .bool(true))
@@ -192,8 +192,8 @@ final class AGUI_SamplesTests: XCTestCase {
         let showcase = try XCTUnwrap(library.payloads.first)
 
         XCTAssertTrue(showcase.isBundled)
-        XCTAssertEqual(showcase.document.id, "agui-v0.1-showcase")
-        XCTAssertEqual(showcase.document.schemaVersion, "0.1")
+        XCTAssertEqual(showcase.document.id, "agui-v0.2-showcase")
+        XCTAssertEqual(showcase.document.schemaVersion, "0.2")
 
         let badge = try XCTUnwrap(showcase.document.artifacts["embeddedBadge"])
         if case .base64(let rawData) = badge.source {
@@ -233,7 +233,7 @@ final class AGUI_SamplesTests: XCTestCase {
     func testNewViewsCodableBindingsAndLinkResolution() throws {
         let json = """
         {
-          "schemaVersion": "0.1",
+          "schemaVersion": "0.2",
           "id": "views-roundtrip",
           "title": "Views Roundtrip",
           "state": {
@@ -311,7 +311,7 @@ final class AGUI_SamplesTests: XCTestCase {
 
         let sampleJSON = """
         {
-          "schemaVersion": "0.1",
+          "schemaVersion": "0.2",
           "id": "custom-imported-app",
           "title": "Imported App",
           "root": { "type": "text", "text": "Hello" }
@@ -353,4 +353,276 @@ final class AGUI_SamplesTests: XCTestCase {
             XCTFail("Unexpected error: \(error)")
         }
     }
+
+    // MARK: - Phase 1: Structured AGUIValue & AGUINetworkController Tests
+
+    func testStructuredAGUIValueAndDotPathStateStore() throws {
+        let json = """
+        {
+          "nullVal": null,
+          "boolVal": true,
+          "intVal": 1,
+          "doubleVal": 3.5,
+          "stringVal": "Civic",
+          "arrayVal": ["Civic", "Accord", { "trim": "Sport" }],
+          "objectVal": {
+            "brand": "Honda",
+            "isValid": true
+          }
+        }
+        """
+
+        let value = try JSONDecoder().decode(AGUIValue.self, from: Data(json.utf8))
+        XCTAssertEqual(value.value(atPath: "nullVal"), .null)
+        XCTAssertEqual(value.value(atPath: "boolVal"), .bool(true))
+        XCTAssertEqual(value.value(atPath: "intVal"), .int(1))
+        XCTAssertEqual(value.value(atPath: "doubleVal"), .double(3.5))
+        XCTAssertEqual(value.value(atPath: "arrayVal.2.trim"), .string("Sport"))
+        XCTAssertEqual(value.value(atPath: "objectVal.brand"), .string("Honda"))
+
+        // Foundation JSON object round-trip preserves Bool vs Int
+        let bridged = try XCTUnwrap(AGUIValue.fromJSONObject(value.toJSONObject()))
+        XCTAssertEqual(bridged, value)
+
+        let store = AGUIStateStore(initialValues: [
+            "selection": .object([
+                "brand": .string("Toyota"),
+                "model": .string("GR86"),
+                "ready": .bool(true)
+            ]),
+            "models": .array([.string("Corolla"), .string("GR86")]),
+            "empty": .null
+        ])
+
+        XCTAssertEqual(
+            store.interpolate("{{selection.brand}} {{selection.model}} / {{models.0}}"),
+            "Toyota GR86 / Corolla"
+        )
+        XCTAssertTrue(store.evaluateCondition("selection.ready"))
+        XCTAssertFalse(store.evaluateCondition("!selection.ready"))
+        XCTAssertFalse(store.evaluateCondition("empty"))
+        XCTAssertTrue(store.evaluateCondition("!empty"))
+
+        store.merge(["status": .string("Loaded"), "empty": .string("NotEmpty")])
+        XCTAssertEqual(store["status"], .string("Loaded"))
+        XCTAssertTrue(store.evaluateCondition("empty"))
+    }
+
+    func testNetworkRequestEncodingAndRelativeResolution() throws {
+        let base = try XCTUnwrap(URL(string: "https://api.example.com/v2/index.json"))
+        let getRequest = AGUINetworkRequest(
+            url: "screens/report-received.json?src=app",
+            baseURL: base,
+            method: .get,
+            parameters: [
+                "brand": .string("Mazda"),
+                "models": .array([.string("MX-5"), .string("CX-5")]),
+                "extra": .object(["count": .int(2)]),
+                "skip": .null
+            ]
+        )
+
+        let builtGET = try getRequest.buildURLRequest(defaultHeaders: ["X-App": "AGUI-Samples"])
+        XCTAssertEqual(builtGET.httpMethod, "GET")
+        XCTAssertNil(builtGET.httpBody)
+        XCTAssertEqual(builtGET.value(forHTTPHeaderField: "X-App"), "AGUI-Samples")
+
+        let components = try XCTUnwrap(builtGET.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) })
+        XCTAssertEqual(components.path, "/v2/screens/report-received.json")
+        let items = components.queryItems ?? []
+        XCTAssertTrue(items.contains(URLQueryItem(name: "src", value: "app")))
+        XCTAssertTrue(items.contains(URLQueryItem(name: "brand", value: "Mazda")))
+        XCTAssertTrue(items.contains(URLQueryItem(name: "models", value: "MX-5")))
+        XCTAssertTrue(items.contains(URLQueryItem(name: "models", value: "CX-5")))
+        XCTAssertTrue(items.contains(URLQueryItem(name: "extra", value: #"{"count":2}"#)))
+        XCTAssertFalse(items.contains(where: { $0.name == "skip" }))
+
+        let postRequest = AGUINetworkRequest(
+            url: "https://api.example.com/v2/report",
+            method: .post,
+            headers: ["x-app": "Override"],
+            parameters: ["brand": .string("Subaru"), "car": .string("WRX")]
+        )
+        let builtPOST = try postRequest.buildURLRequest(defaultHeaders: ["X-App": "Default"])
+        XCTAssertEqual(builtPOST.httpMethod, "POST")
+        XCTAssertEqual(builtPOST.value(forHTTPHeaderField: "x-app"), "Override")
+        XCTAssertEqual(builtPOST.value(forHTTPHeaderField: "Content-Type"), "application/json; charset=utf-8")
+        let bodyData = try XCTUnwrap(builtPOST.httpBody)
+        let decodedBody = try JSONDecoder().decode(AGUIValue.self, from: bodyData)
+        XCTAssertEqual(decodedBody.value(atPath: "brand"), .string("Subaru"))
+        XCTAssertEqual(decodedBody.value(atPath: "car"), .string("WRX"))
+
+        XCTAssertThrowsError(try AGUINetworkRequest(url: "ftp://example.com/a.json").resolvedURL()) { error in
+            XCTAssertEqual(error as? AGUINetworkError, .unsupportedURLScheme("ftp"))
+        }
+    }
+
+    func testNetworkControllerFetchesRemoteDocumentAndHandlesErrors() async throws {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [SamplesTestURLProtocol.self]
+        let session = URLSession(configuration: config)
+
+        let okPath = "/samples-ok-\(UUID().uuidString)"
+        let errPath = "/samples-err-\(UUID().uuidString)"
+
+        SamplesTestURLProtocol.register(path: okPath) { request in
+            XCTAssertEqual(request.value(forHTTPHeaderField: "X-Token"), "secret")
+            let bodyData = SamplesTestURLProtocol.bodyData(from: request)
+            let bodyValue = try bodyData.flatMap { try JSONDecoder().decode(AGUIValue.self, from: $0) }
+            XCTAssertEqual(bodyValue?.value(atPath: "reportType"), .string("car"))
+
+            let json = """
+            {
+              "schemaVersion": "0.2",
+              "id": "report-received",
+              "title": "Report Received",
+              "root": { "type": "text", "text": "Thank you!" }
+            }
+            """
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 200,
+                httpVersion: nil,
+                headerFields: ["Content-Type": "application/json"]
+            )!
+            return (response, Data(json.utf8))
+        }
+
+        SamplesTestURLProtocol.register(path: errPath) { request in
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 404,
+                httpVersion: nil,
+                headerFields: nil
+            )!
+            return (response, Data("Not Found".utf8))
+        }
+
+        defer {
+            SamplesTestURLProtocol.unregister(path: okPath)
+            SamplesTestURLProtocol.unregister(path: errPath)
+        }
+
+        let collector = SamplesTestLogCollector()
+        let controller = AGUINetworkController(
+            session: session,
+            requestAdapter: { req in
+                var adapted = req
+                adapted.setValue("secret", forHTTPHeaderField: "X-Token")
+                return adapted
+            },
+            eventHandler: { entry in
+                collector.append(entry)
+            }
+        )
+
+        let doc = try await controller.fetchDocument(
+            AGUINetworkRequest(
+                url: "https://mock.agui.local\(okPath)",
+                method: .post,
+                parameters: ["reportType": .string("car")]
+            )
+        )
+        XCTAssertEqual(doc.id, "report-received")
+        XCTAssertEqual(doc.schemaVersion, "0.2")
+
+        do {
+            _ = try await controller.fetchDocument(AGUINetworkRequest(url: "https://mock.agui.local\(errPath)"))
+            XCTFail("Expected HTTP 404 error")
+        } catch let error as AGUINetworkError {
+            XCTAssertEqual(error, .httpError(statusCode: 404, responseBody: "Not Found"))
+        }
+
+        XCTAssertEqual(collector.entries.count, 2)
+        XCTAssertEqual(collector.entries[0].statusCode, 200)
+        XCTAssertEqual(collector.entries[1].statusCode, 404)
+    }
+}
+
+private final class SamplesTestLogCollector: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage: [AGUINetworkLogEntry] = []
+
+    var entries: [AGUINetworkLogEntry] {
+        lock.lock()
+        defer { lock.unlock() }
+        return storage
+    }
+
+    func append(_ entry: AGUINetworkLogEntry) {
+        lock.lock()
+        defer { lock.unlock() }
+        storage.append(entry)
+    }
+}
+
+private final class SamplesTestURLProtocol: URLProtocol {
+    typealias Handler = (URLRequest) throws -> (HTTPURLResponse, Data)
+
+    private static let lock = NSLock()
+    private static var handlers: [String: Handler] = [:]
+
+    static func register(path: String, handler: @escaping Handler) {
+        lock.lock()
+        defer { lock.unlock() }
+        handlers[path] = handler
+    }
+
+    static func unregister(path: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        handlers.removeValue(forKey: path)
+    }
+
+    static func bodyData(from request: URLRequest) -> Data? {
+        if let body = request.httpBody {
+            return body
+        }
+        guard let stream = request.httpBodyStream else { return nil }
+        stream.open()
+        defer { stream.close() }
+        var data = Data()
+        let bufferSize = 1024
+        var buffer = [UInt8](repeating: 0, count: bufferSize)
+        while stream.hasBytesAvailable {
+            let read = stream.read(&buffer, maxLength: bufferSize)
+            if read > 0 {
+                data.append(buffer, count: read)
+            } else {
+                break
+            }
+        }
+        return data.isEmpty ? nil : data
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool {
+        true
+    }
+
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest {
+        request
+    }
+
+    override func startLoading() {
+        let path = request.url?.path ?? ""
+        Self.lock.lock()
+        let handler = Self.handlers[path]
+        Self.lock.unlock()
+
+        guard let handler else {
+            client?.urlProtocol(self, didFailWithError: URLError(.fileDoesNotExist))
+            return
+        }
+
+        do {
+            let (response, data) = try handler(request)
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: data)
+            client?.urlProtocolDidFinishLoading(self)
+        } catch {
+            client?.urlProtocol(self, didFailWithError: error)
+        }
+    }
+
+    override func stopLoading() {}
 }
