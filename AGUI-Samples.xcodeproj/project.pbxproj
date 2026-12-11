@@ -10,7 +10,11 @@
 		A00000020000000000000011 /* AGUI_SamplesApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000020000000000000010 /* AGUI_SamplesApp.swift */; };
 		A00000020000000000000013 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000020000000000000012 /* ContentView.swift */; };
 		A00000020000000000000015 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A00000020000000000000014 /* Assets.xcassets */; };
+		A00000020000000000000017 /* PayloadLibraryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000020000000000000016 /* PayloadLibraryStore.swift */; };
+		A0000002000000000000001A /* showcase.json in Resources */ = {isa = PBXBuildFile; fileRef = A00000020000000000000019 /* showcase.json */; };
 		A00000030000000000000011 /* AGUI_SamplesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000030000000000000010 /* AGUI_SamplesTests.swift */; };
+		A00000040000000000000003 /* AGUI in Frameworks */ = {isa = PBXBuildFile; productRef = A00000040000000000000002 /* AGUI */; };
+		A00000040000000000000005 /* AGUI in Frameworks */ = {isa = PBXBuildFile; productRef = A00000040000000000000004 /* AGUI */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -28,6 +32,8 @@
 		A00000020000000000000010 /* AGUI_SamplesApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AGUI_SamplesApp.swift; sourceTree = "<group>"; };
 		A00000020000000000000012 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		A00000020000000000000014 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A00000020000000000000016 /* PayloadLibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PayloadLibraryStore.swift; sourceTree = "<group>"; };
+		A00000020000000000000019 /* showcase.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = showcase.json; sourceTree = "<group>"; };
 		A00000030000000000000005 /* AGUI-SamplesTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "AGUI-SamplesTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		A00000030000000000000010 /* AGUI_SamplesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AGUI_SamplesTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -37,6 +43,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A00000040000000000000003 /* AGUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -44,6 +51,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A00000040000000000000005 /* AGUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -73,9 +81,19 @@
 			children = (
 				A00000020000000000000010 /* AGUI_SamplesApp.swift */,
 				A00000020000000000000012 /* ContentView.swift */,
+				A00000020000000000000016 /* PayloadLibraryStore.swift */,
+				A00000020000000000000018 /* Samples */,
 				A00000020000000000000014 /* Assets.xcassets */,
 			);
 			path = "AGUI-Samples";
+			sourceTree = "<group>";
+		};
+		A00000020000000000000018 /* Samples */ = {
+			isa = PBXGroup;
+			children = (
+				A00000020000000000000019 /* showcase.json */,
+			);
+			path = Samples;
 			sourceTree = "<group>";
 		};
 		A00000030000000000000006 /* AGUI-SamplesTests */ = {
@@ -102,6 +120,9 @@
 			dependencies = (
 			);
 			name = "AGUI-Samples";
+			packageProductDependencies = (
+				A00000040000000000000002 /* AGUI */,
+			);
 			productName = "AGUI-Samples";
 			productReference = A00000020000000000000005 /* AGUI-Samples.app */;
 			productType = "com.apple.product-type.application";
@@ -120,6 +141,9 @@
 				A0000003000000000000000B /* PBXTargetDependency */,
 			);
 			name = "AGUI-SamplesTests";
+			packageProductDependencies = (
+				A00000040000000000000004 /* AGUI */,
+			);
 			productName = "AGUI-SamplesTests";
 			productReference = A00000030000000000000005 /* AGUI-SamplesTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
@@ -152,6 +176,9 @@
 				Base,
 			);
 			mainGroup = A00000010000000000000005;
+			packageReferences = (
+				A00000040000000000000001 /* XCLocalSwiftPackageReference "Packages/AGUI" */,
+			);
 			productRefGroup = A00000010000000000000006 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -168,6 +195,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A00000020000000000000015 /* Assets.xcassets in Resources */,
+				A0000002000000000000001A /* showcase.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -187,6 +215,7 @@
 			files = (
 				A00000020000000000000011 /* AGUI_SamplesApp.swift in Sources */,
 				A00000020000000000000013 /* ContentView.swift in Sources */,
+				A00000020000000000000017 /* PayloadLibraryStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -502,6 +531,26 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A00000040000000000000001 /* XCLocalSwiftPackageReference "Packages/AGUI" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/AGUI;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A00000040000000000000002 /* AGUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A00000040000000000000001 /* XCLocalSwiftPackageReference "Packages/AGUI" */;
+			productName = AGUI;
+		};
+		A00000040000000000000004 /* AGUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A00000040000000000000001 /* XCLocalSwiftPackageReference "Packages/AGUI" */;
+			productName = AGUI;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A00000010000000000000001 /* Project object */;
 }

@@ -2,6 +2,12 @@
 
 Swift Agent Driven UI (currently focusing on **iOS**, project `AGUI-Samples.xcodeproj`).
 
+## Architecture
+
+- **[Packages/AGUI](./Packages/AGUI/Package.swift):** The standalone `AGUI` Swift package that decodes JSON application payloads (`AGUIDocument`), manages observable state & actions (`AGUIStateStore`, `AGUIActionRegistry`), resolves image artifacts, and renders the view hierarchy in SwiftUI (`AGUIRootView`).
+- **[AGUI-Samples](./AGUI-Samples):** Host iOS/macOS app displaying a grid of saved payloads (starting with the bundled `showcase.json`) with a `+` menu to import new payloads from a URL or the system file picker.
+- **[CATALOGUE.md](./CATALOGUE.md):** Living component catalogue tracking `Implemented`, `Partial`, and `Planned` views, containers, styles, bindings, and artifacts.
+
 ## Official Development & Release Workflow
 
 ### Xcode Cloud Workflows

@@ -1,0 +1,345 @@
+{
+  "schemaVersion": "0.1",
+  "id": "agui-v0.1-showcase",
+  "title": "AGUI v0.1 Showcase",
+  "description": "Demonstrates every v0.1 container, view, style token, image artifact, state interpolation, and action.",
+  "icon": "sparkles.rectangle.stack.fill",
+  "state": {
+    "tapCount": 0,
+    "showBanner": true,
+    "status": "Ready — try tapping the actions below."
+  },
+  "styles": {
+    "screen": {
+      "padding": 20,
+      "maxWidth": "infinity",
+      "frameAlignment": "top"
+    },
+    "heroTitle": {
+      "font": "title2",
+      "fontWeight": "bold",
+      "foregroundColor": "#D93829"
+    },
+    "sectionTitle": {
+      "font": "headline",
+      "fontWeight": "semibold",
+      "foregroundColor": "primary"
+    },
+    "subtitle": {
+      "font": "subheadline",
+      "foregroundColor": "secondary"
+    },
+    "card": {
+      "padding": 16,
+      "maxWidth": "infinity",
+      "frameAlignment": "leading",
+      "backgroundColor": "secondarySystemBackground",
+      "cornerRadius": 14,
+      "borderColor": "#8E8E9333",
+      "borderWidth": 1
+    },
+    "banner": {
+      "padding": {
+        "top": 10,
+        "leading": 14,
+        "bottom": 10,
+        "trailing": 14
+      },
+      "maxWidth": "infinity",
+      "frameAlignment": "leading",
+      "backgroundColor": "#007AFF1A",
+      "cornerRadius": 10,
+      "borderColor": "#007AFF44",
+      "borderWidth": 1
+    },
+    "pill": {
+      "font": "caption",
+      "fontWeight": "semibold",
+      "foregroundColor": "white",
+      "padding": {
+        "top": 4,
+        "leading": 10,
+        "bottom": 4,
+        "trailing": 10
+      },
+      "backgroundColor": "#485CEB",
+      "cornerRadius": 999
+    },
+    "counterValue": {
+      "fontSize": 34,
+      "fontWeight": "bold",
+      "foregroundColor": "accent"
+    },
+    "symbolIcon": {
+      "fontSize": 32,
+      "foregroundColor": "#485CEB"
+    },
+    "artifactBadge": {
+      "width": 56,
+      "height": 56,
+      "cornerRadius": 12
+    },
+    "primaryButton": {
+      "buttonStyle": "borderedProminent"
+    },
+    "secondaryButton": {
+      "buttonStyle": "bordered"
+    }
+  },
+  "artifacts": {
+    "sparkleIcon": {
+      "kind": "image",
+      "source": {
+        "type": "sfSymbol",
+        "name": "wand.and.stars"
+      }
+    },
+    "embeddedBadge": {
+      "kind": "image",
+      "source": {
+        "type": "base64",
+        "data": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAC1ElEQVR42uXZ+TZWcRTG8X15Daszz4dUKCSFRSNKA6JQSIpCmmckoVJSFIpQKEnCchFPqz/OHbzvOb937e8dfP7cz6YNycS6ZGFNsrEqOViRXPyRPCxLSViSkvFL2o5FOQU/5R1YkHdhXk7FnJyGb3I6ZuXdmJEzMC1nYkrJwqSyF1+UbEwoORhX9mNMOYCPSi5GlTyMKPn4oBZgWC3EO/UghtRDeKMexqB6FK/VY3ilFmFALUa/VoI+7QR6tVI8106iRzuFbu00urQydGrleKpV4LF+Fo/0SjzUq3BfP497ejXu6jW4o9filn4BN/U6dBj1aDca0GZcQqvRiGtGE1qMK2g2ruKq0YwmowWXzesgzvhGsxXEGd9gtoE44+vNdhBnfJ15A8QZf9HsAHHG15q3QJzxNeZtEGd8tXkHxBl/zroL4oyvsu6BOOMrrQcgzvgK6yGIM77cegTijC+zHoM4489YT0Cc8aesThBn/EmrC8QZX2p3g6LG/y8q/HH7GShqfFAU+BK7ByQCPihsfLHdCxIFHxQmvsh+ARIJHxQW/qjdBxINHxQG/ojdDxIRHxRv/GF7ACQqPiie+IP2S5DI+KB44Qud1yDR8UHxwBc4g6BEwAfFGp/vvAElCj4olvg85y0okfBBscLnOkOgRMMHxQJ/wBkGxfqkTSR8jvMeFI97PlHw+5wPoHiNGYmAz3ZGQPFcckTHZ7mjoHjPWCLjM91PoDA2PFHxGe4YKKwBU0T8HnccFOZ6Kxo+3Z0AhT1di4RPcz+DotjtRcGnupOgqJ4WIuB3ulOgKD82UeN3uF9BUb+rosSneNMg0X51YeKTvRkQZ3ySNwvijPe97yDOeM+bA3HGO948iDPe9hZAnPGW9wPEGW94iyDOeN3/BeKM1/wlEGe86v8GccbL/jKIM17yV0Cc8dv8vyDO+K3+Kogzfou/BuKM3+yvgzjjNyVt4B9lENBTrTjhnAAAAABJRU5ErkJggg=="
+      }
+    }
+  },
+  "root": {
+    "type": "scroll",
+    "axis": "vertical",
+    "children": [
+      {
+        "type": "vstack",
+        "spacing": 18,
+        "alignment": "leading",
+        "style": "screen",
+        "children": [
+          {
+            "type": "hstack",
+            "spacing": 14,
+            "alignment": "center",
+            "style": "card",
+            "children": [
+              {
+                "type": "zstack",
+                "alignment": "bottomTrailing",
+                "children": [
+                  {
+                    "type": "image",
+                    "artifactId": "embeddedBadge",
+                    "contentMode": "fill",
+                    "style": "artifactBadge"
+                  },
+                  {
+                    "type": "image",
+                    "systemName": "checkmark.seal.fill",
+                    "inlineStyle": {
+                      "fontSize": 16,
+                      "foregroundColor": "green",
+                      "backgroundColor": "white",
+                      "cornerRadius": 10
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "vstack",
+                "spacing": 4,
+                "alignment": "leading",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Agent Driven UI",
+                    "style": "heroTitle"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Rendered live from JSON (schema v0.1)",
+                    "style": "subtitle"
+                  }
+                ]
+              },
+              {
+                "type": "spacer"
+              }
+            ]
+          },
+          {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "style": "banner",
+            "visibleWhen": "showBanner",
+            "children": [
+              {
+                "type": "image",
+                "artifactId": "sparkleIcon",
+                "style": "symbolIcon"
+              },
+              {
+                "type": "vstack",
+                "spacing": 2,
+                "alignment": "leading",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Conditional Visibility Active",
+                    "style": "sectionTitle"
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{status}}",
+                    "style": "subtitle"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "vstack",
+            "spacing": 12,
+            "alignment": "leading",
+            "style": "card",
+            "children": [
+              {
+                "type": "hstack",
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "State & Actions",
+                    "style": "sectionTitle"
+                  },
+                  {
+                    "type": "spacer"
+                  },
+                  {
+                    "type": "text",
+                    "text": "LIVE",
+                    "style": "pill"
+                  }
+                ]
+              },
+              {
+                "type": "divider"
+              },
+              {
+                "type": "hstack",
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Counter:",
+                    "style": "subtitle"
+                  },
+                  {
+                    "type": "spacer"
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{tapCount}}",
+                    "style": "counterValue"
+                  }
+                ]
+              },
+              {
+                "type": "hstack",
+                "spacing": 10,
+                "children": [
+                  {
+                    "type": "button",
+                    "label": "Increment",
+                    "systemImage": "plus.circle.fill",
+                    "style": "primaryButton",
+                    "action": {
+                      "type": "sequence",
+                      "actions": [
+                        {
+                          "type": "increment",
+                          "key": "tapCount",
+                          "amount": 1
+                        },
+                        {
+                          "type": "setState",
+                          "key": "status",
+                          "value": "Incremented via sequence action."
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "button",
+                    "label": "-1",
+                    "style": "secondaryButton",
+                    "action": {
+                      "type": "increment",
+                      "key": "tapCount",
+                      "amount": -1
+                    }
+                  },
+                  {
+                    "type": "spacer"
+                  },
+                  {
+                    "type": "button",
+                    "label": "Reset",
+                    "role": "destructive",
+                    "style": "secondaryButton",
+                    "action": {
+                      "type": "resetState"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "vstack",
+            "spacing": 12,
+            "alignment": "leading",
+            "style": "card",
+            "children": [
+              {
+                "type": "text",
+                "text": "Toggle & Custom Host Binding",
+                "style": "sectionTitle"
+              },
+              {
+                "type": "text",
+                "text": "Built-in toggle controls banner visibility; custom actions bridge into native Swift handlers.",
+                "style": "subtitle"
+              },
+              {
+                "type": "hstack",
+                "spacing": 10,
+                "children": [
+                  {
+                    "type": "button",
+                    "label": "Toggle Banner",
+                    "systemImage": "eye",
+                    "style": "secondaryButton",
+                    "action": {
+                      "type": "toggle",
+                      "key": "showBanner"
+                    }
+                  },
+                  {
+                    "type": "button",
+                    "label": "Ping Host",
+                    "systemImage": "bolt.fill",
+                    "style": "primaryButton",
+                    "action": {
+                      "type": "custom",
+                      "name": "pingHost",
+                      "payload": {
+                        "message": "Hello from AGUI JSON!"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
