@@ -1,3 +1,21 @@
 # ADUI - Agent Driven UI
 
-begin here
+Swift Agent Driven UI (currently focusing on **iOS**, project `AGUI-Samples.xcodeproj`).
+
+## Official Development & Release Workflow
+
+### Xcode Cloud Workflows
+
+| Workflow | Trigger | Actions |
+| :--- | :--- | :--- |
+| **Branch Check** | Any branch push | Builds and tests **iOS** (`AGUI-Samples` scheme) |
+| **Release Publish** | Branches starting with `release` (e.g. `release-1.0`) | Archives **iOS** and distributes to **TestFlight** |
+
+### How We Operate
+
+1. **Develop on a branch:** Do all feature, bugfix, and experiment work on a dedicated branch rather than committing directly to `main`.
+2. **Build occasionally to verify:** Push the branch at meaningful checkpoints to trigger **Branch Check** on Xcode Cloud and verify that the iOS build and unit tests pass (check status via GitHub Checks / Commit Statuses). Avoid pushing every tiny edit so Xcode Cloud compute time is conserved.
+3. **Merge to `main`:** Once changes are verified on the branch, merge them into `main`.
+4. **Cut a release only when explicitly instructed:** When specifically told to release, cut a branch named `release-<current_version>` (matching `MARKETING_VERSION` in `AGUI-Samples.xcodeproj/project.pbxproj`, e.g. `release-1.0`) and push it to trigger **Release Publish** and send the build to TestFlight. Never create or push a `release*` branch unasked.
+
+See [AGENTS.md](./AGENTS.md) for agent-specific operational instructions.
