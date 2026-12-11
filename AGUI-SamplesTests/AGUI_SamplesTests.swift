@@ -967,30 +967,23 @@ final class AGUI_SamplesTests: XCTestCase {
 
     @MainActor
     func testPhase5SkillExamplesDecodeCleanlyAndPassCarFinderStressTest() throws {
-        let repoRoot = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent() // AGUI-SamplesTests
-            .deletingLastPathComponent() // repo root
-        let examplesDir = repoRoot
-            .appendingPathComponent("skills")
-            .appendingPathComponent("agui-payload-authoring")
-            .appendingPathComponent("examples")
-
-        let files = try FileManager.default.contentsOfDirectory(at: examplesDir, includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == "json" }
-            .sorted { $0.lastPathComponent < $1.lastPathComponent }
-
-        XCTAssertEqual(files.map(\.lastPathComponent), [
-            "car-finder-app.json",
-            "car-finder-report-received.json",
-            "validated-form.json"
-        ])
+        let testBundle = Bundle(for: AGUI_SamplesTests.self)
+        let expectedNames = [
+            "car-finder-app",
+            "car-finder-report-received",
+            "validated-form"
+        ]
 
         var docs: [String: AGUIDocument] = [:]
-        for fileURL in files {
+        for name in expectedNames {
+            let fileURL = try XCTUnwrap(
+                testBundle.url(forResource: name, withExtension: "json"),
+                "Missing test resource \(name).json in AGUI-SamplesTests bundle"
+            )
             let doc = try AGUICoder.decode(try Data(contentsOf: fileURL))
             XCTAssertEqual(doc.schemaVersion, "0.2")
-            assertZeroUnknowns(in: doc, fileName: fileURL.lastPathComponent)
-            docs[fileURL.lastPathComponent] = doc
+            assertZeroUnknowns(in: doc, fileName: "\(name).json")
+            docs["\(name).json"] = doc
         }
 
         // Execute Car Finder Stress Test end-to-end via JavaScriptCore
