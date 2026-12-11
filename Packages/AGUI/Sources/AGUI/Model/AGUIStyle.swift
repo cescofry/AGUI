@@ -152,10 +152,12 @@ public struct AGUIPadding: Codable, Equatable, Sendable {
             return
         }
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.top = try container.decodeIfPresent(Double.self, forKey: .top)
-        self.leading = try container.decodeIfPresent(Double.self, forKey: .leading)
-        self.bottom = try container.decodeIfPresent(Double.self, forKey: .bottom)
-        self.trailing = try container.decodeIfPresent(Double.self, forKey: .trailing)
+        self.init(
+            top: try container.decodeIfPresent(Double.self, forKey: .top),
+            leading: try container.decodeIfPresent(Double.self, forKey: .leading),
+            bottom: try container.decodeIfPresent(Double.self, forKey: .bottom),
+            trailing: try container.decodeIfPresent(Double.self, forKey: .trailing)
+        )
     }
 
     public func encode(to encoder: Encoder) throws {
