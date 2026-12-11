@@ -863,6 +863,287 @@ final class AGUITests: XCTestCase {
             XCTFail("Expected loaded state")
         }
     }
+
+    // MARK: - Phase 3: General JavaScript Binder (JavaScriptCore)
+
+    func testJavaScriptBindingsAndActionCodableRoundTrip() throws {
+        let json = """
+        {
+          "schemaVersion": "0.2",
+          "id": "js-roundtrip",
+          "title": "JS Round Trip",
+          "state": { "username": "", "email": "", "country": "" },
+          "bindings": [
+            {
+              "id": "validateForm",
+              "type": "javascript",
+              "inputs": ["username", "email", "country"],
+              "script": "return { state: { canSubmit: Boolean(inputs.username && inputs.email && inputs.country) } };"
+            },
+            {
+              "id": "summary",
+              "type": "javascript",
+              "inputs": ["username"],
+              "output": "greeting",
+              "script": "return 'Hi ' + inputs.username;"
+            }
+          ],
+          "screens": {
+            "review": {
+              "title": "Review",
+              "bindings": [
+                {
+                  "id": "screenBinder",
+                  "inputs": ["ready"],
+                  "output": "statusText",
+                  "script": "return inputs.ready ? 'Ready' : 'Pending';"
+                }
+              ],
+              "root": { "type": "text", "text": "{{statusText}}" }
+            }
+          },
+          "root": {
+            "type": "button",
+            "label": "Submit",
+            "action": {
+              "type": "javascript",
+              "id": "submitAction",
+              "inputs": ["username", "email"],
+              "script": "return { actions: [{ type: 'custom', name: 'submit', payload: { user: inputs.username } }] };"
+            }
+          }
+        }
+        """
+
+        let doc = try AGUICoder.decode(json)
+        XCTAssertEqual(doc.bindings.count, 2)
+        let reviewDoc = try XCTUnwrap(doc.makeScreenDocument(screenId: "review"))
+        XCTAssertEqual(reviewDoc.bindings.count, 1)
+
+        let reencoded = try AGUICoder.encode(doc)
+        let decodedAgain = try AGUICoder.decode(reencoded)
+        XCTAssertEqual(doc, decodedAgain)
+    }
+
+    func testJavaScriptFormValidationMVPAndPayloadPreparation() {
+        let binding = AGUIBinding.javascript(
+            id: "validateForm",
+            inputs: ["username", "email", "country"],
+            script: """
+            const user = (inputs.username || "").trim();
+            const email = (inputs.email || "").trim();
+            const country = (inputs.country || "").trim();
+            const emailOk = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);
+            const valid = user.length > 0 && emailOk && country.length > 0;
+            const payload = valid ? { username: user, email: email.toLowerCase(), country: country } : null;
+            return {
+              state: {
+                canSubmit: valid,
+                emailError: email.length > 0 && !emailOk ? "Invalid email" : "",
+                submissionPayload: payload
+              }
+            };
+            """,
+            output: nil
+        )
+
+        let store = AGUIStateStore(
+            initialValues: [
+                "username": .string(""),
+                "email": .string(""),
+                "country": .string(""),
+                "canSubmit": .bool(false)
+            ],
+            bindings: [binding]
+        )
+
+        store.activate(lifecycle: nil)
+        XCTAssertEqual(store["canSubmit"], .bool(false))
+        XCTAssertEqual(store["emailError"], .string(""))
+
+        store.set("username", to: .string("francesco"))
+        store.set("email", to: .string("not-an-email"))
+        XCTAssertEqual(store["canSubmit"], .bool(false))
+        XCTAssertEqual(store["emailError"], .string("Invalid email"))
+
+        store.set("email", to: .string("Francesco@Example.com"))
+        store.set("country", to: .string("US"))
+        XCTAssertEqual(store["canSubmit"], .bool(true))
+        XCTAssertEqual(store["emailError"], .string(""))
+        XCTAssertEqual(store.value(forPath: "submissionPayload.email"), .string("francesco@example.com"))
+        XCTAssertEqual(store.value(forPath: "submissionPayload.country"), .string("US"))
+    }
+
+    func testJavaScriptCascadingBindingsAndSingleOutputShorthand() {
+        let catalogBinding = AGUIBinding.javascript(
+            id: "modelsForBrand",
+            inputs: ["brand"],
+            script: """
+            const catalog = {
+              Honda: ["Civic", "Accord"],
+              Toyota: ["Corolla", "GR86"]
+            };
+            const models = catalog[inputs.brand] || [];
+            const nextCar = models.indexOf(state.car) >= 0 ? state.car : "";
+            return { state: { availableCars: models, car: nextCar } };
+            """,
+            output: nil
+        )
+        let submitBinding = AGUIBinding.javascript(
+            id: "canSubmitForm",
+            inputs: ["brand", "car"],
+            script: "return Boolean(inputs.brand && inputs.car);",
+            output: "canSubmit"
+        )
+
+        let store = AGUIStateStore(
+            initialValues: [
+                "brand": .string(""),
+                "car": .string(""),
+                "availableCars": .array([]),
+                "canSubmit": .bool(false)
+            ],
+            bindings: [catalogBinding, submitBinding]
+        )
+
+        store.activate(lifecycle: nil)
+        XCTAssertEqual(store["canSubmit"], .bool(false))
+
+        store.set("brand", to: .string("Honda"))
+        XCTAssertEqual(store["availableCars"], .array([.string("Civic"), .string("Accord")]))
+        XCTAssertEqual(store["car"], .string(""))
+        XCTAssertEqual(store["canSubmit"], .bool(false))
+
+        store.set("car", to: .string("Civic"))
+        XCTAssertEqual(store["canSubmit"], .bool(true))
+
+        // Switching brand resets incompatible car and cascades canSubmit back to false
+        store.set("brand", to: .string("Toyota"))
+        XCTAssertEqual(store["availableCars"], .array([.string("Corolla"), .string("GR86")]))
+        XCTAssertEqual(store["car"], .string(""))
+        XCTAssertEqual(store["canSubmit"], .bool(false))
+    }
+
+    func testJavaScriptWillActivateAndActionEmission() {
+        let nav = AGUINavigationController()
+        let registry = AGUIActionRegistry()
+        var customCaptured: String?
+        registry.register("track") { ctx in
+            customCaptured = ctx.payload["summary"]?.stringValue
+        }
+
+        let lifecycle = AGUILifecycle(
+            willActivate: [
+                .javascript(
+                    id: "hydrateFromInput",
+                    inputs: nil,
+                    script: """
+                    console.log("Hydrating:", input.brand, input.car);
+                    return {
+                      state: {
+                        headline: input.brand + " " + input.car,
+                        ready: true
+                      },
+                      actions: [
+                        { type: "custom", name: "track", payload: { summary: input.brand + ":" + input.car } }
+                      ]
+                    };
+                    """,
+                    output: nil
+                )
+            ]
+        )
+
+        let store = AGUIStateStore(initialValues: ["headline": .string(""), "ready": .bool(false)])
+        let ctx = AGUIActionExecutionContext(registry: registry, navigation: nav)
+
+        store.activate(
+            input: ["brand": .string("Porsche"), "car": .string("911")],
+            lifecycle: lifecycle,
+            context: ctx
+        )
+
+        XCTAssertEqual(store["headline"], .string("Porsche 911"))
+        XCTAssertEqual(store["ready"], .bool(true))
+        XCTAssertEqual(customCaptured, "Porsche:911")
+        XCTAssertTrue(store.javascriptLogs.contains { $0.level == .log && $0.message.contains("Hydrating: Porsche 911") })
+
+        // Imperative JS action emitting navigate
+        store.execute(
+            .javascript(
+                id: "openDeals",
+                inputs: ["headline"],
+                script: """
+                return {
+                  actions: [{
+                    type: "navigate",
+                    presentation: "push",
+                    destination: { type: "webView", url: "https://example.com/search?q=" + encodeURIComponent(inputs.headline), title: "Deals" }
+                  }]
+                };
+                """,
+                output: nil
+            ),
+            context: ctx
+        )
+
+        XCTAssertEqual(nav.path.count, 1)
+        if case .webView(let url) = nav.path.first?.destination {
+            XCTAssertEqual(url.absoluteString, "https://example.com/search?q=Porsche%20911")
+        } else {
+            XCTFail("Expected JS-emitted webView navigation route")
+        }
+    }
+
+    func testJavaScriptErrorIsolationAndCycleProtection() {
+        // Syntax error and runtime error do not crash and record diagnostics
+        let brokenSyntax = AGUIBinding.javascript(
+            id: "badSyntax",
+            inputs: ["x"],
+            script: "return {{{;",
+            output: "out1"
+        )
+        let runtimeErr = AGUIBinding.javascript(
+            id: "runtimeErr",
+            inputs: ["x"],
+            script: "return missingVar.foo;",
+            output: "out2"
+        )
+        let healthy = AGUIBinding.javascript(
+            id: "healthy",
+            inputs: ["x"],
+            script: "return (inputs.x || 0) * 2;",
+            output: "doubled"
+        )
+
+        let store = AGUIStateStore(
+            initialValues: ["x": .int(5)],
+            bindings: [brokenSyntax, runtimeErr, healthy]
+        )
+        store.activate(lifecycle: nil)
+        XCTAssertEqual(store["doubled"], .int(10))
+        XCTAssertGreaterThanOrEqual(store.javascriptLogs.filter { $0.level == .error }.count, 2)
+
+        // Infinite mutual cycle stops cleanly at maxBindingCascadeDepth
+        let ping = AGUIBinding.javascript(
+            id: "ping",
+            inputs: ["a"],
+            script: "return { state: { b: (inputs.a || 0) + 1 } };",
+            output: nil
+        )
+        let pong = AGUIBinding.javascript(
+            id: "pong",
+            inputs: ["b"],
+            script: "return { state: { a: (inputs.b || 0) + 1 } };",
+            output: nil
+        )
+        let cyclicStore = AGUIStateStore(
+            initialValues: ["a": .int(0), "b": .int(0)],
+            bindings: [ping, pong]
+        )
+        cyclicStore.set("a", to: .int(1))
+        XCTAssertTrue(cyclicStore.javascriptLogs.contains { $0.level == .warn && $0.message.contains("cycle") })
+    }
 }
 
 private final class AGUIMockNetworkController: AGUINetworkControlling, @unchecked Sendable {

@@ -8,6 +8,7 @@ public struct AGUIRootView: View {
     public let activationInput: [String: AGUIValue]
     public let navigationController: AGUINavigationController?
     public let actionRegistry: AGUIActionRegistry?
+    public let onJavaScriptLog: (@Sendable (AGUIJavaScriptLogEntry) -> Void)?
     public let resourceBundle: Bundle
 
     @State private var store: AGUIStateStore
@@ -18,6 +19,7 @@ public struct AGUIRootView: View {
         activationInput: [String: AGUIValue] = [:],
         navigationController: AGUINavigationController? = nil,
         actionRegistry: AGUIActionRegistry? = nil,
+        onJavaScriptLog: (@Sendable (AGUIJavaScriptLogEntry) -> Void)? = nil,
         resourceBundle: Bundle = .main
     ) {
         self.document = document
@@ -25,11 +27,18 @@ public struct AGUIRootView: View {
         self.activationInput = activationInput
         self.navigationController = navigationController
         self.actionRegistry = actionRegistry
+        self.onJavaScriptLog = onJavaScriptLog
         self.resourceBundle = resourceBundle
 
         var seededState = document.state
         seededState["$input"] = .object(activationInput)
-        self._store = State(initialValue: AGUIStateStore(initialValues: seededState))
+        self._store = State(
+            initialValue: AGUIStateStore(
+                initialValues: seededState,
+                bindings: document.bindings,
+                onJavaScriptLog: onJavaScriptLog
+            )
+        )
     }
 
     public init(
@@ -39,6 +48,7 @@ public struct AGUIRootView: View {
         activationInput: [String: AGUIValue] = [:],
         navigationController: AGUINavigationController? = nil,
         actionRegistry: AGUIActionRegistry? = nil,
+        onJavaScriptLog: (@Sendable (AGUIJavaScriptLogEntry) -> Void)? = nil,
         resourceBundle: Bundle = .main
     ) {
         self.document = document
@@ -46,7 +56,11 @@ public struct AGUIRootView: View {
         self.activationInput = activationInput
         self.navigationController = navigationController
         self.actionRegistry = actionRegistry
+        self.onJavaScriptLog = onJavaScriptLog
         self.resourceBundle = resourceBundle
+        if let onJavaScriptLog {
+            store.onJavaScriptLog = onJavaScriptLog
+        }
         self._store = State(initialValue: store)
     }
 

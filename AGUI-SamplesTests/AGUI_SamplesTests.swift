@@ -753,6 +753,173 @@ final class AGUI_SamplesTests: XCTestCase {
             XCTFail("Expected loaded state")
         }
     }
+
+    // MARK: - Phase 3: JavaScript Binder (JavaScriptCore) Tests
+
+    func testPhase3JavaScriptFormValidationAndCascadingBinders() throws {
+        let json = """
+        {
+          "schemaVersion": "0.2",
+          "id": "js-form-mvp",
+          "title": "Signup Form",
+          "state": {
+            "username": "",
+            "email": "",
+            "country": "",
+            "canSubmit": false,
+            "emailError": "",
+            "submissionPayload": null
+          },
+          "bindings": [
+            {
+              "id": "validateForm",
+              "type": "javascript",
+              "inputs": ["username", "email", "country"],
+              "script": "const u = (inputs.username || '').trim(); const e = (inputs.email || '').trim(); const c = (inputs.country || '').trim(); const emailOk = /^[^\\\\s@]+@[^\\\\s@]+\\\\.[^\\\\s@]+$/.test(e); const valid = u.length > 0 && emailOk && c.length > 0; return { state: { canSubmit: valid, emailError: e && !emailOk ? 'Invalid email' : '', submissionPayload: valid ? { username: u, email: e.toLowerCase(), country: c } : null } };"
+            }
+          ],
+          "root": {
+            "type": "button",
+            "label": "Submit",
+            "disabledWhen": "!canSubmit",
+            "action": {
+              "type": "javascript",
+              "id": "submitForm",
+              "inputs": ["submissionPayload"],
+              "script": "return { actions: [{ type: 'custom', name: 'submit', payload: { submission: inputs.submissionPayload } }] };"
+            }
+          }
+        }
+        """
+
+        let doc = try AGUICoder.decode(json)
+        let roundTripped = try AGUICoder.decode(try AGUICoder.encode(doc))
+        XCTAssertEqual(doc, roundTripped)
+
+        let store = AGUIStateStore(initialValues: doc.state, bindings: doc.bindings)
+        let registry = AGUIActionRegistry()
+        var submittedEmail: String?
+        registry.register("submit") { ctx in
+            submittedEmail = ctx.payload["submission"]?.value(atPath: "email")?.stringValue
+        }
+        let ctx = AGUIActionExecutionContext(document: doc, registry: registry)
+
+        store.activate(lifecycle: doc.lifecycle, context: ctx)
+        XCTAssertEqual(store["canSubmit"], .bool(false))
+        XCTAssertTrue(store.evaluateCondition("!canSubmit"))
+
+        store.set("username", to: .string("alex"))
+        store.set("email", to: .string("bad-email"))
+        XCTAssertEqual(store["emailError"], .string("Invalid email"))
+        XCTAssertEqual(store["canSubmit"], .bool(false))
+
+        store.set("email", to: .string("Alex@Example.com"))
+        store.set("country", to: .string("IT"))
+        XCTAssertEqual(store["emailError"], .string(""))
+        XCTAssertEqual(store["canSubmit"], .bool(true))
+        XCTAssertEqual(store.value(forPath: "submissionPayload.country"), .string("IT"))
+
+        if case .button(_, _, let actions, _) = doc.root.kind {
+            store.execute(actions, context: ctx)
+        } else {
+            XCTFail("Expected button root")
+        }
+        XCTAssertEqual(submittedEmail, "alex@example.com")
+    }
+
+    @MainActor
+    func testPhase3JavaScriptCountdownExpirationTriggersAutoPopAndIsolatesErrors() async throws {
+        let nav = AGUINavigationController()
+        nav.push(AGUINavigationRoute(destination: .error("details-placeholder")))
+        XCTAssertEqual(nav.path.count, 1)
+
+        let lifecycle = AGUILifecycle(
+            willActivate: [
+                .javascript(
+                    id: "startOffers",
+                    inputs: nil,
+                    script: """
+                    console.log("Opening car:", input.brand, input.car);
+                    return {
+                      state: {
+                        carTitle: input.brand + " " + input.car,
+                        secondsLeft: 2,
+                        offersExpired: false
+                      },
+                      actions: [
+                        {
+                          type: "startTimer",
+                          id: "offerCountdown",
+                          interval: 0.03,
+                          repeats: true,
+                          action: { type: "increment", key: "secondsLeft", amount: -1 }
+                        }
+                      ]
+                    };
+                    """,
+                    output: nil
+                )
+            ]
+        )
+
+        let expirationBinder = AGUIBinding.javascript(
+            id: "watchCountdown",
+            inputs: ["secondsLeft"],
+            script: """
+            if (inputs.secondsLeft <= 0 && !state.offersExpired) {
+              return {
+                state: {
+                  offersExpired: true,
+                  bannerText: "Offers are expired. You will be redirected to car selection shortly"
+                },
+                actions: [
+                  { type: "cancelTimer", id: "offerCountdown" },
+                  { type: "startTimer", id: "redirect", delay: 0.04, repeats: false, action: { type: "pop" } }
+                ]
+              };
+            }
+            return { state: { bannerText: "Offers expire in " + inputs.secondsLeft + "s" } };
+            """,
+            output: nil
+        )
+
+        let brokenBinder = AGUIBinding.javascript(
+            id: "broken",
+            inputs: ["secondsLeft"],
+            script: "throw new Error('intentional');",
+            output: "ignored"
+        )
+
+        let store = AGUIStateStore(
+            initialValues: ["secondsLeft": .int(2), "offersExpired": .bool(false)],
+            bindings: [brokenBinder, expirationBinder]
+        )
+        let ctx = AGUIActionExecutionContext(navigation: nav)
+
+        store.activate(
+            input: ["brand": .string("Honda"), "car": .string("Civic")],
+            lifecycle: lifecycle,
+            context: ctx
+        )
+        XCTAssertEqual(store["carTitle"], .string("Honda Civic"))
+        XCTAssertTrue(store.javascriptLogs.contains { $0.level == .log && $0.message.contains("Opening car: Honda Civic") })
+        XCTAssertTrue(store.javascriptLogs.contains { $0.level == .error && $0.message.contains("intentional") })
+
+        try await Task.sleep(nanoseconds: 180_000_000)
+        XCTAssertEqual(store["offersExpired"], .bool(true))
+        XCTAssertEqual(
+            store["bannerText"],
+            .string("Offers are expired. You will be redirected to car selection shortly")
+        )
+        XCTAssertTrue(nav.path.isEmpty, "Expired countdown should have cancelled timer and popped after delay")
+
+        // Verify infinite reactive cycle guard
+        let aBinder = AGUIBinding.javascript(id: "a", inputs: ["x"], script: "return { state: { y: (inputs.x || 0) + 1 } };", output: nil)
+        let bBinder = AGUIBinding.javascript(id: "b", inputs: ["y"], script: "return { state: { x: (inputs.y || 0) + 1 } };", output: nil)
+        let cyclic = AGUIStateStore(initialValues: ["x": .int(0), "y": .int(0)], bindings: [aBinder, bBinder])
+        cyclic.set("x", to: .int(1))
+        XCTAssertTrue(cyclic.javascriptLogs.contains { $0.level == .warn && $0.message.contains("cycle") })
+    }
 }
 
 private final class SamplesMockNetworkController: AGUINetworkControlling, @unchecked Sendable {

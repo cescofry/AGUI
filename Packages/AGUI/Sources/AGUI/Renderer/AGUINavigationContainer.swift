@@ -8,6 +8,7 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
     public let activationInput: [String: AGUIValue]
     public let networkController: any AGUINetworkControlling
     public let actionRegistry: AGUIActionRegistry?
+    public let onJavaScriptLog: (@Sendable (AGUIJavaScriptLogEntry) -> Void)?
     public let resourceBundle: Bundle
     public let onDismiss: (() -> Void)?
     private let rootAccessory: () -> RootAccessory
@@ -20,6 +21,7 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
         activationInput: [String: AGUIValue] = [:],
         networkController: any AGUINetworkControlling = AGUINetworkController.shared,
         actionRegistry: AGUIActionRegistry? = nil,
+        onJavaScriptLog: (@Sendable (AGUIJavaScriptLogEntry) -> Void)? = nil,
         resourceBundle: Bundle = .main,
         onDismiss: (() -> Void)? = nil,
         @ViewBuilder rootAccessory: @escaping () -> RootAccessory
@@ -29,6 +31,7 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
         self.activationInput = activationInput
         self.networkController = networkController
         self.actionRegistry = actionRegistry
+        self.onJavaScriptLog = onJavaScriptLog
         self.resourceBundle = resourceBundle
         self.onDismiss = onDismiss
         self.rootAccessory = rootAccessory
@@ -46,6 +49,7 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
                 activationInput: activationInput,
                 navigationController: navigationController,
                 actionRegistry: actionRegistry,
+                onJavaScriptLog: onJavaScriptLog,
                 resourceBundle: resourceBundle
             )
             .toolbar {
@@ -66,6 +70,7 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
                     navigationController: navigationController,
                     networkController: networkController,
                     actionRegistry: actionRegistry,
+                    onJavaScriptLog: onJavaScriptLog,
                     resourceBundle: resourceBundle
                 )
             }
@@ -76,6 +81,7 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
                 parentController: navigationController,
                 networkController: networkController,
                 actionRegistry: actionRegistry,
+                onJavaScriptLog: onJavaScriptLog,
                 resourceBundle: resourceBundle
             )
         }
@@ -89,6 +95,7 @@ public extension AGUINavigationContainer where RootAccessory == EmptyView {
         activationInput: [String: AGUIValue] = [:],
         networkController: any AGUINetworkControlling = AGUINetworkController.shared,
         actionRegistry: AGUIActionRegistry? = nil,
+        onJavaScriptLog: (@Sendable (AGUIJavaScriptLogEntry) -> Void)? = nil,
         resourceBundle: Bundle = .main,
         onDismiss: (() -> Void)? = nil
     ) {
@@ -98,6 +105,7 @@ public extension AGUINavigationContainer where RootAccessory == EmptyView {
             activationInput: activationInput,
             networkController: networkController,
             actionRegistry: actionRegistry,
+            onJavaScriptLog: onJavaScriptLog,
             resourceBundle: resourceBundle,
             onDismiss: onDismiss,
             rootAccessory: { EmptyView() }
@@ -113,6 +121,7 @@ struct AGUIScreenView: View {
     let activationInput: [String: AGUIValue]
     let navigationController: AGUINavigationController
     let actionRegistry: AGUIActionRegistry?
+    let onJavaScriptLog: (@Sendable (AGUIJavaScriptLogEntry) -> Void)?
     let resourceBundle: Bundle
 
     @State private var store: AGUIStateStore
@@ -124,6 +133,7 @@ struct AGUIScreenView: View {
         activationInput: [String: AGUIValue],
         navigationController: AGUINavigationController,
         actionRegistry: AGUIActionRegistry?,
+        onJavaScriptLog: (@Sendable (AGUIJavaScriptLogEntry) -> Void)?,
         resourceBundle: Bundle
     ) {
         self.document = document
@@ -132,11 +142,18 @@ struct AGUIScreenView: View {
         self.activationInput = activationInput
         self.navigationController = navigationController
         self.actionRegistry = actionRegistry
+        self.onJavaScriptLog = onJavaScriptLog
         self.resourceBundle = resourceBundle
 
         var seededState = document.state
         seededState["$input"] = .object(activationInput)
-        self._store = State(initialValue: AGUIStateStore(initialValues: seededState))
+        self._store = State(
+            initialValue: AGUIStateStore(
+                initialValues: seededState,
+                bindings: document.bindings,
+                onJavaScriptLog: onJavaScriptLog
+            )
+        )
     }
 
     private var actionContext: AGUIActionExecutionContext {
@@ -184,6 +201,7 @@ private struct AGUIRouteDestinationView: View {
     let navigationController: AGUINavigationController
     let networkController: any AGUINetworkControlling
     let actionRegistry: AGUIActionRegistry?
+    let onJavaScriptLog: (@Sendable (AGUIJavaScriptLogEntry) -> Void)?
     let resourceBundle: Bundle
 
     var body: some View {
@@ -196,6 +214,7 @@ private struct AGUIRouteDestinationView: View {
                 activationInput: route.input,
                 navigationController: navigationController,
                 actionRegistry: actionRegistry,
+                onJavaScriptLog: onJavaScriptLog,
                 resourceBundle: resourceBundle
             )
 
@@ -207,6 +226,7 @@ private struct AGUIRouteDestinationView: View {
                 navigationController: navigationController,
                 networkController: networkController,
                 actionRegistry: actionRegistry,
+                onJavaScriptLog: onJavaScriptLog,
                 resourceBundle: resourceBundle
             )
 
@@ -243,6 +263,7 @@ private struct AGUIModalHostView: View {
     let rootRoute: AGUINavigationRoute
     let networkController: any AGUINetworkControlling
     let actionRegistry: AGUIActionRegistry?
+    let onJavaScriptLog: (@Sendable (AGUIJavaScriptLogEntry) -> Void)?
     let resourceBundle: Bundle
 
     @State private var modalController: AGUINavigationController
@@ -252,11 +273,13 @@ private struct AGUIModalHostView: View {
         parentController: AGUINavigationController,
         networkController: any AGUINetworkControlling,
         actionRegistry: AGUIActionRegistry?,
+        onJavaScriptLog: (@Sendable (AGUIJavaScriptLogEntry) -> Void)?,
         resourceBundle: Bundle
     ) {
         self.rootRoute = rootRoute
         self.networkController = networkController
         self.actionRegistry = actionRegistry
+        self.onJavaScriptLog = onJavaScriptLog
         self.resourceBundle = resourceBundle
         self._modalController = State(
             initialValue: AGUINavigationController(parent: parentController)
@@ -270,6 +293,7 @@ private struct AGUIModalHostView: View {
                 navigationController: modalController,
                 networkController: networkController,
                 actionRegistry: actionRegistry,
+                onJavaScriptLog: onJavaScriptLog,
                 resourceBundle: resourceBundle
             )
             .toolbar {
@@ -285,6 +309,7 @@ private struct AGUIModalHostView: View {
                     navigationController: modalController,
                     networkController: networkController,
                     actionRegistry: actionRegistry,
+                    onJavaScriptLog: onJavaScriptLog,
                     resourceBundle: resourceBundle
                 )
             }
@@ -295,6 +320,7 @@ private struct AGUIModalHostView: View {
                 parentController: modalController,
                 networkController: networkController,
                 actionRegistry: actionRegistry,
+                onJavaScriptLog: onJavaScriptLog,
                 resourceBundle: resourceBundle
             )
         }

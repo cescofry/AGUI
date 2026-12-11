@@ -67,6 +67,7 @@ public struct AGUIRemotePayloadView<LoadingView: View>: View {
     public let navigationController: AGUINavigationController
     public let networkController: any AGUINetworkControlling
     public let actionRegistry: AGUIActionRegistry?
+    public let onJavaScriptLog: (@Sendable (AGUIJavaScriptLogEntry) -> Void)?
     public let resourceBundle: Bundle
     private let loadingView: () -> LoadingView
 
@@ -80,6 +81,7 @@ public struct AGUIRemotePayloadView<LoadingView: View>: View {
         navigationController: AGUINavigationController,
         networkController: any AGUINetworkControlling = AGUINetworkController.shared,
         actionRegistry: AGUIActionRegistry? = nil,
+        onJavaScriptLog: (@Sendable (AGUIJavaScriptLogEntry) -> Void)? = nil,
         resourceBundle: Bundle = .main,
         @ViewBuilder loadingView: @escaping () -> LoadingView
     ) {
@@ -89,6 +91,7 @@ public struct AGUIRemotePayloadView<LoadingView: View>: View {
         self.navigationController = navigationController
         self.networkController = networkController
         self.actionRegistry = actionRegistry
+        self.onJavaScriptLog = onJavaScriptLog
         self.resourceBundle = resourceBundle
         self.loadingView = loadingView
     }
@@ -108,6 +111,7 @@ public struct AGUIRemotePayloadView<LoadingView: View>: View {
                     activationInput: activationInput,
                     navigationController: navigationController,
                     actionRegistry: actionRegistry,
+                    onJavaScriptLog: onJavaScriptLog,
                     resourceBundle: resourceBundle
                 )
 
@@ -146,6 +150,7 @@ public extension AGUIRemotePayloadView where LoadingView == AGUIDefaultRemoteLoa
         navigationController: AGUINavigationController,
         networkController: any AGUINetworkControlling = AGUINetworkController.shared,
         actionRegistry: AGUIActionRegistry? = nil,
+        onJavaScriptLog: (@Sendable (AGUIJavaScriptLogEntry) -> Void)? = nil,
         resourceBundle: Bundle = .main
     ) {
         self.init(
@@ -155,6 +160,7 @@ public extension AGUIRemotePayloadView where LoadingView == AGUIDefaultRemoteLoa
             navigationController: navigationController,
             networkController: networkController,
             actionRegistry: actionRegistry,
+            onJavaScriptLog: onJavaScriptLog,
             resourceBundle: resourceBundle,
             loadingView: { AGUIDefaultRemoteLoadingView() }
         )

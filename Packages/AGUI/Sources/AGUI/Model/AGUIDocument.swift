@@ -14,6 +14,7 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
     public var artifacts: [String: AGUIArtifact]
     public var screens: [String: AGUIScreen]
     public var lifecycle: AGUILifecycle?
+    public var bindings: [AGUIBinding]
     public var root: AGUINode
 
     public init(
@@ -27,6 +28,7 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         artifacts: [String: AGUIArtifact] = [:],
         screens: [String: AGUIScreen] = [:],
         lifecycle: AGUILifecycle? = nil,
+        bindings: [AGUIBinding] = [],
         root: AGUINode
     ) {
         self.schemaVersion = schemaVersion
@@ -39,6 +41,7 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         self.artifacts = artifacts
         self.screens = screens
         self.lifecycle = lifecycle
+        self.bindings = bindings
         self.root = root
     }
 
@@ -53,6 +56,7 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         case artifacts
         case screens
         case lifecycle
+        case bindings
         case root
     }
 
@@ -68,6 +72,7 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         self.artifacts = try container.decodeIfPresent([String: AGUIArtifact].self, forKey: .artifacts) ?? [:]
         self.screens = try container.decodeIfPresent([String: AGUIScreen].self, forKey: .screens) ?? [:]
         self.lifecycle = try container.decodeIfPresent(AGUILifecycle.self, forKey: .lifecycle)
+        self.bindings = try container.decodeIfPresent([AGUIBinding].self, forKey: .bindings) ?? []
         self.root = try container.decode(AGUINode.self, forKey: .root)
     }
 
@@ -91,6 +96,9 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
             try container.encode(screens, forKey: .screens)
         }
         try container.encodeIfPresent(lifecycle, forKey: .lifecycle)
+        if !bindings.isEmpty {
+            try container.encode(bindings, forKey: .bindings)
+        }
         try container.encode(root, forKey: .root)
     }
 
@@ -128,6 +136,7 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
             artifacts: artifacts.merging(screen.artifacts) { _, screenArtifact in screenArtifact },
             screens: screens,
             lifecycle: screen.lifecycle,
+            bindings: screen.bindings,
             root: screen.root
         )
     }

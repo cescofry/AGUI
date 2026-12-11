@@ -17,6 +17,7 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
     case popToRoot
     case startTimer(id: String, interval: Double, repeats: Bool, actions: [AGUIAction])
     case cancelTimer(id: String)
+    case javascript(id: String?, inputs: [String]?, script: String, output: String?)
     case custom(name: String, payload: [String: AGUIValue]?)
     case unknown(type: String)
 
@@ -36,6 +37,9 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
         case interval
         case delay
         case repeats
+        case inputs
+        case script
+        case output
     }
 
     public init(from decoder: Decoder) throws {
@@ -106,6 +110,13 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
             let id = try container.decode(String.self, forKey: .id)
             self = .cancelTimer(id: id)
 
+        case "javascript", "js":
+            let id = try container.decodeIfPresent(String.self, forKey: .id)
+            let inputs = try container.decodeIfPresent([String].self, forKey: .inputs)
+            let script = try container.decode(String.self, forKey: .script)
+            let output = try container.decodeIfPresent(String.self, forKey: .output)
+            self = .javascript(id: id, inputs: inputs, script: script, output: output)
+
         case "custom":
             let name = try container.decode(String.self, forKey: .name)
             let payload = try container.decodeIfPresent([String: AGUIValue].self, forKey: .payload)
@@ -169,6 +180,13 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
         case .cancelTimer(let id):
             try container.encode("cancelTimer", forKey: .type)
             try container.encode(id, forKey: .id)
+
+        case .javascript(let id, let inputs, let script, let output):
+            try container.encode("javascript", forKey: .type)
+            try container.encodeIfPresent(id, forKey: .id)
+            try container.encodeIfPresent(inputs, forKey: .inputs)
+            try container.encode(script, forKey: .script)
+            try container.encodeIfPresent(output, forKey: .output)
 
         case .custom(let name, let payload):
             try container.encode("custom", forKey: .type)

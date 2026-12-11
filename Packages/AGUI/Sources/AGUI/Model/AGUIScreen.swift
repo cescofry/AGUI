@@ -57,6 +57,7 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
     public var styles: [String: AGUIStyle]
     public var artifacts: [String: AGUIArtifact]
     public var lifecycle: AGUILifecycle?
+    public var bindings: [AGUIBinding]
     public var root: AGUINode
 
     public init(
@@ -65,6 +66,7 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
         styles: [String: AGUIStyle] = [:],
         artifacts: [String: AGUIArtifact] = [:],
         lifecycle: AGUILifecycle? = nil,
+        bindings: [AGUIBinding] = [],
         root: AGUINode
     ) {
         self.title = title
@@ -72,6 +74,7 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
         self.styles = styles
         self.artifacts = artifacts
         self.lifecycle = lifecycle
+        self.bindings = bindings
         self.root = root
     }
 
@@ -81,6 +84,7 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
         case styles
         case artifacts
         case lifecycle
+        case bindings
         case root
     }
 
@@ -91,6 +95,7 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
         self.styles = try container.decodeIfPresent([String: AGUIStyle].self, forKey: .styles) ?? [:]
         self.artifacts = try container.decodeIfPresent([String: AGUIArtifact].self, forKey: .artifacts) ?? [:]
         self.lifecycle = try container.decodeIfPresent(AGUILifecycle.self, forKey: .lifecycle)
+        self.bindings = try container.decodeIfPresent([AGUIBinding].self, forKey: .bindings) ?? []
         self.root = try container.decode(AGUINode.self, forKey: .root)
     }
 
@@ -107,6 +112,9 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
             try container.encode(artifacts, forKey: .artifacts)
         }
         try container.encodeIfPresent(lifecycle, forKey: .lifecycle)
+        if !bindings.isEmpty {
+            try container.encode(bindings, forKey: .bindings)
+        }
         try container.encode(root, forKey: .root)
     }
 }
