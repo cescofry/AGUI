@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Isolated navigation host for an AGUI mini-app.
 /// Owns its own `NavigationStack`, modal presentation, isolated screen state stores, and remote payload loading.
-public struct AGUINavigationContainer: View {
+public struct AGUINavigationContainer<RootAccessory: View>: View {
     public let document: AGUIDocument
     public let sourceURL: URL?
     public let activationInput: [String: AGUIValue]
@@ -10,6 +10,7 @@ public struct AGUINavigationContainer: View {
     public let actionRegistry: AGUIActionRegistry?
     public let resourceBundle: Bundle
     public let onDismiss: (() -> Void)?
+    private let rootAccessory: () -> RootAccessory
 
     @State private var navigationController: AGUINavigationController
 
@@ -20,7 +21,8 @@ public struct AGUINavigationContainer: View {
         networkController: any AGUINetworkControlling = AGUINetworkController.shared,
         actionRegistry: AGUIActionRegistry? = nil,
         resourceBundle: Bundle = .main,
-        onDismiss: (() -> Void)? = nil
+        onDismiss: (() -> Void)? = nil,
+        @ViewBuilder rootAccessory: @escaping () -> RootAccessory
     ) {
         self.document = document
         self.sourceURL = sourceURL
@@ -29,6 +31,7 @@ public struct AGUINavigationContainer: View {
         self.actionRegistry = actionRegistry
         self.resourceBundle = resourceBundle
         self.onDismiss = onDismiss
+        self.rootAccessory = rootAccessory
         self._navigationController = State(
             initialValue: AGUINavigationController(onRootDismiss: onDismiss)
         )
@@ -45,6 +48,18 @@ public struct AGUINavigationContainer: View {
                 actionRegistry: actionRegistry,
                 resourceBundle: resourceBundle
             )
+            .toolbar {
+                if let onDismiss {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Close") {
+                            onDismiss()
+                        }
+                    }
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    rootAccessory()
+                }
+            }
             .navigationDestination(for: AGUINavigationRoute.self) { route in
                 AGUIRouteDestinationView(
                     route: route,
@@ -64,6 +79,29 @@ public struct AGUINavigationContainer: View {
                 resourceBundle: resourceBundle
             )
         }
+    }
+}
+
+public extension AGUINavigationContainer where RootAccessory == EmptyView {
+    init(
+        document: AGUIDocument,
+        sourceURL: URL? = nil,
+        activationInput: [String: AGUIValue] = [:],
+        networkController: any AGUINetworkControlling = AGUINetworkController.shared,
+        actionRegistry: AGUIActionRegistry? = nil,
+        resourceBundle: Bundle = .main,
+        onDismiss: (() -> Void)? = nil
+    ) {
+        self.init(
+            document: document,
+            sourceURL: sourceURL,
+            activationInput: activationInput,
+            networkController: networkController,
+            actionRegistry: actionRegistry,
+            resourceBundle: resourceBundle,
+            onDismiss: onDismiss,
+            rootAccessory: { EmptyView() }
+        )
     }
 }
 

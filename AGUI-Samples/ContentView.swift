@@ -1,9 +1,11 @@
+import Observation
 import SwiftUI
 import UniformTypeIdentifiers
 import AGUI
 
 struct ContentView: View {
     @State private var library = PayloadLibraryStore()
+    @State private var activePayload: SavedPayload?
     @State private var isShowingURLSheet = false
     @State private var isShowingFileImporter = false
     @State private var errorMessage: String?
@@ -17,7 +19,9 @@ struct ContentView: View {
             ScrollView {
                 LazyVGrid(columns: columns, spacing: 16) {
                     ForEach(library.payloads) { payload in
-                        NavigationLink(value: payload.id) {
+                        Button {
+                            activePayload = payload
+                        } label: {
                             PayloadCardView(payload: payload)
                         }
                         .buttonStyle(.plain)
@@ -33,16 +37,6 @@ struct ContentView: View {
                 .padding(16)
             }
             .navigationTitle("AGUI Payloads")
-            .navigationDestination(for: String.self) { payloadID in
-                if let payload = library.payloads.first(where: { $0.id == payloadID }) {
-                    PayloadDetailView(payload: payload)
-                } else {
-                    ContentUnavailableView(
-                        "Payload Not Found",
-                        systemImage: "doc.questionmark"
-                    )
-                }
-            }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
@@ -91,6 +85,20 @@ struct ContentView: View {
                 Text(errorMessage ?? "")
             }
         }
+        #if os(iOS)
+        .fullScreenCover(item: $activePayload) { payload in
+            PayloadMiniAppView(payload: payload) {
+                activePayload = nil
+            }
+        }
+        #else
+        .sheet(item: $activePayload) { payload in
+            PayloadMiniAppView(payload: payload) {
+                activePayload = nil
+            }
+            .frame(minWidth: 520, minHeight: 680)
+        }
+        #endif
     }
 }
 
@@ -130,9 +138,17 @@ private struct PayloadCardView: View {
 
             Spacer(minLength: 4)
 
-            Text("schema v\(payload.document.schemaVersion)")
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
+            HStack {
+                Text("schema v\(payload.document.schemaVersion)")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                if !payload.document.screens.isEmpty {
+                    Spacer()
+                    Text("\(payload.document.screens.count + 1) screens")
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
+            }
         }
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 165, alignment: .topLeading)
@@ -154,16 +170,44 @@ private struct PayloadCardView: View {
     }
 }
 
-private struct PayloadDetailView: View {
+@MainActor
+@Observable
+private final class MiniAppNetworkLogStore {
+    var entries: [AGUINetworkLogEntry] = []
+
+    func record(_ entry: AGUINetworkLogEntry) {
+        entries.insert(entry, at: 0)
+        if entries.count > 50 {
+            entries.removeLast(entries.count - 50)
+        }
+    }
+}
+
+/// Isolated mini-app host with its own `AGUINavigationContainer`, network diagnostics, and state.
+private struct PayloadMiniAppView: View {
     let payload: SavedPayload
+    let onClose: () -> Void
 
-    @State private var store: AGUIStateStore
     @State private var hostToastMessage: String?
-    @State private var isShowingJSONInspector = false
+    @State private var isShowingInspector = false
+    @State private var networkLogs = MiniAppNetworkLogStore()
 
-    init(payload: SavedPayload) {
-        self.payload = payload
-        self._store = State(initialValue: AGUIStateStore(initialValues: payload.document.state))
+    private var sourceURL: URL? {
+        if case .url(let raw) = payload.source {
+            return URL(string: raw)
+        }
+        return nil
+    }
+
+    private var networkController: AGUINetworkController {
+        let logStore = networkLogs
+        return AGUINetworkController(
+            eventHandler: { entry in
+                Task { @MainActor in
+                    logStore.record(entry)
+                }
+            }
+        )
     }
 
     private var actionRegistry: AGUIActionRegistry {
@@ -181,11 +225,17 @@ private struct PayloadDetailView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            AGUIRootView(
+            AGUINavigationContainer(
                 document: payload.document,
-                store: store,
-                actionRegistry: actionRegistry
-            )
+                sourceURL: sourceURL,
+                networkController: networkController,
+                actionRegistry: actionRegistry,
+                onDismiss: onClose
+            ) {
+                Button("Inspect", systemImage: "curlybraces") {
+                    isShowingInspector = true
+                }
+            }
 
             if let toast = hostToastMessage {
                 HStack(spacing: 8) {
@@ -203,36 +253,94 @@ private struct PayloadDetailView: View {
                 }
             }
         }
-        .navigationTitle(payload.document.title)
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
-        .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                Button("Reset", systemImage: "arrow.counterclockwise") {
-                    store.reset()
-                    hostToastMessage = nil
+        .sheet(isPresented: $isShowingInspector) {
+            PayloadInspectorSheet(
+                rawJSON: payload.rawJSON,
+                networkEntries: networkLogs.entries
+            )
+        }
+    }
+}
+
+private struct PayloadInspectorSheet: View {
+    enum Tab: String, CaseIterable {
+        case json = "JSON"
+        case network = "Network"
+    }
+
+    let rawJSON: String
+    let networkEntries: [AGUINetworkLogEntry]
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var selectedTab: Tab = .json
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                Picker("Inspector", selection: $selectedTab) {
+                    ForEach(Tab.allCases, id: \.self) { tab in
+                        Text(tab == .network && !networkEntries.isEmpty ? "Network (\(networkEntries.count))" : tab.rawValue)
+                            .tag(tab)
+                    }
                 }
-                Button("Inspect JSON", systemImage: "curlybraces") {
-                    isShowingJSONInspector = true
+                .pickerStyle(.segmented)
+                .padding()
+
+                switch selectedTab {
+                case .json:
+                    ScrollView {
+                        Text(rawJSON)
+                            .font(.system(.caption, design: .monospaced))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(16)
+                            .textSelection(.enabled)
+                    }
+
+                case .network:
+                    if networkEntries.isEmpty {
+                        ContentUnavailableView(
+                            "No Network Requests Yet",
+                            systemImage: "network",
+                            description: Text("Remote payload fetches triggered by this mini-app appear here.")
+                        )
+                    } else {
+                        List(networkEntries) { entry in
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text(entry.method.rawValue)
+                                        .font(.caption.monospaced().weight(.bold))
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 2)
+                                        .background(Color.accentColor.opacity(0.15), in: RoundedRectangle(cornerRadius: 4))
+                                    if let code = entry.statusCode {
+                                        Text("HTTP \(code)")
+                                            .font(.caption.monospaced().weight(.semibold))
+                                            .foregroundStyle((200...299).contains(code) ? .green : .red)
+                                    }
+                                    Spacer()
+                                    Text(String(format: "%.0f ms", entry.duration * 1000))
+                                        .font(.caption2.monospaced())
+                                        .foregroundStyle(.secondary)
+                                }
+                                Text(entry.url)
+                                    .font(.caption.monospaced())
+                                    .lineLimit(2)
+                                if let errorMessage = entry.errorMessage {
+                                    Text(errorMessage)
+                                        .font(.caption2)
+                                        .foregroundStyle(.red)
+                                }
+                            }
+                            .padding(.vertical, 2)
+                        }
+                    }
                 }
             }
-        }
-        .sheet(isPresented: $isShowingJSONInspector) {
-            NavigationStack {
-                ScrollView {
-                    Text(payload.rawJSON)
-                        .font(.system(.caption, design: .monospaced))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(16)
-                        .textSelection(.enabled)
-                }
-                .navigationTitle("Payload JSON")
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") {
-                            isShowingJSONInspector = false
-                        }
+            .navigationTitle("Payload Inspector")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        dismiss()
                     }
                 }
             }

@@ -2,7 +2,7 @@
   "schemaVersion": "0.2",
   "id": "agui-v0.2-showcase",
   "title": "AGUI v0.2 Showcase",
-  "description": "Demonstrates every AGUI container, view, form control, map, style token, artifact, state binding, and action.",
+  "description": "Demonstrates all AGUI views, navigation (push/modal/remote/WebView), lifecycle timers, dynamic controls, and structured state.",
   "icon": "sparkles.rectangle.stack.fill",
   "state": {
     "tapCount": 0,
@@ -13,7 +13,24 @@
     "theme": "System",
     "priority": "medium",
     "eventDate": "2026-12-11",
-    "confidence": 75
+    "confidence": 75,
+    "controlsLocked": false,
+    "profile": {
+      "role": "iOS Engineer",
+      "team": "ADUI Core"
+    },
+    "availableRoles": [
+      "iOS Engineer",
+      "Product Designer",
+      "AI Agent",
+      {
+        "label": "Staff Architect",
+        "value": "Staff Architect",
+        "systemImage": "star.fill"
+      }
+    ],
+    "selectedRole": "",
+    "heroPhotoURL": "https://picsum.photos/seed/agui-v02/600/320"
   },
   "styles": {
     "screen": {
@@ -63,6 +80,20 @@
       "borderColor": "#007AFF44",
       "borderWidth": 1
     },
+    "timerBanner": {
+      "padding": {
+        "top": 10,
+        "leading": 14,
+        "bottom": 10,
+        "trailing": 14
+      },
+      "maxWidth": "infinity",
+      "frameAlignment": "leading",
+      "backgroundColor": "#34C7591F",
+      "cornerRadius": 10,
+      "borderColor": "#34C75955",
+      "borderWidth": 1
+    },
     "pill": {
       "font": "caption",
       "fontWeight": "semibold",
@@ -90,6 +121,11 @@
       "height": 56,
       "cornerRadius": 12
     },
+    "remotePhoto": {
+      "height": 160,
+      "maxWidth": "infinity",
+      "cornerRadius": 10
+    },
     "primaryButton": {
       "buttonStyle": "borderedProminent"
     },
@@ -98,6 +134,13 @@
     },
     "mapFrame": {
       "height": 220,
+      "maxWidth": "infinity",
+      "cornerRadius": 12,
+      "borderColor": "#8E8E9333",
+      "borderWidth": 1
+    },
+    "inlineWebFrame": {
+      "height": 240,
       "maxWidth": "infinity",
       "cornerRadius": 12,
       "borderColor": "#8E8E9333",
@@ -124,6 +167,287 @@
       "source": {
         "type": "url",
         "url": "https://developer.apple.com/documentation/swiftui"
+      }
+    }
+  },
+  "screens": {
+    "details": {
+      "title": "Embedded Screen",
+      "state": {
+        "secondsActive": 0,
+        "lifecycleStatus": "Waiting for willActivate…"
+      },
+      "lifecycle": {
+        "willActivate": [
+          {
+            "type": "setState",
+            "key": "lifecycleStatus",
+            "value": "willActivate ran · timer active (auto-cancels on exit)"
+          },
+          {
+            "type": "startTimer",
+            "id": "detailsClock",
+            "interval": 1.0,
+            "repeats": true,
+            "action": {
+              "type": "increment",
+              "key": "secondsActive",
+              "amount": 1
+            }
+          }
+        ],
+        "willDeactivate": [
+          {
+            "type": "cancelTimer",
+            "id": "detailsClock"
+          },
+          {
+            "type": "setState",
+            "key": "lifecycleStatus",
+            "value": "willDeactivate ran"
+          }
+        ]
+      },
+      "root": {
+        "type": "scroll",
+        "axis": "vertical",
+        "children": [
+          {
+            "type": "vstack",
+            "spacing": 16,
+            "alignment": "leading",
+            "style": "screen",
+            "children": [
+              {
+                "type": "vstack",
+                "spacing": 4,
+                "alignment": "leading",
+                "style": "timerBanner",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Active Timer: {{secondsActive}}s",
+                    "style": "sectionTitle"
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{lifecycleStatus}}",
+                    "style": "subtitle"
+                  }
+                ]
+              },
+              {
+                "type": "vstack",
+                "spacing": 8,
+                "alignment": "leading",
+                "style": "card",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Received Navigation Input ($input)",
+                    "style": "sectionTitle"
+                  },
+                  {
+                    "type": "divider"
+                  },
+                  {
+                    "type": "text",
+                    "text": "User: {{$input.username}}",
+                    "style": "subtitle"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Theme: {{$input.theme}} · Priority: {{$input.priority}}",
+                    "style": "subtitle"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Team (nested): {{$input.profile.team}} · Role: {{$input.selectedRole}}",
+                    "style": "subtitle"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Origin (static): {{$input.origin}}",
+                    "style": "subtitle"
+                  }
+                ]
+              },
+              {
+                "type": "vstack",
+                "spacing": 10,
+                "alignment": "leading",
+                "style": "card",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Timer & Nested Navigation Controls",
+                    "style": "sectionTitle"
+                  },
+                  {
+                    "type": "hstack",
+                    "spacing": 10,
+                    "children": [
+                      {
+                        "type": "button",
+                        "label": "Pause Timer",
+                        "systemImage": "pause.fill",
+                        "style": "secondaryButton",
+                        "action": {
+                          "type": "cancelTimer",
+                          "id": "detailsClock"
+                        }
+                      },
+                      {
+                        "type": "button",
+                        "label": "Resume Timer",
+                        "systemImage": "play.fill",
+                        "style": "secondaryButton",
+                        "action": {
+                          "type": "startTimer",
+                          "id": "detailsClock",
+                          "interval": 1.0,
+                          "repeats": true,
+                          "action": {
+                            "type": "increment",
+                            "key": "secondsActive",
+                            "amount": 1
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "button",
+                    "label": "Present Modal Sheet",
+                    "systemImage": "rectangle.stack.badge.plus",
+                    "style": "secondaryButton",
+                    "action": {
+                      "type": "navigate",
+                      "presentation": "modal",
+                      "destination": {
+                        "type": "screen",
+                        "screenId": "quickModal"
+                      },
+                      "data": {
+                        "static": {
+                          "username": "{{$input.username}}",
+                          "note": "Opened modally from pushed screen"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "button",
+                    "label": "Push AGUI Repo WebView",
+                    "systemImage": "safari",
+                    "style": "secondaryButton",
+                    "action": {
+                      "type": "navigate",
+                      "presentation": "push",
+                      "destination": {
+                        "type": "webView",
+                        "url": "https://github.com/cescofry/AGUI",
+                        "title": "AGUI on GitHub"
+                      }
+                    }
+                  },
+                  {
+                    "type": "button",
+                    "label": "Pop Back",
+                    "systemImage": "chevron.backward",
+                    "style": "primaryButton",
+                    "action": {
+                      "type": "pop"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "quickModal": {
+      "title": "Modal Sheet",
+      "state": {
+        "modalTaps": 0
+      },
+      "root": {
+        "type": "scroll",
+        "axis": "vertical",
+        "children": [
+          {
+            "type": "vstack",
+            "spacing": 16,
+            "alignment": "leading",
+            "style": "screen",
+            "children": [
+              {
+                "type": "vstack",
+                "spacing": 8,
+                "alignment": "leading",
+                "style": "card",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Isolated Modal NavigationStack",
+                    "style": "sectionTitle"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Hello {{$input.username}}! {{$input.note}}",
+                    "style": "subtitle"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Local modal counter: {{modalTaps}}",
+                    "style": "subtitle"
+                  },
+                  {
+                    "type": "hstack",
+                    "spacing": 10,
+                    "children": [
+                      {
+                        "type": "button",
+                        "label": "Tap +1",
+                        "style": "secondaryButton",
+                        "action": {
+                          "type": "increment",
+                          "key": "modalTaps",
+                          "amount": 1
+                        }
+                      },
+                      {
+                        "type": "button",
+                        "label": "Push WebView",
+                        "systemImage": "globe",
+                        "style": "secondaryButton",
+                        "action": {
+                          "type": "navigate",
+                          "presentation": "push",
+                          "destination": {
+                            "type": "webView",
+                            "url": "https://example.com",
+                            "title": "Example WebView"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "button",
+                "label": "Dismiss Modal",
+                "systemImage": "xmark.circle.fill",
+                "style": "primaryButton",
+                "action": {
+                  "type": "dismiss"
+                }
+              }
+            ]
+          }
+        ]
       }
     }
   },
@@ -213,6 +537,189 @@
                     "type": "text",
                     "text": "{{status}}",
                     "style": "subtitle"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "vstack",
+            "spacing": 12,
+            "alignment": "leading",
+            "style": "card",
+            "children": [
+              {
+                "type": "hstack",
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Navigation, Lifecycle & Remote Payloads",
+                    "style": "sectionTitle"
+                  },
+                  {
+                    "type": "spacer"
+                  },
+                  {
+                    "type": "text",
+                    "text": "NEW v0.2",
+                    "style": "pill"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "text": "Test push/modal screens with $input & timers, live remote JSON fetch, and native WebView.",
+                "style": "subtitle"
+              },
+              {
+                "type": "divider"
+              },
+              {
+                "type": "button",
+                "label": "Push Embedded Screen (Timer + $input)",
+                "systemImage": "arrow.right.circle.fill",
+                "style": "primaryButton",
+                "action": {
+                  "type": "navigate",
+                  "presentation": "push",
+                  "destination": {
+                    "type": "screen",
+                    "screenId": "details"
+                  },
+                  "data": {
+                    "fromState": [
+                      "username",
+                      "theme",
+                      "priority",
+                      "selectedRole",
+                      "profile"
+                    ],
+                    "static": {
+                      "origin": "Showcase Root"
+                    }
+                  }
+                }
+              },
+              {
+                "type": "button",
+                "label": "Present Modal Sheet",
+                "systemImage": "rectangle.stack",
+                "style": "secondaryButton",
+                "action": {
+                  "type": "navigate",
+                  "presentation": "modal",
+                  "destination": {
+                    "type": "screen",
+                    "screenId": "quickModal"
+                  },
+                  "data": {
+                    "fromState": [
+                      "username"
+                    ],
+                    "static": {
+                      "note": "Presented from root payload."
+                    }
+                  }
+                }
+              },
+              {
+                "type": "button",
+                "label": "Load Remote Payload (GitHub Live)",
+                "systemImage": "icloud.and.arrow.down",
+                "style": "secondaryButton",
+                "action": {
+                  "type": "navigate",
+                  "presentation": "push",
+                  "destination": {
+                    "type": "remotePayload",
+                    "url": "https://raw.githubusercontent.com/cescofry/AGUI/main/AGUI-Samples/Samples/remote-demo.json",
+                    "method": "GET",
+                    "title": "Remote Payload"
+                  },
+                  "data": {
+                    "fromState": [
+                      "username",
+                      "theme",
+                      "selectedRole"
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "button",
+                "label": "Test Remote 404 & Retry UI",
+                "systemImage": "exclamationmark.icloud",
+                "style": "secondaryButton",
+                "action": {
+                  "type": "navigate",
+                  "presentation": "push",
+                  "destination": {
+                    "type": "remotePayload",
+                    "url": "https://raw.githubusercontent.com/cescofry/AGUI/main/AGUI-Samples/Samples/missing-screen.json",
+                    "method": "GET",
+                    "title": "Remote Error Demo"
+                  }
+                }
+              },
+              {
+                "type": "button",
+                "label": "Push WebView (AGUI Repository)",
+                "systemImage": "safari",
+                "style": "secondaryButton",
+                "action": {
+                  "type": "navigate",
+                  "presentation": "push",
+                  "destination": {
+                    "type": "webView",
+                    "url": "https://github.com/cescofry/AGUI",
+                    "title": "AGUI on GitHub"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "vstack",
+            "spacing": 12,
+            "alignment": "leading",
+            "style": "card",
+            "children": [
+              {
+                "type": "text",
+                "text": "Structured State, Dynamic Picker & Remote Image",
+                "style": "sectionTitle"
+              },
+              {
+                "type": "text",
+                "text": "Team: {{profile.team}} · Default Role: {{profile.role}} · Picked: {{selectedRole}}",
+                "style": "subtitle"
+              },
+              {
+                "type": "toggle",
+                "label": "Lock Controls Below (Container disabledWhen)",
+                "systemImage": "lock.fill",
+                "bind": "controlsLocked"
+              },
+              {
+                "type": "vstack",
+                "spacing": 12,
+                "alignment": "leading",
+                "disabledWhen": "controlsLocked",
+                "children": [
+                  {
+                    "type": "picker",
+                    "label": "Dynamic Role",
+                    "optionsBind": "availableRoles",
+                    "placeholder": "Select a role…",
+                    "bind": "selectedRole",
+                    "pickerStyle": "menu"
+                  },
+                  {
+                    "type": "image",
+                    "url": "{{heroPhotoURL}}",
+                    "contentMode": "fill",
+                    "style": "remotePhoto"
                   }
                 ]
               }
@@ -431,6 +938,29 @@
                 "max": 100,
                 "step": 5,
                 "bind": "confidence"
+              }
+            ]
+          },
+          {
+            "type": "vstack",
+            "spacing": 12,
+            "alignment": "leading",
+            "style": "card",
+            "children": [
+              {
+                "type": "text",
+                "text": "Inline WebView",
+                "style": "sectionTitle"
+              },
+              {
+                "type": "text",
+                "text": "Embedded WKWebView rendered directly inside a declarative AGUI layout.",
+                "style": "subtitle"
+              },
+              {
+                "type": "webView",
+                "url": "https://example.com",
+                "style": "inlineWebFrame"
               }
             ]
           },

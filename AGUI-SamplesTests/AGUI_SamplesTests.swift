@@ -203,31 +203,79 @@ final class AGUI_SamplesTests: XCTestCase {
             XCTFail("Expected base64 image artifact for embeddedBadge")
         }
 
-        // Verify the showcase exercises all newly implemented catalogue views without any unknown nodes.
-        var allKinds: [AGUINodeKind] = []
+        // Verify the showcase exercises all catalogue views, navigation, lifecycle, timers, and dynamic controls with zero unknowns.
+        var allNodes: [AGUINode] = []
+        var allActions: [AGUIAction] = []
+
+        func collectActions(_ actions: [AGUIAction]) {
+            for action in actions {
+                allActions.append(action)
+                switch action {
+                case .sequence(let nested), .startTimer(_, _, _, let nested):
+                    collectActions(nested)
+                default:
+                    break
+                }
+            }
+        }
+
         func collect(_ node: AGUINode) {
-            allKinds.append(node.kind)
+            allNodes.append(node)
             switch node.kind {
             case .vstack(_, _, let children),
                  .hstack(_, _, let children),
                  .zstack(_, let children),
                  .scroll(_, _, let children):
                 children.forEach(collect)
+            case .button(_, _, let actions, _):
+                collectActions(actions)
             default:
                 break
             }
         }
-        collect(showcase.document.root)
 
+        collect(showcase.document.root)
+        if let lifecycle = showcase.document.lifecycle {
+            collectActions(lifecycle.willActivate)
+            collectActions(lifecycle.willDeactivate)
+        }
+        for (_, screen) in showcase.document.screens {
+            collect(screen.root)
+            if let lifecycle = screen.lifecycle {
+                collectActions(lifecycle.willActivate)
+                collectActions(lifecycle.willDeactivate)
+            }
+        }
+
+        let allKinds = allNodes.map(\.kind)
         XCTAssertFalse(allKinds.contains { if case .unknown = $0 { return true }; return false })
+        XCTAssertFalse(allActions.contains { if case .unknown = $0 { return true }; return false })
         XCTAssertTrue(allKinds.contains { if case .toggle = $0 { return true }; return false })
         XCTAssertTrue(allKinds.contains { if case .textField = $0 { return true }; return false })
         XCTAssertTrue(allKinds.contains { if case .textArea = $0 { return true }; return false })
         XCTAssertTrue(allKinds.contains { if case .picker = $0 { return true }; return false })
+        XCTAssertTrue(allKinds.contains { if case .picker(_, _, let optionsBind, _, _, _) = $0 { return optionsBind != nil }; return false })
+        XCTAssertTrue(allKinds.contains { if case .image(_, _, let url, _, _) = $0 { return url != nil }; return false })
         XCTAssertTrue(allKinds.contains { if case .datePicker = $0 { return true }; return false })
         XCTAssertTrue(allKinds.contains { if case .slider = $0 { return true }; return false })
         XCTAssertTrue(allKinds.contains { if case .link = $0 { return true }; return false })
         XCTAssertTrue(allKinds.contains { if case .map = $0 { return true }; return false })
+        XCTAssertTrue(allKinds.contains { if case .webView = $0 { return true }; return false })
+        XCTAssertTrue(allNodes.contains { $0.disabledWhen != nil })
+
+        // Verify screens, navigation destinations, lifecycle, and timer actions are exercised.
+        XCTAssertNotNil(showcase.document.screens["details"])
+        XCTAssertNotNil(showcase.document.screens["quickModal"])
+        XCTAssertFalse(showcase.document.screens["details"]?.lifecycle?.willActivate.isEmpty ?? true)
+        XCTAssertFalse(showcase.document.screens["details"]?.lifecycle?.willDeactivate.isEmpty ?? true)
+        XCTAssertTrue(allActions.contains { if case .navigate(.push, .screen, _) = $0 { return true }; return false })
+        XCTAssertTrue(allActions.contains { if case .navigate(.modal, .screen, _) = $0 { return true }; return false })
+        XCTAssertTrue(allActions.contains { if case .navigate(.push, .remotePayload, _) = $0 { return true }; return false })
+        XCTAssertTrue(allActions.contains { if case .navigate(.push, .webView, _) = $0 { return true }; return false })
+        XCTAssertTrue(allActions.contains { if case .startTimer = $0 { return true }; return false })
+        XCTAssertTrue(allActions.contains { if case .cancelTimer = $0 { return true }; return false })
+        XCTAssertTrue(allActions.contains { if case .pop = $0 { return true }; return false })
+        XCTAssertTrue(allActions.contains { if case .dismiss = $0 { return true }; return false })
     }
 
     func testNewViewsCodableBindingsAndLinkResolution() throws {
@@ -540,6 +588,7 @@ final class AGUI_SamplesTests: XCTestCase {
 
     // MARK: - Phase 2: Navigation, WebView, Lifecycle, Timers & Dynamic Controls Tests
 
+    @MainActor
     func testPhase2NavigationScreensLifecycleAndTimers() async throws {
         let json = """
         {
@@ -658,18 +707,14 @@ final class AGUI_SamplesTests: XCTestCase {
 
         // Lifecycle activation, timer ticking, and automatic cancellation on deactivate
         let detailsStore = AGUIStateStore(initialValues: detailsDoc.state)
-        await MainActor.run {
-            detailsStore.activate(input: route.input, lifecycle: detailsDoc.lifecycle, context: ctx)
-        }
+        detailsStore.activate(input: route.input, lifecycle: detailsDoc.lifecycle, context: ctx)
         XCTAssertEqual(detailsStore.interpolate("{{$input.brand}} {{$input.car}}"), "Honda Civic")
 
         try await Task.sleep(nanoseconds: 100_000_000)
         let ticksWhileActive = detailsStore["ticks"]?.intValue ?? 0
         XCTAssertGreaterThanOrEqual(ticksWhileActive, 1)
 
-        await MainActor.run {
-            detailsStore.deactivate(lifecycle: detailsDoc.lifecycle, context: ctx)
-        }
+        detailsStore.deactivate(lifecycle: detailsDoc.lifecycle, context: ctx)
         XCTAssertEqual(detailsStore["expired"], .bool(true))
         XCTAssertTrue(detailsStore.activeTimerIDs.isEmpty)
     }

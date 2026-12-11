@@ -1,0 +1,153 @@
+{
+  "schemaVersion": "0.2",
+  "id": "agui-remote-demo",
+  "title": "Remote Payload",
+  "description": "Fetched asynchronously over HTTPS after instant push navigation.",
+  "state": {
+    "remoteStatus": "Loading lifecycle…",
+    "remoteCounter": 1
+  },
+  "styles": {
+    "screen": {
+      "padding": 20,
+      "maxWidth": "infinity",
+      "frameAlignment": "top"
+    },
+    "card": {
+      "padding": 16,
+      "maxWidth": "infinity",
+      "frameAlignment": "leading",
+      "backgroundColor": "secondarySystemBackground",
+      "cornerRadius": 14,
+      "borderColor": "#8E8E9333",
+      "borderWidth": 1
+    },
+    "title": {
+      "font": "title3",
+      "fontWeight": "bold"
+    },
+    "subtitle": {
+      "font": "subheadline",
+      "foregroundColor": "secondary"
+    },
+    "primaryButton": {
+      "buttonStyle": "borderedProminent"
+    },
+    "secondaryButton": {
+      "buttonStyle": "bordered"
+    }
+  },
+  "lifecycle": {
+    "willActivate": [
+      {
+        "type": "setState",
+        "key": "remoteStatus",
+        "value": "Loaded live from GitHub via AGUINetworkController"
+      }
+    ]
+  },
+  "root": {
+    "type": "scroll",
+    "axis": "vertical",
+    "children": [
+      {
+        "type": "vstack",
+        "spacing": 16,
+        "alignment": "leading",
+        "style": "screen",
+        "children": [
+          {
+            "type": "vstack",
+            "spacing": 8,
+            "alignment": "leading",
+            "style": "card",
+            "children": [
+              {
+                "type": "text",
+                "text": "Remote Screen Loaded!",
+                "style": "title"
+              },
+              {
+                "type": "text",
+                "text": "{{remoteStatus}}",
+                "style": "subtitle"
+              },
+              {
+                "type": "divider"
+              },
+              {
+                "type": "text",
+                "text": "Passed user: {{$input.username}}",
+                "style": "subtitle"
+              },
+              {
+                "type": "text",
+                "text": "Passed theme: {{$input.theme}}",
+                "style": "subtitle"
+              },
+              {
+                "type": "text",
+                "text": "Passed role: {{$input.selectedRole}}",
+                "style": "subtitle"
+              }
+            ]
+          },
+          {
+            "type": "vstack",
+            "spacing": 10,
+            "alignment": "leading",
+            "style": "card",
+            "children": [
+              {
+                "type": "text",
+                "text": "Isolated Remote Screen State: {{remoteCounter}}",
+                "style": "subtitle"
+              },
+              {
+                "type": "hstack",
+                "spacing": 10,
+                "children": [
+                  {
+                    "type": "button",
+                    "label": "Increment",
+                    "systemImage": "plus.circle",
+                    "style": "secondaryButton",
+                    "action": {
+                      "type": "increment",
+                      "key": "remoteCounter",
+                      "amount": 1
+                    }
+                  },
+                  {
+                    "type": "button",
+                    "label": "Open Docs WebView",
+                    "systemImage": "safari",
+                    "style": "secondaryButton",
+                    "action": {
+                      "type": "navigate",
+                      "presentation": "push",
+                      "destination": {
+                        "type": "webView",
+                        "url": "https://developer.apple.com/documentation/swiftui",
+                        "title": "SwiftUI Docs"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "button",
+            "label": "Pop Back",
+            "systemImage": "chevron.backward",
+            "style": "primaryButton",
+            "action": {
+              "type": "pop"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
