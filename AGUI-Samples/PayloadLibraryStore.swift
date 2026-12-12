@@ -167,9 +167,18 @@ final class PayloadLibraryStore {
         return try importJSONData(data, source: .file(url.lastPathComponent))
     }
 
+    var hasUserPayloads: Bool {
+        payloads.contains { !$0.isBundled }
+    }
+
     func delete(_ payload: SavedPayload) {
         guard !payload.isBundled else { return }
-        let remaining = payloads.filter { !$0.isBundled && $0.id != payload.id }
+        delete(ids: [payload.id])
+    }
+
+    func delete(ids: Set<String>) {
+        guard !ids.isEmpty else { return }
+        let remaining = payloads.filter { !$0.isBundled && !ids.contains($0.id) }
         try? persist(remaining)
         reload()
     }

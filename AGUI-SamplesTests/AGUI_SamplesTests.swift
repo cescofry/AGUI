@@ -161,6 +161,55 @@ final class AGUI_SamplesTests: XCTestCase {
         XCTAssertFalse(reloadedLibrary.payloads.contains(where: { $0.id == "custom-imported-app" }))
     }
 
+    func testPayloadLibraryStoreBulkDeleteByIDsProtectsBundledPayloads() throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("agui-bulk-delete-\(UUID().uuidString)", isDirectory: true)
+        let storageURL = tempDir.appendingPathComponent("saved.json")
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let library = PayloadLibraryStore(storageURL: storageURL, bundle: .main)
+        XCTAssertFalse(library.hasUserPayloads)
+        let bundledIDs = Set(library.payloads.filter(\.isBundled).map(\.id))
+
+        func importApp(id: String, title: String) throws -> SavedPayload {
+            let json = """
+            {
+              "schemaVersion": "0.3",
+              "id": "\(id)",
+              "title": "\(title)",
+              "root": { "type": "text", "text": "\(title)" }
+            }
+            """
+            return try library.importJSONData(Data(json.utf8), source: .url("https://example.com/\(id).json"))
+        }
+
+        let app1 = try importApp(id: "user-app-1", title: "App One")
+        let app2 = try importApp(id: "user-app-2", title: "App Two")
+        let app3 = try importApp(id: "user-app-3", title: "App Three")
+        XCTAssertTrue(library.hasUserPayloads)
+
+        var idsToDelete: Set<String> = [app1.id, app2.id]
+        if let firstBundled = bundledIDs.first {
+            idsToDelete.insert(firstBundled)
+        }
+        library.delete(ids: idsToDelete)
+
+        XCTAssertFalse(library.payloads.contains(where: { $0.id == app1.id }))
+        XCTAssertFalse(library.payloads.contains(where: { $0.id == app2.id }))
+        XCTAssertTrue(library.payloads.contains(where: { $0.id == app3.id }))
+        for bid in bundledIDs {
+            XCTAssertTrue(library.payloads.contains(where: { $0.id == bid }))
+        }
+        XCTAssertTrue(library.hasUserPayloads)
+
+        // Verify persistence across reload and deleting the final user payload
+        let reloaded = PayloadLibraryStore(storageURL: storageURL, bundle: .main)
+        XCTAssertFalse(reloaded.payloads.contains(where: { $0.id == app1.id }))
+        XCTAssertTrue(reloaded.payloads.contains(where: { $0.id == app3.id }))
+        reloaded.delete(ids: [app3.id])
+        XCTAssertFalse(reloaded.hasUserPayloads)
+    }
+
     func testPayloadLibraryStoreRejectsInvalidURLScheme() async {
         let tempStorage = FileManager.default.temporaryDirectory
             .appendingPathComponent("agui-url-\(UUID().uuidString)")
