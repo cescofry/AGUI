@@ -240,4 +240,29 @@ final class AGUIPhase5DrawerAndMotionTests: XCTestCase {
         XCTAssertTrue(nav.overlayStack.isEmpty)
         XCTAssertTrue(nav.path.isEmpty)
     }
+
+    @MainActor
+    func testAnimateActionExecutesNestedStateMutationAndBindings() {
+        let store = AGUIStateStore(
+            initialValues: ["score": .int(5), "isHigh": .bool(true)],
+            bindings: [
+                .javascript(
+                    id: "check-high",
+                    inputs: ["score"],
+                    script: "return Number(inputs.score) >= 4;",
+                    output: "isHigh"
+                )
+            ]
+        )
+        store.activate(lifecycle: nil)
+        XCTAssertEqual(store["isHigh"], .bool(true))
+
+        let animateAction = AGUIAction.animate(
+            animation: AGUIAnimation(type: .snappy),
+            actions: [.setState(key: "score", value: .int(2))]
+        )
+        store.execute(animateAction)
+        XCTAssertEqual(store["score"], .int(2))
+        XCTAssertEqual(store["isHigh"], .bool(false))
+    }
 }

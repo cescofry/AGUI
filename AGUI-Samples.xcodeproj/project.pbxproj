@@ -11,6 +11,8 @@
 		A00000020000000000000013 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000020000000000000012 /* ContentView.swift */; };
 		A00000020000000000000015 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A00000020000000000000014 /* Assets.xcassets */; };
 		A00000020000000000000017 /* PayloadLibraryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000020000000000000016 /* PayloadLibraryStore.swift */; };
+		A00000020000000000000041 /* PayloadInspectorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000020000000000000040 /* PayloadInspectorSheet.swift */; };
+		A00000020000000000000043 /* ImportPayloadURLSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000020000000000000042 /* ImportPayloadURLSheet.swift */; };
 		A0000002000000000000001A /* showcase.json in Resources */ = {isa = PBXBuildFile; fileRef = A00000020000000000000019 /* showcase.json */; };
 		A0000002000000000000003B /* v03-feature-lab.json in Resources */ = {isa = PBXBuildFile; fileRef = A0000002000000000000003A /* v03-feature-lab.json */; };
 		A00000030000000000000011 /* AGUI_SamplesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000030000000000000010 /* AGUI_SamplesTests.swift */; };
@@ -38,6 +40,8 @@
 		A00000020000000000000012 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		A00000020000000000000014 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A00000020000000000000016 /* PayloadLibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PayloadLibraryStore.swift; sourceTree = "<group>"; };
+		A00000020000000000000040 /* PayloadInspectorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PayloadInspectorSheet.swift; sourceTree = "<group>"; };
+		A00000020000000000000042 /* ImportPayloadURLSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportPayloadURLSheet.swift; sourceTree = "<group>"; };
 		A00000020000000000000019 /* showcase.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = showcase.json; sourceTree = "<group>"; };
 		A0000002000000000000003A /* v03-feature-lab.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "v03-feature-lab.json"; sourceTree = "<group>"; };
 		A00000030000000000000005 /* AGUI-SamplesTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "AGUI-SamplesTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -93,6 +97,8 @@
 				A00000020000000000000010 /* AGUI_SamplesApp.swift */,
 				A00000020000000000000012 /* ContentView.swift */,
 				A00000020000000000000016 /* PayloadLibraryStore.swift */,
+				A00000020000000000000040 /* PayloadInspectorSheet.swift */,
+				A00000020000000000000042 /* ImportPayloadURLSheet.swift */,
 				A00000020000000000000018 /* Samples */,
 				A00000020000000000000014 /* Assets.xcassets */,
 			);
@@ -245,6 +251,8 @@
 				A00000020000000000000011 /* AGUI_SamplesApp.swift in Sources */,
 				A00000020000000000000013 /* ContentView.swift in Sources */,
 				A00000020000000000000017 /* PayloadLibraryStore.swift in Sources */,
+				A00000020000000000000041 /* PayloadInspectorSheet.swift in Sources */,
+				A00000020000000000000043 /* ImportPayloadURLSheet.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

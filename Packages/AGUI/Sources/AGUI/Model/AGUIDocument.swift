@@ -19,6 +19,9 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
     public var screens: [String: AGUIScreen]
     public var lifecycle: AGUILifecycle?
     public var bindings: [AGUIBinding]
+    // TODO: Support reusable named action macros (`document.actions: [String: [AGUIAction]]`)
+    // referenced by a `{ "type": "invokeAction", "name": "..." }` action so screens don't duplicate
+    // identical multi-step `httpRequest` / state-update pipelines across timers and buttons.
     public var mockServices: [AGUIMockServiceEndpoint]
     public var mockServerState: [String: AGUIValue]
     public var permissions: [AGUIPermissionDeclaration]

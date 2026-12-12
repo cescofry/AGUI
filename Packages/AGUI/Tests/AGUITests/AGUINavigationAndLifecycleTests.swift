@@ -6,16 +6,16 @@ final class AGUINavigationAndLifecycleTests: XCTestCase {
         let json = """
         {
           "schemaVersion": "0.2",
-          "id": "car-finder",
-          "title": "Car Finder",
-          "state": { "brand": "Honda", "car": "Civic" },
+          "id": "sample-catalog",
+          "title": "Sample Catalog",
+          "state": { "category": "Audio", "item": "Studio Monitor" },
           "styles": { "banner": { "padding": 12, "backgroundColor": "#FFE082" } },
           "artifacts": {
-            "logo": { "kind": "image", "source": { "type": "sfSymbol", "name": "car.fill" } }
+            "logo": { "kind": "image", "source": { "type": "sfSymbol", "name": "star.fill" } }
           },
           "screens": {
             "details": {
-              "title": "Car Details",
+              "title": "Item Details",
               "state": { "secondsLeft": 60, "expired": false },
               "styles": { "localTag": { "font": "caption" } },
               "lifecycle": {
@@ -34,7 +34,7 @@ final class AGUINavigationAndLifecycleTests: XCTestCase {
                 "type": "vstack",
                 "disabledWhen": "expired",
                 "children": [
-                  { "type": "text", "text": "{{$input.brand}} {{$input.car}}" },
+                  { "type": "text", "text": "{{$input.category}} {{$input.item}}" },
                   { "type": "button", "label": "Done", "action": { "type": "pop" } }
                 ]
               }
@@ -47,7 +47,7 @@ final class AGUINavigationAndLifecycleTests: XCTestCase {
               "type": "navigate",
               "presentation": "push",
               "destination": { "type": "screen", "screenId": "details" },
-              "data": { "fromState": ["brand", "car"], "static": { "source": "start" } }
+              "data": { "fromState": ["category", "item"], "static": { "source": "start" } }
             }
           }
         }
@@ -55,12 +55,12 @@ final class AGUINavigationAndLifecycleTests: XCTestCase {
 
         let doc = try AGUICoder.decode(json)
         let detailsDoc = try XCTUnwrap(doc.makeScreenDocument(screenId: "details"))
-        XCTAssertEqual(detailsDoc.title, "Car Details")
+        XCTAssertEqual(detailsDoc.title, "Item Details")
         XCTAssertNotNil(detailsDoc.styles["banner"])
         XCTAssertNotNil(detailsDoc.styles["localTag"])
         XCTAssertNotNil(detailsDoc.artifacts["logo"])
         XCTAssertEqual(detailsDoc.state["secondsLeft"], .int(60))
-        XCTAssertNil(detailsDoc.state["brand"])
+        XCTAssertNil(detailsDoc.state["category"])
         XCTAssertEqual(detailsDoc.lifecycle?.willActivate.count, 1)
         XCTAssertEqual(detailsDoc.lifecycle?.willDeactivate.count, 1)
 

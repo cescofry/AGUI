@@ -50,6 +50,23 @@ public final class AGUIMockServiceNetworkController: AGUINetworkControlling, @un
         lock.withLock { serverState }
     }
 
+    /// Wraps `fallback` with a document-scoped mock service interceptor when `document.mockServices` is non-empty
+    /// and `fallback` is not already an `AGUIMockServiceNetworkController`.
+    public static func wrapIfNeeded(
+        document: AGUIDocument,
+        fallback: any AGUINetworkControlling
+    ) -> any AGUINetworkControlling {
+        guard !document.mockServices.isEmpty,
+              !(fallback is AGUIMockServiceNetworkController) else {
+            return fallback
+        }
+        return AGUIMockServiceNetworkController(
+            endpoints: document.mockServices,
+            initialState: document.mockServerState,
+            fallback: fallback
+        )
+    }
+
     /// Matches a URL path (e.g. `"/trips/42/status"`) against a route pattern (e.g. `"/trips/:tripId/status"`).
     /// Returns captured path parameters on match, or `nil` if the pattern does not match.
     public static func matchPath(_ path: String, against pattern: String) -> [String: String]? {

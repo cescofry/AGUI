@@ -52,17 +52,12 @@ public struct AGUIRootView: View {
                 onJavaScriptLog: onJavaScriptLog
             )
         )
-        let effectiveNetwork: any AGUINetworkControlling
-        if !document.mockServices.isEmpty && !(networkController is AGUIMockServiceNetworkController) {
-            effectiveNetwork = AGUIMockServiceNetworkController(
-                endpoints: document.mockServices,
-                initialState: document.mockServerState,
+        self._resolvedNetworkController = State(
+            initialValue: AGUIMockServiceNetworkController.wrapIfNeeded(
+                document: document,
                 fallback: networkController
             )
-        } else {
-            effectiveNetwork = networkController
-        }
-        self._resolvedNetworkController = State(initialValue: effectiveNetwork)
+        )
     }
 
     public init(
@@ -92,17 +87,12 @@ public struct AGUIRootView: View {
             store.onJavaScriptLog = onJavaScriptLog
         }
         self._store = State(initialValue: store)
-        let effectiveNetwork: any AGUINetworkControlling
-        if !document.mockServices.isEmpty && !(networkController is AGUIMockServiceNetworkController) {
-            effectiveNetwork = AGUIMockServiceNetworkController(
-                endpoints: document.mockServices,
-                initialState: document.mockServerState,
+        self._resolvedNetworkController = State(
+            initialValue: AGUIMockServiceNetworkController.wrapIfNeeded(
+                document: document,
                 fallback: networkController
             )
-        } else {
-            effectiveNetwork = networkController
-        }
-        self._resolvedNetworkController = State(initialValue: effectiveNetwork)
+        )
     }
 
     private var actionContext: AGUIActionExecutionContext {

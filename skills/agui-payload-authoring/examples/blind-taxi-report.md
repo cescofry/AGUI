@@ -84,3 +84,14 @@ Result: `[PASS] skills/agui-payload-authoring/examples/blind-taxi-app.json (0 er
 3. Show one explicit example of reading `$app.*` inside a JS binder (`inputs["$app.foo"]` vs. `state.$app.foo`) in `javascript-binders.md`.
 4. Clarify whether `ignoresSafeArea: true` applies to the whole view frame (requiring a `zstack` background layer for full-bleed screens) or only background fills.
 5. Clarify whether `map.showsUserLocation: true` requires an active `startLocationUpdates` call on the currently visible screen after a `push` triggers `willDeactivate` on `root`.
+
+---
+
+## 4. Post-TestFlight Visual Polish Addendum (`2574dc2`)
+
+The initial blind output (`2ea96b0`) compiled, passed `--strict` validation with 0 errors/0 warnings, and passed all end-to-end Swift runtime tests on the first run. Following on-device TestFlight validation, a targeted visual polish pass (`2574dc2`) updated `blind-taxi-app.json` (paired with generic SwiftUI runtime fixes in `AGUIDrawerView`, `AGUIMapView`, `AGUIMatchedGeometry`, and `AGUIControlViews`) to:
+- Make Classic Taxi Yellow (`#F5C400`) the bold primary background across Home, Location Editor, the interactive Ride Drawer, and the Trip Completion modal.
+- Align `"Where to?"` hero pill dimensions (`height: 58`, `cornerRadius: 18`) between Home and `locationEditor` for a smooth matched-geometry morph.
+- Reorganize product cells into a clean 2-column first row with increased horizontal padding across all badge pills.
+- Pin the `"Confirm & Dispatch Taxi"` button below a scrollable confirmation body so it remains visible at every drawer detent.
+- Upgrade rating stars to high-contrast `44×44` circular toggles switching both SF Symbol (`star.fill` vs `star`) and color, and standardize tip chips (`None`, `$2`, `$5`, `$10`) to single-line equal height.

@@ -349,6 +349,31 @@ final class AGUIPhase2NetworkingTests: XCTestCase {
         XCTAssertFalse(store.activeTimerIDs.contains("statusPoll"))
         store.deactivate(lifecycle: nil, context: pollCtx)
     }
+
+    func testWrapIfNeededReturnsFallbackOrWrapsWithoutDoubleWrapping() {
+        let fallback = PassthroughStubNetworkController()
+        let plainDoc = AGUIDocument(
+            id: "plain",
+            title: "Plain",
+            root: AGUINode(kind: .text(text: "Hi", lineLimit: nil, multilineAlignment: nil))
+        )
+        let unwrapped = AGUIMockServiceNetworkController.wrapIfNeeded(document: plainDoc, fallback: fallback)
+        XCTAssertTrue(unwrapped as AnyObject === fallback)
+
+        let mockDoc = AGUIDocument(
+            id: "mocked",
+            title: "Mocked",
+            mockServices: [
+                AGUIMockServiceEndpoint(pathPattern: "/ping", script: "return { ok: true };")
+            ],
+            root: AGUINode(kind: .text(text: "Hi", lineLimit: nil, multilineAlignment: nil))
+        )
+        let wrapped = AGUIMockServiceNetworkController.wrapIfNeeded(document: mockDoc, fallback: fallback)
+        XCTAssertTrue(wrapped is AGUIMockServiceNetworkController)
+
+        let wrappedAgain = AGUIMockServiceNetworkController.wrapIfNeeded(document: mockDoc, fallback: wrapped)
+        XCTAssertTrue(wrappedAgain as AnyObject === wrapped as AnyObject)
+    }
 }
 
 private final class PassthroughStubNetworkController: AGUINetworkControlling, @unchecked Sendable {

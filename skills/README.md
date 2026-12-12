@@ -1,12 +1,12 @@
 # AGUI Portable Agent Skills
 
-This directory contains **self-contained Agent Skills** following the open `SKILL.md` convention so external AI coding agents (that know nothing about this repository) can author valid **AGUI (Agent Driven UI) v0.2** payloads for iOS/macOS apps powered by the `AGUI` Swift package and `AGUI-Samples`.
+This directory contains **self-contained Agent Skills** following the open `SKILL.md` convention so external AI coding agents (that know nothing about this repository) can author valid **AGUI (Agent Driven UI) v0.3** payloads (backward-compatible with `v0.2`) for iOS/macOS apps powered by the `AGUI` Swift package and `AGUI-Samples`.
 
 ## Available Skills
 
 | Skill | Directory | Purpose |
 | :--- | :--- | :--- |
-| **`agui-payload-authoring`** | [agui-payload-authoring/](./agui-payload-authoring/SKILL.md) | Author, structure, and validate multi-screen AGUI v0.2 JSON payloads (views, styles, artifacts, push/modal/remote/WebView navigation, lifecycle timers, and `JavaScriptCore` binders). |
+| **`agui-payload-authoring`** | [agui-payload-authoring/](./agui-payload-authoring/SKILL.md) | Author, structure, and validate multi-screen AGUI v0.3 JSON payloads (views, styles, artifacts, `list`/`dataSource`, `drawer`/`screenSlot`, `overlay` + `matchedGeometryId`, `mockServices`, per-mini-app `permissions`, `httpRequest`, lifecycle timers, and `JavaScriptCore` binders). |
 
 ## Installing in External Agents
 

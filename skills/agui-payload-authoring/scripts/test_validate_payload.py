@@ -381,6 +381,32 @@ class ValidatePayloadTests(unittest.TestCase):
         finally:
             Path(tmp_path).unlink(missing_ok=True)
 
+    def test_schema_and_validator_enums_stay_in_sync(self) -> None:
+        schema_path = REPO_ROOT / "skills" / "agui-payload-authoring" / "schema" / "agui.schema.json"
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        defs = schema["$defs"]
+
+        self.assertEqual(set(schema["properties"]["schemaVersion"]["enum"]), vp.SUPPORTED_SCHEMA_VERSIONS)
+        self.assertEqual(set(defs["AGUIAlignment"]["enum"]), vp.ALIGNMENTS)
+        self.assertEqual(set(defs["AGUIStyle"]["properties"]["font"]["enum"]), vp.FONTS)
+        self.assertEqual(set(defs["AGUIStyle"]["properties"]["fontWeight"]["enum"]), vp.FONT_WEIGHTS)
+        self.assertEqual(set(defs["AGUIStyle"]["properties"]["buttonStyle"]["enum"]), vp.BUTTON_STYLES)
+        self.assertEqual(set(defs["AGUIStyle"]["properties"]["clipShape"]["enum"]), vp.CLIP_SHAPES)
+        self.assertEqual(set(defs["AGUISafeAreaEdge"]["enum"]), vp.SAFE_AREA_EDGES)
+        self.assertEqual(set(defs["AGUIStyle"]["properties"].keys()), vp.STYLE_KEYS)
+        self.assertEqual(set(defs["AGUINavigationBarDisplayMode"]["enum"]), vp.NAV_BAR_DISPLAY_MODES)
+        self.assertEqual(set(defs["AGUIAnimationCurve"]["enum"]), vp.ANIMATION_CURVES)
+        self.assertEqual(set(defs["AGUITransitionKind"]["enum"]), vp.TRANSITION_KINDS)
+        self.assertEqual(set(defs["AGUIDrawerDetent"]["oneOf"][0]["enum"]), vp.DRAWER_DETENT_NAMES)
+        self.assertEqual(set(defs["AGUINode"]["properties"]["type"]["enum"]), vp.NODE_TYPES)
+        self.assertEqual(set(defs["AGUINode"]["properties"]["listStyle"]["enum"]), vp.LIST_STYLES)
+        self.assertEqual(set(defs["AGUINode"]["properties"]["rowSeparator"]["enum"]), vp.ROW_SEPARATORS)
+        self.assertEqual(set(defs["AGUIRemoteDataSourceConfig"]["properties"]["mergeStrategy"]["enum"]), vp.MERGE_STRATEGIES)
+        self.assertEqual(set(defs["AGUINode"]["properties"]["progressStyle"]["enum"]), vp.PROGRESS_STYLES)
+        self.assertEqual(set(defs["AGUIMapMarker"]["properties"]["style"]["enum"]), vp.MAP_MARKER_STYLES)
+        self.assertEqual(set(defs["AGUINode"]["properties"]["cameraMode"]["enum"]), vp.MAP_CAMERA_MODES)
+        self.assertEqual(set(defs["AGUIPermissionType"]["enum"]), vp.PERMISSION_TYPES)
+
 
 if __name__ == "__main__":
     unittest.main()

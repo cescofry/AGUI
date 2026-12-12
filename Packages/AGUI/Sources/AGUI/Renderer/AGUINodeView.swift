@@ -4,7 +4,7 @@ import UIKit
 #endif
 
 // TODO: Add lightweight SwiftUI UI/snapshot tests (e.g. UIHostingController or XCUITest)
-// once additional layout containers (`list`, `table`, `tabs`) are implemented.
+// covering interactive containers (`list`, `drawer`, `screenSlot`, `overlay`) and future containers (`tabs`).
 struct AGUINodeView: View {
     let node: AGUINode
     let document: AGUIDocument

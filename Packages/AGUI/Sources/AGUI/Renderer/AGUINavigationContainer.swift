@@ -47,17 +47,12 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
         self._appStateStore = State(
             initialValue: AGUIAppStateStore(document: document)
         )
-        let resolvedNetwork: any AGUINetworkControlling
-        if !document.mockServices.isEmpty {
-            resolvedNetwork = AGUIMockServiceNetworkController(
-                endpoints: document.mockServices,
-                initialState: document.mockServerState,
+        self._effectiveNetworkController = State(
+            initialValue: AGUIMockServiceNetworkController.wrapIfNeeded(
+                document: document,
                 fallback: networkController
             )
-        } else {
-            resolvedNetwork = networkController
-        }
-        self._effectiveNetworkController = State(initialValue: resolvedNetwork)
+        )
     }
 
     private var activePermissionPrompt: AGUIPermissionPromptRequest? {
