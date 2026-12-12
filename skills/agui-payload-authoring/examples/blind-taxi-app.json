@@ -1,0 +1,3857 @@
+{
+  "schemaVersion": "0.3",
+  "id": "taxi-ride-app",
+  "title": "Taxi",
+  "description": "Classic Yellow Taxi ride-hailing mini-app with live map tracking, saved Home & Work shortcuts, cache-backed destination search, interactive multi-stage drawer, and trip rating.",
+  "icon": "car.fill",
+  "navigationBarDisplayMode": "hidden",
+  "permissions": [
+    {
+      "type": "locationWhenInUse",
+      "purpose": "Show your live location on the map, find nearby yellow cabs, and set your default pickup spot."
+    }
+  ],
+  "persistedAppStateKeys": [
+    "savedHome",
+    "savedWork"
+  ],
+  "appState": {
+    "savedHome": null,
+    "savedWork": null,
+    "pickupPlace": {
+      "id": "pickup-default",
+      "name": "Downtown San Francisco",
+      "address": "Market St & Montgomery St, San Francisco, CA",
+      "latitude": 37.7897,
+      "longitude": -122.4014
+    },
+    "selectedDestination": null,
+    "selectedProduct": null,
+    "rideStage": "productSelection",
+    "drawerDetent": "medium",
+    "mapMarkers": [],
+    "mapPolylines": [],
+    "activeTripId": "",
+    "activeTrip": null
+  },
+  "state": {
+    "hasRequestedLocation": false,
+    "locationStatus": "notDetermined",
+    "usingFallbackLocation": false,
+    "locationStatusText": "Downtown SF · Enable GPS",
+    "locationNeedsEnable": true,
+    "hasSavedHome": false,
+    "homeShortcutTitle": "Set Home",
+    "homeShortcutSubtitle": "Tap to pick & save Home",
+    "hasSavedWork": false,
+    "workShortcutTitle": "Set Work",
+    "workShortcutSubtitle": "Tap to pick & save Work",
+    "nearbyTaxiMarkers": [
+      {
+        "id": "home-pickup",
+        "title": "Downtown SF",
+        "subtitle": "Default Pickup",
+        "latitude": 37.7897,
+        "longitude": -122.4014,
+        "systemImage": "figure.stand",
+        "tint": "#111827",
+        "style": "pill"
+      },
+      {
+        "id": "cab-near-1",
+        "title": "Yellow Cab #418",
+        "subtitle": "2 min away",
+        "latitude": 37.7921,
+        "longitude": -122.4038,
+        "systemImage": "car.fill",
+        "tint": "#F5C400",
+        "heading": 42,
+        "style": "icon"
+      },
+      {
+        "id": "cab-near-2",
+        "title": "Yellow Cab #209",
+        "subtitle": "3 min away",
+        "latitude": 37.7874,
+        "longitude": -122.3981,
+        "systemImage": "car.fill",
+        "tint": "#F5C400",
+        "heading": 155,
+        "style": "icon"
+      },
+      {
+        "id": "cab-near-3",
+        "title": "Yellow Cab #512",
+        "subtitle": "4 min away",
+        "latitude": 37.7912,
+        "longitude": -122.3968,
+        "systemImage": "car.fill",
+        "tint": "#F5C400",
+        "heading": 265,
+        "style": "icon"
+      }
+    ]
+  },
+  "styles": {
+    "taxiLogoBadge": {
+      "width": 40,
+      "height": 40,
+      "backgroundColor": "#F5C400",
+      "foregroundColor": "#111827",
+      "cornerRadius": 12,
+      "borderColor": "#111827",
+      "borderWidth": 1.5,
+      "shadow": {
+        "color": "#00000018",
+        "radius": 6,
+        "x": 0,
+        "y": 3
+      }
+    },
+    "wordmarkTitle": {
+      "font": "title2",
+      "fontWeight": "heavy",
+      "foregroundColor": "#111827"
+    },
+    "cabTagPill": {
+      "font": "caption2",
+      "fontWeight": "black",
+      "foregroundColor": "#FFD400",
+      "backgroundColor": "#111827",
+      "padding": {
+        "top": 3,
+        "leading": 7,
+        "bottom": 3,
+        "trailing": 7
+      },
+      "clipShape": "capsule"
+    },
+    "locationStatusPill": {
+      "backgroundColor": "#FFFFFF",
+      "foregroundColor": "#111827",
+      "padding": {
+        "top": 6,
+        "leading": 10,
+        "bottom": 6,
+        "trailing": 10
+      },
+      "clipShape": "capsule",
+      "borderColor": "#E5E7EB",
+      "borderWidth": 1
+    },
+    "locationStatusPillActive": {
+      "backgroundColor": "#FFFBEB",
+      "borderColor": "#F5C400",
+      "borderWidth": 1.2
+    },
+    "whereToHeroBar": {
+      "backgroundColor": "#FFFFFF",
+      "padding": {
+        "top": 12,
+        "leading": 14,
+        "bottom": 12,
+        "trailing": 14
+      },
+      "cornerRadius": 18,
+      "borderColor": "#E5E7EB",
+      "borderWidth": 1.2,
+      "maxWidth": "infinity",
+      "shadow": {
+        "color": "#00000014",
+        "radius": 12,
+        "x": 0,
+        "y": 4
+      }
+    },
+    "whereToHeroActive": {
+      "backgroundColor": "#FFFBEB",
+      "padding": {
+        "top": 10,
+        "leading": 12,
+        "bottom": 10,
+        "trailing": 12
+      },
+      "cornerRadius": 14,
+      "borderColor": "#F5C400",
+      "borderWidth": 1.8,
+      "maxWidth": "infinity"
+    },
+    "searchIconCircle": {
+      "width": 34,
+      "height": 34,
+      "backgroundColor": "#F5C400",
+      "foregroundColor": "#111827",
+      "clipShape": "circle"
+    },
+    "nowChip": {
+      "backgroundColor": "#F3F4F6",
+      "foregroundColor": "#111827",
+      "padding": {
+        "top": 6,
+        "leading": 10,
+        "bottom": 6,
+        "trailing": 10
+      },
+      "clipShape": "capsule"
+    },
+    "miniMapCard": {
+      "height": 196,
+      "cornerRadius": 22,
+      "borderColor": "#E5E7EB",
+      "borderWidth": 1,
+      "maxWidth": "infinity",
+      "shadow": {
+        "color": "#00000014",
+        "radius": 10,
+        "x": 0,
+        "y": 4
+      }
+    },
+    "mapOverlayDarkPill": {
+      "backgroundColor": "#111827E6",
+      "foregroundColor": "#FFFFFF",
+      "padding": {
+        "top": 6,
+        "leading": 11,
+        "bottom": 6,
+        "trailing": 11
+      },
+      "clipShape": "capsule",
+      "shadow": {
+        "color": "#00000033",
+        "radius": 8,
+        "x": 0,
+        "y": 3
+      }
+    },
+    "floatingCircleBtn": {
+      "width": 42,
+      "height": 42,
+      "backgroundColor": "#FFFFFF",
+      "foregroundColor": "#111827",
+      "clipShape": "circle",
+      "borderColor": "#E5E7EB",
+      "borderWidth": 1,
+      "shadow": {
+        "color": "#00000024",
+        "radius": 10,
+        "x": 0,
+        "y": 4
+      }
+    },
+    "ridePrimaryTile": {
+      "backgroundColor": "#F5C400",
+      "foregroundColor": "#111827",
+      "padding": 16,
+      "cornerRadius": 20,
+      "maxWidth": "infinity",
+      "frameAlignment": "leading",
+      "borderColor": "#E5B700",
+      "borderWidth": 1,
+      "shadow": {
+        "color": "#F5C40044",
+        "radius": 10,
+        "x": 0,
+        "y": 4
+      }
+    },
+    "airportDarkTile": {
+      "backgroundColor": "#18181B",
+      "foregroundColor": "#FFFFFF",
+      "padding": 16,
+      "cornerRadius": 20,
+      "maxWidth": "infinity",
+      "frameAlignment": "leading",
+      "shadow": {
+        "color": "#00000024",
+        "radius": 10,
+        "x": 0,
+        "y": 4
+      }
+    },
+    "sectionLabel": {
+      "font": "caption",
+      "fontWeight": "bold",
+      "foregroundColor": "#6B7280"
+    },
+    "shortcutCard": {
+      "backgroundColor": "#FFFFFF",
+      "padding": 14,
+      "cornerRadius": 16,
+      "maxWidth": "infinity",
+      "frameAlignment": "leading",
+      "borderColor": "#E5E7EB",
+      "borderWidth": 1,
+      "shadow": {
+        "color": "#0000000D",
+        "radius": 6,
+        "x": 0,
+        "y": 2
+      }
+    },
+    "shortcutCardSaved": {
+      "backgroundColor": "#FFFBEB",
+      "borderColor": "#F5C400",
+      "borderWidth": 1.5
+    },
+    "quickDestCard": {
+      "backgroundColor": "#FFFFFF",
+      "padding": {
+        "top": 12,
+        "leading": 14,
+        "bottom": 12,
+        "trailing": 14
+      },
+      "cornerRadius": 16,
+      "maxWidth": "infinity",
+      "borderColor": "#E5E7EB",
+      "borderWidth": 1
+    },
+    "iconCircleLight": {
+      "width": 38,
+      "height": 38,
+      "backgroundColor": "#F3F4F6",
+      "foregroundColor": "#111827",
+      "clipShape": "circle"
+    },
+    "iconCircleYellow": {
+      "width": 38,
+      "height": 38,
+      "backgroundColor": "#FEF3C7",
+      "foregroundColor": "#111827",
+      "clipShape": "circle"
+    },
+    "iconCircleStrongYellow": {
+      "width": 42,
+      "height": 42,
+      "backgroundColor": "#F5C400",
+      "foregroundColor": "#111827",
+      "clipShape": "circle"
+    },
+    "iconCircleDark": {
+      "width": 38,
+      "height": 38,
+      "backgroundColor": "#111827",
+      "foregroundColor": "#FFD400",
+      "clipShape": "circle"
+    },
+    "headlineInk": {
+      "font": "headline",
+      "fontWeight": "bold",
+      "foregroundColor": "#111827"
+    },
+    "title3Ink": {
+      "font": "title3",
+      "fontWeight": "bold",
+      "foregroundColor": "#111827"
+    },
+    "title2Ink": {
+      "font": "title2",
+      "fontWeight": "heavy",
+      "foregroundColor": "#111827"
+    },
+    "subheadlineInk": {
+      "font": "subheadline",
+      "fontWeight": "semibold",
+      "foregroundColor": "#111827"
+    },
+    "subheadlineMuted": {
+      "font": "subheadline",
+      "fontWeight": "regular",
+      "foregroundColor": "#4B5563"
+    },
+    "captionInk": {
+      "font": "caption",
+      "fontWeight": "semibold",
+      "foregroundColor": "#111827"
+    },
+    "captionMuted": {
+      "font": "caption",
+      "fontWeight": "regular",
+      "foregroundColor": "#6B7280"
+    },
+    "caption2Muted": {
+      "font": "caption2",
+      "fontWeight": "medium",
+      "foregroundColor": "#6B7280"
+    },
+    "caption2Amber": {
+      "font": "caption2",
+      "fontWeight": "bold",
+      "foregroundColor": "#92400E"
+    },
+    "upfrontPill": {
+      "font": "caption2",
+      "fontWeight": "bold",
+      "foregroundColor": "#92400E",
+      "backgroundColor": "#FEF3C7",
+      "padding": {
+        "top": 4,
+        "leading": 8,
+        "bottom": 4,
+        "trailing": 8
+      },
+      "clipShape": "capsule"
+    },
+    "productCard": {
+      "backgroundColor": "#FFFFFF",
+      "padding": 14,
+      "cornerRadius": 16,
+      "maxWidth": "infinity",
+      "borderColor": "#E5E7EB",
+      "borderWidth": 1.2
+    },
+    "productCardSelected": {
+      "backgroundColor": "#FFFBEB",
+      "borderColor": "#F5C400",
+      "borderWidth": 2.2,
+      "shadow": {
+        "color": "#F5C40033",
+        "radius": 8,
+        "x": 0,
+        "y": 3
+      }
+    },
+    "detailChip": {
+      "backgroundColor": "#FFFFFF",
+      "foregroundColor": "#374151",
+      "padding": {
+        "top": 5,
+        "leading": 8,
+        "bottom": 5,
+        "trailing": 8
+      },
+      "cornerRadius": 8,
+      "borderColor": "#FDE68A",
+      "borderWidth": 1
+    },
+    "primaryDarkButton": {
+      "font": "headline",
+      "fontWeight": "bold",
+      "foregroundColor": "#FFD400",
+      "backgroundColor": "#111827",
+      "padding": {
+        "top": 15,
+        "leading": 20,
+        "bottom": 15,
+        "trailing": 20
+      },
+      "cornerRadius": 16,
+      "maxWidth": "infinity",
+      "buttonStyle": "plain",
+      "shadow": {
+        "color": "#00000026",
+        "radius": 8,
+        "x": 0,
+        "y": 4
+      }
+    },
+    "primaryYellowButton": {
+      "font": "headline",
+      "fontWeight": "bold",
+      "foregroundColor": "#111827",
+      "backgroundColor": "#F5C400",
+      "padding": {
+        "top": 15,
+        "leading": 20,
+        "bottom": 15,
+        "trailing": 20
+      },
+      "cornerRadius": 16,
+      "maxWidth": "infinity",
+      "buttonStyle": "plain",
+      "borderColor": "#E5B700",
+      "borderWidth": 1,
+      "shadow": {
+        "color": "#F5C40044",
+        "radius": 10,
+        "x": 0,
+        "y": 4
+      }
+    },
+    "secondaryPillButton": {
+      "font": "caption",
+      "fontWeight": "semibold",
+      "foregroundColor": "#111827",
+      "backgroundColor": "#F3F4F6",
+      "padding": {
+        "top": 8,
+        "leading": 12,
+        "bottom": 8,
+        "trailing": 12
+      },
+      "clipShape": "capsule",
+      "buttonStyle": "plain"
+    },
+    "subtleGhostButton": {
+      "font": "subheadline",
+      "fontWeight": "medium",
+      "foregroundColor": "#6B7280",
+      "padding": {
+        "top": 10,
+        "leading": 16,
+        "bottom": 10,
+        "trailing": 16
+      },
+      "maxWidth": "infinity",
+      "buttonStyle": "plain"
+    },
+    "summaryCard": {
+      "backgroundColor": "#FFFFFF",
+      "padding": 14,
+      "cornerRadius": 16,
+      "maxWidth": "infinity",
+      "borderColor": "#E5E7EB",
+      "borderWidth": 1
+    },
+    "highlightCard": {
+      "backgroundColor": "#FFFBEB",
+      "padding": 14,
+      "cornerRadius": 16,
+      "maxWidth": "infinity",
+      "borderColor": "#F5C400",
+      "borderWidth": 1.5
+    },
+    "darkStatusCard": {
+      "backgroundColor": "#111827",
+      "padding": 16,
+      "cornerRadius": 18,
+      "maxWidth": "infinity",
+      "shadow": {
+        "color": "#00000024",
+        "radius": 10,
+        "x": 0,
+        "y": 4
+      }
+    },
+    "etaYellowBadge": {
+      "font": "caption",
+      "fontWeight": "black",
+      "foregroundColor": "#111827",
+      "backgroundColor": "#F5C400",
+      "padding": {
+        "top": 4,
+        "leading": 10,
+        "bottom": 4,
+        "trailing": 10
+      },
+      "clipShape": "capsule"
+    },
+    "plateBadge": {
+      "backgroundColor": "#F5C400",
+      "foregroundColor": "#111827",
+      "padding": {
+        "top": 5,
+        "leading": 9,
+        "bottom": 5,
+        "trailing": 9
+      },
+      "cornerRadius": 8,
+      "borderColor": "#111827",
+      "borderWidth": 1.4
+    },
+    "noticeBanner": {
+      "backgroundColor": "#FFFBEB",
+      "padding": {
+        "top": 9,
+        "leading": 12,
+        "bottom": 9,
+        "trailing": 12
+      },
+      "cornerRadius": 12,
+      "maxWidth": "infinity",
+      "borderColor": "#F5C400",
+      "borderWidth": 1.2
+    },
+    "errorBanner": {
+      "font": "caption",
+      "fontWeight": "semibold",
+      "foregroundColor": "#B91C1C",
+      "backgroundColor": "#FEF2F2",
+      "padding": 10,
+      "cornerRadius": 10,
+      "maxWidth": "infinity"
+    },
+    "completionModalCard": {
+      "backgroundColor": "#FFFFFF",
+      "padding": 22,
+      "cornerRadius": 26,
+      "maxWidth": "infinity",
+      "borderColor": "#F5C400",
+      "borderWidth": 2,
+      "shadow": {
+        "color": "#00000040",
+        "radius": 24,
+        "x": 0,
+        "y": 10
+      }
+    },
+    "arrivalCheckCircle": {
+      "width": 60,
+      "height": 60,
+      "backgroundColor": "#F5C400",
+      "foregroundColor": "#111827",
+      "clipShape": "circle",
+      "borderColor": "#111827",
+      "borderWidth": 1.5
+    },
+    "starUnselected": {
+      "fontSize": 30,
+      "foregroundColor": "#D1D5DB",
+      "padding": 4
+    },
+    "starSelected": {
+      "foregroundColor": "#F5C400"
+    },
+    "tipChip": {
+      "font": "subheadline",
+      "fontWeight": "semibold",
+      "foregroundColor": "#111827",
+      "backgroundColor": "#F3F4F6",
+      "padding": {
+        "top": 10,
+        "leading": 12,
+        "bottom": 10,
+        "trailing": 12
+      },
+      "cornerRadius": 12,
+      "maxWidth": "infinity",
+      "frameAlignment": "center",
+      "borderColor": "#E5E7EB",
+      "borderWidth": 1
+    },
+    "tipChipSelected": {
+      "foregroundColor": "#FFD400",
+      "backgroundColor": "#111827",
+      "borderColor": "#111827",
+      "borderWidth": 1.5
+    }
+  },
+  "mockServerState": {
+    "nextTripNumber": 1042,
+    "trips": {},
+    "feedback": {},
+    "drivers": [
+      {
+        "id": "drv-1",
+        "name": "Marco Rossi",
+        "rating": 4.94,
+        "vehicle": "Yellow Cab #418 · Toyota Camry Hybrid",
+        "plate": "8TXI418",
+        "phone": "(415) 555-0148",
+        "tier": "taxi-standard"
+      },
+      {
+        "id": "drv-2",
+        "name": "Elena Morales",
+        "rating": 4.97,
+        "vehicle": "Yellow Cab #512 · Lexus ES Hybrid",
+        "plate": "6TXI512",
+        "phone": "(415) 555-0177",
+        "tier": "taxi-comfort"
+      },
+      {
+        "id": "drv-3",
+        "name": "David Chen",
+        "rating": 4.92,
+        "vehicle": "Yellow Cab #735 · Toyota Sienna XL",
+        "plate": "9TXI735",
+        "phone": "(415) 555-0135",
+        "tier": "taxi-xl"
+      },
+      {
+        "id": "drv-4",
+        "name": "Priya Nair",
+        "rating": 4.98,
+        "vehicle": "Yellow Cab #209 · Hyundai Ioniq 5 EV",
+        "plate": "7TXI209",
+        "phone": "(415) 555-0192",
+        "tier": "taxi-electric"
+      }
+    ],
+    "places": [
+      {
+        "id": "place-sfo",
+        "name": "San Francisco International Airport (SFO)",
+        "address": "San Francisco, CA 94128 · Terminals 1–3 & Int'l",
+        "category": "Airport",
+        "distanceText": "13.4 mi",
+        "latitude": 37.6213,
+        "longitude": -122.379,
+        "icon": "airplane"
+      },
+      {
+        "id": "place-ferry",
+        "name": "Ferry Building Marketplace",
+        "address": "1 Ferry Building, Embarcadero, San Francisco",
+        "category": "Waterfront",
+        "distanceText": "0.7 mi",
+        "latitude": 37.7955,
+        "longitude": -122.3937,
+        "icon": "ferry.fill"
+      },
+      {
+        "id": "place-caltrain",
+        "name": "San Francisco Caltrain Station",
+        "address": "700 4th St & King St, SoMa, San Francisco",
+        "category": "Transit",
+        "distanceText": "1.3 mi",
+        "latitude": 37.7764,
+        "longitude": -122.3943,
+        "icon": "tram.fill"
+      },
+      {
+        "id": "place-ggp",
+        "name": "Golden Gate Park · de Young Museum",
+        "address": "50 Hagiwara Tea Garden Dr, San Francisco",
+        "category": "Park",
+        "distanceText": "4.2 mi",
+        "latitude": 37.7715,
+        "longitude": -122.4687,
+        "icon": "leaf.fill"
+      },
+      {
+        "id": "place-oracle",
+        "name": "Oracle Park",
+        "address": "24 Willie Mays Plaza, South Beach, San Francisco",
+        "category": "Stadium",
+        "distanceText": "1.4 mi",
+        "latitude": 37.7786,
+        "longitude": -122.3893,
+        "icon": "sportscourt.fill"
+      },
+      {
+        "id": "place-pier39",
+        "name": "Pier 39 & Fisherman's Wharf",
+        "address": "Beach St & The Embarcadero, San Francisco",
+        "category": "Waterfront",
+        "distanceText": "1.9 mi",
+        "latitude": 37.8087,
+        "longitude": -122.4098,
+        "icon": "water.waves"
+      },
+      {
+        "id": "place-chase",
+        "name": "Chase Center",
+        "address": "1 Warriors Way, Mission Bay, San Francisco",
+        "category": "Arena",
+        "distanceText": "2.1 mi",
+        "latitude": 37.768,
+        "longitude": -122.3877,
+        "icon": "star.circle.fill"
+      },
+      {
+        "id": "place-ucsf",
+        "name": "UCSF Medical Center · Parnassus",
+        "address": "505 Parnassus Ave, Inner Sunset, San Francisco",
+        "category": "Medical",
+        "distanceText": "3.8 mi",
+        "latitude": 37.7631,
+        "longitude": -122.4586,
+        "icon": "cross.case.fill"
+      },
+      {
+        "id": "place-salesforce",
+        "name": "Salesforce Transit Center & Park",
+        "address": "425 Mission St, Financial District, San Francisco",
+        "category": "Tech Hub",
+        "distanceText": "0.4 mi",
+        "latitude": 37.7897,
+        "longitude": -122.3969,
+        "icon": "building.2.fill"
+      },
+      {
+        "id": "place-mission",
+        "name": "Valencia Street · Mission District",
+        "address": "Valencia St & 18th St, San Francisco",
+        "category": "Neighborhood",
+        "distanceText": "2.4 mi",
+        "latitude": 37.7617,
+        "longitude": -122.4216,
+        "icon": "fork.knife"
+      },
+      {
+        "id": "place-presidio",
+        "name": "Presidio Tunnel Tops",
+        "address": "210 Lincoln Blvd, Presidio, San Francisco",
+        "category": "Landmark",
+        "distanceText": "3.5 mi",
+        "latitude": 37.8027,
+        "longitude": -122.4585,
+        "icon": "binoculars.fill"
+      },
+      {
+        "id": "place-northbeach",
+        "name": "North Beach · Washington Square",
+        "address": "Columbus Ave & Union St, San Francisco",
+        "category": "Neighborhood",
+        "distanceText": "1.2 mi",
+        "latitude": 37.8008,
+        "longitude": -122.41,
+        "icon": "cup.and.saucer.fill"
+      }
+    ]
+  },
+  "mockServices": [
+    {
+      "id": "places-search",
+      "method": "GET",
+      "host": "api.taxi.local",
+      "pathPattern": "/places/search",
+      "delayMs": 180,
+      "script": "const rawQ = request.query && request.query.q; const qStr = Array.isArray(rawQ) ? String(rawQ[0] || '') : String(rawQ || ''); const q = qStr.trim().toLowerCase(); const places = serverState.places || []; const items = !q ? places : places.filter(p => (p.name + ' ' + p.address + ' ' + p.category).toLowerCase().indexOf(q) !== -1); return { status: 200, body: { items: items } };"
+    },
+    {
+      "id": "ride-quotes",
+      "method": "POST",
+      "host": "api.taxi.local",
+      "pathPattern": "/quotes",
+      "delayMs": 150,
+      "script": "const body = request.body || {}; const p = body.pickup || { latitude: 37.7897, longitude: -122.4014, name: 'Downtown SF' }; const d = body.dropoff || { latitude: 37.7955, longitude: -122.3937, name: 'Ferry Building' }; const pLat = Number(p.latitude || 37.7897); const pLng = Number(p.longitude || -122.4014); const dLat = Number(d.latitude || 37.7955); const dLng = Number(d.longitude || -122.3937); const toRad = deg => deg * Math.PI / 180; const R = 3958.8; const aLat = toRad(dLat - pLat); const aLng = toRad(dLng - pLng); const h = Math.sin(aLat/2)*Math.sin(aLat/2) + Math.cos(toRad(pLat))*Math.cos(toRad(dLat))*Math.sin(aLng/2)*Math.sin(aLng/2); const rawMiles = 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h)); const miles = Math.max(0.8, Math.round(rawMiles * 1.25 * 10) / 10); const durationMinutes = Math.max(5, Math.round(miles * 3.1 + 3)); function makePrice(base, perMile) { const val = Math.round((base + perMile * miles) * 100) / 100; return { price: val, priceText: '$' + val.toFixed(2) }; } const sPrice = makePrice(4.2, 2.85); const cPrice = makePrice(6.5, 3.4); const xPrice = makePrice(8.5, 4.1); const ePrice = makePrice(5.4, 3.05); const quotes = [ { id: 'taxi-standard', name: 'Taxi Standard', tagline: 'Classic metered yellow cab with upfront fare', price: sPrice.price, priceText: sPrice.priceText, etaMinutes: 3, etaText: '3 min away', capacity: '1–4 riders', luggage: '2 bags', vehicleNotes: 'Licensed SF Yellow Cab hybrid sedan · Priority bus/taxi lane access', icon: 'car.fill', badge: 'FASTEST' }, { id: 'taxi-comfort', name: 'Taxi Comfort', tagline: 'Extra legroom & veteran 4.9★ cab drivers', price: cPrice.price, priceText: cPrice.priceText, etaMinutes: 5, etaText: '5 min away', capacity: '1–4 riders', luggage: '3 bags', vehicleNotes: 'Newer spacious sedan · Quiet ride preference & climate control', icon: 'car.2.fill', badge: 'POPULAR' }, { id: 'taxi-xl', name: 'Taxi XL', tagline: 'Roomy yellow cab minivan for groups & luggage', price: xPrice.price, priceText: xPrice.priceText, etaMinutes: 6, etaText: '6 min away', capacity: 'Up to 6 riders', luggage: '4 large bags', vehicleNotes: 'Hybrid minivan · Ideal for SFO airport transfers and group trips', icon: 'bus.fill', badge: '6 SEATS' }, { id: 'taxi-electric', name: 'Taxi Electric', tagline: 'Zero-emission all-electric yellow cab', price: ePrice.price, priceText: ePrice.priceText, etaMinutes: 4, etaText: '4 min away', capacity: '1–4 riders', luggage: '2–3 bags', vehicleNotes: '100% EV yellow cab · Whisper-quiet cabin with USB-C fast charging', icon: 'bolt.car.fill', badge: 'ECO' } ]; const routeCoordinates = []; const steps = 5; for (let i = 0; i <= steps; i++) { const t = i / steps; const curve = Math.sin(t * Math.PI) * 0.0018; routeCoordinates.push({ latitude: Number((pLat + (dLat - pLat) * t + curve).toFixed(6)), longitude: Number((pLng + (dLng - pLng) * t - curve * 0.6).toFixed(6)) }); } return { status: 200, body: { distanceMiles: miles, distanceText: miles.toFixed(1) + ' mi', durationMinutes: durationMinutes, routeCoordinates: routeCoordinates, quotes: quotes } };"
+    },
+    {
+      "id": "create-ride",
+      "method": "POST",
+      "host": "api.taxi.local",
+      "pathPattern": "/rides",
+      "delayMs": 250,
+      "script": "const body = request.body || {}; const p = body.pickup || { name: 'Downtown San Francisco', address: 'Market St & Montgomery St', latitude: 37.7897, longitude: -122.4014 }; const d = body.dropoff || { name: 'Ferry Building Marketplace', address: '1 Ferry Building', latitude: 37.7955, longitude: -122.3937 }; const prod = body.product || { id: 'taxi-standard', name: 'Taxi Standard', price: 14.5, priceText: '$14.50' }; const tripId = 'taxi-' + (serverState.nextTripNumber++); const drivers = serverState.drivers || []; const driver = drivers.find(dr => dr.tier === prod.id) || drivers[0] || { id: 'drv-1', name: 'Marco Rossi', rating: 4.94, vehicle: 'Yellow Cab #418 · Toyota Camry Hybrid', plate: '8TXI418', phone: '(415) 555-0148' }; const pLat = Number(p.latitude || 37.7897); const pLng = Number(p.longitude || -122.4014); const dLat = Number(d.latitude || 37.7955); const dLng = Number(d.longitude || -122.3937); const startApproach = { latitude: Number((pLat + 0.0075).toFixed(6)), longitude: Number((pLng - 0.0068).toFixed(6)) }; const approachPoints = []; for (let i = 0; i <= 3; i++) { const t = i / 3; approachPoints.push({ latitude: Number((startApproach.latitude + (pLat - startApproach.latitude) * t).toFixed(6)), longitude: Number((startApproach.longitude + (pLng - startApproach.longitude) * t).toFixed(6)) }); } const tripPoints = []; for (let i = 0; i <= 4; i++) { const t = i / 4; const bend = Math.sin(t * Math.PI) * 0.0016; tripPoints.push({ latitude: Number((pLat + (dLat - pLat) * t + bend).toFixed(6)), longitude: Number((pLng + (dLng - pLng) * t - bend * 0.5).toFixed(6)) }); } const fare = Number(prod.price || 14.5); const fareText = prod.priceText || ('$' + fare.toFixed(2)); const trip = { tripId: tripId, status: 'searching', pollCount: 0, pickup: { name: p.name || 'Pickup', address: p.address || '', latitude: pLat, longitude: pLng }, dropoff: { name: d.name || 'Destination', address: d.address || '', latitude: dLat, longitude: dLng }, productId: prod.id || 'taxi-standard', productName: prod.name || 'Taxi Standard', fare: fare, fareText: fareText, driver: driver, approachPoints: approachPoints, tripPoints: tripPoints }; serverState.trips[tripId] = trip; return { status: 201, body: { tripId: tripId, status: 'searching', statusTitle: 'Finding your Taxi...', statusSubtitle: 'Dispatching licensed yellow cabs near ' + trip.pickup.name, etaText: 'Locating...', progress: 0.08, driver: null, fare: fare, fareText: fareText, productName: trip.productName, pickup: trip.pickup, dropoff: trip.dropoff, polyline: tripPoints } };"
+    },
+    {
+      "id": "poll-ride-status",
+      "method": "GET",
+      "host": "api.taxi.local",
+      "pathPattern": "/rides/:tripId/status",
+      "delayMs": 120,
+      "script": "const tripId = request.params && request.params.tripId; const trip = serverState.trips && serverState.trips[tripId]; if (!trip) { return { status: 404, body: { error: 'Trip not found' } }; } function bearingDeg(a, b) { const avgLat = ((a.latitude + b.latitude) * 0.5) * Math.PI / 180; const dLon = (b.longitude - a.longitude) * Math.cos(avgLat); const dLat = b.latitude - a.latitude; return (Math.round(Math.atan2(dLon, dLat) * 180 / Math.PI) + 360) % 360; } trip.pollCount = (trip.pollCount || 0) + 1; const c = trip.pollCount; const ap = trip.approachPoints; const tp = trip.tripPoints; if (c === 1) { trip.status = 'searching'; return { status: 200, body: { tripId: trip.tripId, pollCount: c, status: 'searching', statusTitle: 'Finding a nearby Taxi…', statusSubtitle: 'Contacting yellow cabs near ' + trip.pickup.name, etaText: 'Searching...', progress: 0.1, driver: null, driverLocation: null, polyline: tp, fare: trip.fare, fareText: trip.fareText, productName: trip.productName, pickup: trip.pickup, dropoff: trip.dropoff } }; } if (c >= 2 && c <= 4) { trip.status = 'en_route'; const idx = c - 2; const pos = ap[idx]; const nextPos = ap[Math.min(idx + 1, ap.length - 1)]; const heading = bearingDeg(pos, nextPos); const etas = ['4 min', '2 min', 'Arriving now']; const titles = ['Driver is on the way', 'Your Taxi is almost here', 'Yellow Cab arriving now!']; const subs = [trip.driver.name + ' is headed to ' + trip.pickup.name, 'Just 2 minutes from your pickup spot', 'Look for ' + trip.driver.vehicle + ' (' + trip.driver.plate + ')']; const progs = [0.25, 0.35, 0.45]; const remaining = ap.slice(idx); if (remaining.length < 2) { remaining.push(trip.pickup); } return { status: 200, body: { tripId: trip.tripId, pollCount: c, status: 'en_route', statusTitle: titles[idx], statusSubtitle: subs[idx], etaText: etas[idx], progress: progs[idx], driver: trip.driver, driverLocation: { latitude: pos.latitude, longitude: pos.longitude, heading: heading }, polyline: remaining, fare: trip.fare, fareText: trip.fareText, productName: trip.productName, pickup: trip.pickup, dropoff: trip.dropoff } }; } if (c >= 5 && c <= 7) { trip.status = 'on_trip'; const idx = c - 5; const ptIdx = idx + 1; const pos = tp[ptIdx]; const nextPos = tp[Math.min(ptIdx + 1, tp.length - 1)]; const heading = bearingDeg(pos, nextPos); const etas = ['6 min', '3 min', '1 min']; const titles = ['On your way to destination', 'Cruising toward ' + trip.dropoff.name, 'Almost at ' + trip.dropoff.name]; const subs = ['Enjoy your ride with ' + trip.driver.name, 'Clear route ahead · Metered upfront fare locked', 'Pulling up to dropoff in about 1 minute']; const progs = [0.6, 0.75, 0.9]; const remaining = tp.slice(ptIdx); if (remaining.length < 2) { remaining.push(trip.dropoff); } return { status: 200, body: { tripId: trip.tripId, pollCount: c, status: 'on_trip', statusTitle: titles[idx], statusSubtitle: subs[idx], etaText: etas[idx], progress: progs[idx], driver: trip.driver, driverLocation: { latitude: pos.latitude, longitude: pos.longitude, heading: heading }, polyline: remaining, fare: trip.fare, fareText: trip.fareText, productName: trip.productName, pickup: trip.pickup, dropoff: trip.dropoff } }; } trip.status = 'completed'; const prevPt = tp[Math.max(0, tp.length - 2)]; const endPt = tp[tp.length - 1]; const finalHeading = bearingDeg(prevPt, endPt); return { status: 200, body: { tripId: trip.tripId, pollCount: c, status: 'completed', statusTitle: 'You have arrived!', statusSubtitle: 'Dropped off at ' + trip.dropoff.name, etaText: 'Arrived', progress: 1.0, driver: trip.driver, driverLocation: { latitude: endPt.latitude, longitude: endPt.longitude, heading: finalHeading }, polyline: tp, fare: trip.fare, fareText: trip.fareText, productName: trip.productName, pickup: trip.pickup, dropoff: trip.dropoff } };"
+    },
+    {
+      "id": "submit-ride-feedback",
+      "method": "POST",
+      "host": "api.taxi.local",
+      "pathPattern": "/rides/:tripId/feedback",
+      "delayMs": 120,
+      "script": "const tripId = (request.params && request.params.tripId) || 'unknown'; const body = request.body || {}; const trip = serverState.trips && serverState.trips[tripId]; const rating = Number(body.rating || 5); const tipAmount = Number(body.tipAmount || 0); const baseFare = trip ? Number(trip.fare) : Number(body.baseFare || 18.5); const totalPaid = Math.round((baseFare + tipAmount) * 100) / 100; const totalPaidText = '$' + totalPaid.toFixed(2); serverState.feedback[tripId] = { tripId: tripId, rating: rating, tipAmount: tipAmount, baseFare: baseFare, totalPaid: totalPaid, totalPaidText: totalPaidText }; return { status: 200, body: { ok: true, tripId: tripId, rating: rating, tipAmount: tipAmount, totalPaid: totalPaid, totalPaidText: totalPaidText } };"
+    }
+  ],
+  "lifecycle": {
+    "willActivate": [
+      {
+        "type": "javascript",
+        "id": "home-location-init",
+        "inputs": [
+          "hasRequestedLocation",
+          "$location"
+        ],
+        "script": "const loc = state.$location || {}; if (loc.authorized) { return { actions: [{ type: 'startLocationUpdates' }] }; } if (!inputs.hasRequestedLocation) { return { state: { hasRequestedLocation: true }, actions: [{ type: 'requestPermission', permission: 'locationWhenInUse', statusKey: 'locationStatus', onGranted: [{ type: 'startLocationUpdates' }], onDenied: [{ type: 'setState', key: 'usingFallbackLocation', value: true }] }] }; } return {};"
+      }
+    ]
+  },
+  "bindings": [
+    {
+      "id": "sync-home-location",
+      "type": "javascript",
+      "inputs": [
+        "$location"
+      ],
+      "script": "const loc = state.$location || {}; const hasCoords = Boolean(loc.authorized && typeof loc.latitude === 'number' && typeof loc.longitude === 'number'); const lat = hasCoords ? loc.latitude : 37.7897; const lng = hasCoords ? loc.longitude : -122.4014; const markers = [ { id: 'home-pickup', title: hasCoords ? 'Your Location' : 'Downtown SF', subtitle: hasCoords ? 'Live GPS Pickup' : 'Default Pickup', latitude: lat, longitude: lng, systemImage: 'figure.stand', tint: '#111827', style: 'pill' }, { id: 'cab-near-1', title: 'Yellow Cab #418', subtitle: '2 min away', latitude: Number((lat + 0.0024).toFixed(6)), longitude: Number((lng - 0.0023).toFixed(6)), systemImage: 'car.fill', tint: '#F5C400', heading: 42, style: 'icon' }, { id: 'cab-near-2', title: 'Yellow Cab #209', subtitle: '3 min away', latitude: Number((lat - 0.0022).toFixed(6)), longitude: Number((lng + 0.0031).toFixed(6)), systemImage: 'car.fill', tint: '#F5C400', heading: 155, style: 'icon' }, { id: 'cab-near-3', title: 'Yellow Cab #512', subtitle: '4 min away', latitude: Number((lat + 0.0016).toFixed(6)), longitude: Number((lng + 0.0042).toFixed(6)), systemImage: 'car.fill', tint: '#F5C400', heading: 265, style: 'icon' } ]; const pickupPlace = hasCoords ? { id: 'pickup-live', name: 'Current Location', address: 'Live GPS (' + lat.toFixed(4) + ', ' + lng.toFixed(4) + ')', latitude: lat, longitude: lng } : { id: 'pickup-default', name: 'Downtown San Francisco', address: 'Market St & Montgomery St, San Francisco, CA', latitude: 37.7897, longitude: -122.4014 }; return { state: { locationStatusText: hasCoords ? 'Live GPS' : (loc.authorized ? 'Locating GPS...' : 'Downtown SF · Enable GPS'), locationNeedsEnable: !loc.authorized, nearbyTaxiMarkers: markers }, appState: { pickupPlace: pickupPlace } };"
+    },
+    {
+      "id": "sync-home-shortcuts",
+      "type": "javascript",
+      "inputs": [
+        "$app.savedHome",
+        "$app.savedWork"
+      ],
+      "script": "const app = state.$app || {}; const home = inputs['$app.savedHome'] || app.savedHome || null; const work = inputs['$app.savedWork'] || app.savedWork || null; return { state: { hasSavedHome: Boolean(home && home.name), homeShortcutTitle: home && home.name ? home.name : 'Set Home', homeShortcutSubtitle: home && home.address ? home.address : 'Tap to search & save', hasSavedWork: Boolean(work && work.name), workShortcutTitle: work && work.name ? work.name : 'Set Work', workShortcutSubtitle: work && work.address ? work.address : 'Tap to search & save' } };"
+    }
+  ],
+  "root": {
+    "type": "zstack",
+    "alignment": "top",
+    "children": [
+      {
+        "type": "vstack",
+        "inlineStyle": {
+          "backgroundColor": "#F8F9FA",
+          "maxWidth": "infinity",
+          "maxHeight": "infinity",
+          "ignoresSafeArea": true
+        },
+        "children": []
+      },
+      {
+        "type": "scroll",
+        "axis": "vertical",
+        "showsIndicators": false,
+        "children": [
+      {
+        "type": "vstack",
+        "alignment": "leading",
+        "spacing": 18,
+        "inlineStyle": {
+          "padding": {
+            "top": 14,
+            "leading": 18,
+            "bottom": 28,
+            "trailing": 18
+          }
+        },
+        "children": [
+          {
+            "type": "hstack",
+            "alignment": "center",
+            "spacing": 10,
+            "children": [
+              {
+                "type": "zstack",
+                "style": "taxiLogoBadge",
+                "children": [
+                  {
+                    "type": "image",
+                    "systemName": "car.fill",
+                    "inlineStyle": {
+                      "fontSize": 18,
+                      "fontWeight": "bold",
+                      "foregroundColor": "#111827"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "hstack",
+                "alignment": "center",
+                "spacing": 6,
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Taxi",
+                    "style": "wordmarkTitle"
+                  },
+                  {
+                    "type": "text",
+                    "text": "CAB",
+                    "style": "cabTagPill"
+                  }
+                ]
+              },
+              {
+                "type": "spacer"
+              },
+              {
+                "type": "hstack",
+                "spacing": 5,
+                "style": "locationStatusPill",
+                "styleWhen": [
+                  {
+                    "condition": "!locationNeedsEnable",
+                    "style": "locationStatusPillActive"
+                  }
+                ],
+                "onTap": {
+                  "type": "requestPermission",
+                  "permission": "locationWhenInUse",
+                  "statusKey": "locationStatus",
+                  "onGranted": [
+                    {
+                      "type": "startLocationUpdates"
+                    }
+                  ],
+                  "onDenied": [
+                    {
+                      "type": "setState",
+                      "key": "usingFallbackLocation",
+                      "value": true
+                    }
+                  ]
+                },
+                "children": [
+                  {
+                    "type": "image",
+                    "systemName": "location.fill",
+                    "inlineStyle": {
+                      "fontSize": 11,
+                      "foregroundColor": "#F5C400"
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{locationStatusText}}",
+                    "style": "caption2Amber",
+                    "lineLimit": 1
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "hstack",
+            "alignment": "center",
+            "spacing": 12,
+            "matchedGeometryId": "whereToHero",
+            "style": "whereToHeroBar",
+            "onTap": {
+              "type": "animate",
+              "animation": {
+                "type": "spring",
+                "duration": 0.36,
+                "bounce": 0.12
+              },
+              "action": {
+                "type": "navigate",
+                "presentation": "overlay",
+                "destination": {
+                  "type": "screen",
+                  "screenId": "locationEditor",
+                  "title": "Where to?"
+                }
+              }
+            },
+            "children": [
+              {
+                "type": "zstack",
+                "style": "searchIconCircle",
+                "children": [
+                  {
+                    "type": "image",
+                    "systemName": "magnifyingglass",
+                    "inlineStyle": {
+                      "fontSize": 15,
+                      "fontWeight": "bold",
+                      "foregroundColor": "#111827"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "vstack",
+                "alignment": "leading",
+                "spacing": 2,
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Where to?",
+                    "style": "headlineInk"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Search landmarks, airports & addresses",
+                    "style": "captionMuted",
+                    "lineLimit": 1
+                  }
+                ]
+              },
+              {
+                "type": "spacer"
+              },
+              {
+                "type": "hstack",
+                "spacing": 4,
+                "style": "nowChip",
+                "children": [
+                  {
+                    "type": "image",
+                    "systemName": "clock.fill",
+                    "inlineStyle": {
+                      "fontSize": 11,
+                      "foregroundColor": "#111827"
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": "Now",
+                    "style": "captionInk"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "zstack",
+            "alignment": "bottomLeading",
+            "style": "miniMapCard",
+            "children": [
+              {
+                "type": "map",
+                "latitude": 37.7897,
+                "longitude": -122.4014,
+                "latitudeDelta": 0.018,
+                "longitudeDelta": 0.018,
+                "markersBind": "nearbyTaxiMarkers",
+                "cameraMode": "fitMarkers",
+                "showsUserLocation": true,
+                "showsCompass": false,
+                "interactionModes": [
+                  "pan",
+                  "zoom"
+                ],
+                "inlineStyle": {
+                  "cornerRadius": 22
+                }
+              },
+              {
+                "type": "hstack",
+                "inlineStyle": {
+                  "padding": 12
+                },
+                "children": [
+                  {
+                    "type": "hstack",
+                    "spacing": 6,
+                    "style": "mapOverlayDarkPill",
+                    "children": [
+                      {
+                        "type": "image",
+                        "systemName": "car.fill",
+                        "inlineStyle": {
+                          "fontSize": 11,
+                          "foregroundColor": "#FFD400"
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "text": "3 Yellow Cabs nearby · 3 min",
+                        "inlineStyle": {
+                          "font": "caption2",
+                          "fontWeight": "bold",
+                          "foregroundColor": "#FFFFFF"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "hstack",
+            "spacing": 12,
+            "children": [
+              {
+                "type": "vstack",
+                "alignment": "leading",
+                "spacing": 8,
+                "style": "ridePrimaryTile",
+                "onTap": {
+                  "type": "animate",
+                  "animation": {
+                    "type": "spring",
+                    "duration": 0.36,
+                    "bounce": 0.12
+                  },
+                  "action": {
+                    "type": "navigate",
+                    "presentation": "overlay",
+                    "destination": {
+                      "type": "screen",
+                      "screenId": "locationEditor",
+                      "title": "Where to?"
+                    }
+                  }
+                },
+                "children": [
+                  {
+                    "type": "hstack",
+                    "children": [
+                      {
+                        "type": "zstack",
+                        "style": "iconCircleDark",
+                        "children": [
+                          {
+                            "type": "image",
+                            "systemName": "car.fill",
+                            "inlineStyle": {
+                              "fontSize": 16,
+                              "foregroundColor": "#FFD400"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "spacer"
+                      },
+                      {
+                        "type": "image",
+                        "systemName": "arrow.up.right",
+                        "inlineStyle": {
+                          "fontSize": 13,
+                          "fontWeight": "bold",
+                          "foregroundColor": "#111827"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "Ride",
+                    "style": "title3Ink"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Hail a Yellow Cab now",
+                    "inlineStyle": {
+                      "font": "caption",
+                      "fontWeight": "medium",
+                      "foregroundColor": "#374151"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "vstack",
+                "alignment": "leading",
+                "spacing": 8,
+                "style": "airportDarkTile",
+                "onTap": {
+                  "type": "javascript",
+                  "id": "quick-sfo-ride",
+                  "script": "const sfo = { id: 'place-sfo', name: 'San Francisco International Airport (SFO)', address: 'San Francisco, CA 94128 · Terminals 1–3 & Int\\'l', category: 'Airport', distanceText: '13.4 mi', latitude: 37.6213, longitude: -122.379, icon: 'airplane' }; return { appState: { selectedDestination: sfo, selectedProduct: null, rideStage: 'productSelection', drawerDetent: 'medium' }, actions: [{ type: 'navigate', presentation: 'push', destination: { type: 'screen', screenId: 'rideFlow', title: 'Taxi Ride' } }] };"
+                },
+                "children": [
+                  {
+                    "type": "hstack",
+                    "children": [
+                      {
+                        "type": "zstack",
+                        "style": "iconCircleStrongYellow",
+                        "inlineStyle": {
+                          "width": 38,
+                          "height": 38
+                        },
+                        "children": [
+                          {
+                            "type": "image",
+                            "systemName": "airplane",
+                            "inlineStyle": {
+                              "fontSize": 16,
+                              "foregroundColor": "#111827"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "spacer"
+                      },
+                      {
+                        "type": "image",
+                        "systemName": "arrow.up.right",
+                        "inlineStyle": {
+                          "fontSize": 13,
+                          "fontWeight": "bold",
+                          "foregroundColor": "#FFD400"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "SFO Express",
+                    "inlineStyle": {
+                      "font": "title3",
+                      "fontWeight": "bold",
+                      "foregroundColor": "#FFFFFF"
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": "1-tap airport transfer",
+                    "inlineStyle": {
+                      "font": "caption",
+                      "fontWeight": "medium",
+                      "foregroundColor": "#D1D5DB"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "vstack",
+            "alignment": "leading",
+            "spacing": 10,
+            "children": [
+              {
+                "type": "text",
+                "text": "SAVED SHORTCUTS",
+                "style": "sectionLabel"
+              },
+              {
+                "type": "hstack",
+                "spacing": 12,
+                "children": [
+                  {
+                    "type": "vstack",
+                    "alignment": "leading",
+                    "spacing": 8,
+                    "style": "shortcutCard",
+                    "styleWhen": [
+                      {
+                        "condition": "hasSavedHome",
+                        "style": "shortcutCardSaved"
+                      }
+                    ],
+                    "onTap": {
+                      "type": "javascript",
+                      "id": "tap-home-shortcut",
+                      "inputs": [
+                        "$app.savedHome"
+                      ],
+                      "script": "const home = inputs['$app.savedHome'] || (state.$app && state.$app.savedHome); if (home && home.name) { return { appState: { selectedDestination: home, selectedProduct: null, rideStage: 'productSelection', drawerDetent: 'medium' }, actions: [{ type: 'navigate', presentation: 'push', destination: { type: 'screen', screenId: 'rideFlow', title: 'Taxi Ride' } }] }; } return { actions: [{ type: 'animate', animation: { type: 'spring', duration: 0.36, bounce: 0.12 }, action: { type: 'navigate', presentation: 'overlay', destination: { type: 'screen', screenId: 'locationEditor', title: 'Set Home' }, data: { static: { promptHint: 'Swipe right or long-press any place to save as Home' } } } }] };"
+                    },
+                    "children": [
+                      {
+                        "type": "hstack",
+                        "spacing": 8,
+                        "children": [
+                          {
+                            "type": "zstack",
+                            "style": "iconCircleYellow",
+                            "inlineStyle": {
+                              "width": 32,
+                              "height": 32
+                            },
+                            "children": [
+                              {
+                                "type": "image",
+                                "systemName": "house.fill",
+                                "inlineStyle": {
+                                  "fontSize": 14,
+                                  "foregroundColor": "#2563EB"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "Home",
+                            "style": "captionInk"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "{{homeShortcutTitle}}",
+                        "style": "subheadlineInk",
+                        "lineLimit": 1
+                      },
+                      {
+                        "type": "text",
+                        "text": "{{homeShortcutSubtitle}}",
+                        "style": "caption2Muted",
+                        "lineLimit": 1
+                      }
+                    ]
+                  },
+                  {
+                    "type": "vstack",
+                    "alignment": "leading",
+                    "spacing": 8,
+                    "style": "shortcutCard",
+                    "styleWhen": [
+                      {
+                        "condition": "hasSavedWork",
+                        "style": "shortcutCardSaved"
+                      }
+                    ],
+                    "onTap": {
+                      "type": "javascript",
+                      "id": "tap-work-shortcut",
+                      "inputs": [
+                        "$app.savedWork"
+                      ],
+                      "script": "const work = inputs['$app.savedWork'] || (state.$app && state.$app.savedWork); if (work && work.name) { return { appState: { selectedDestination: work, selectedProduct: null, rideStage: 'productSelection', drawerDetent: 'medium' }, actions: [{ type: 'navigate', presentation: 'push', destination: { type: 'screen', screenId: 'rideFlow', title: 'Taxi Ride' } }] }; } return { actions: [{ type: 'animate', animation: { type: 'spring', duration: 0.36, bounce: 0.12 }, action: { type: 'navigate', presentation: 'overlay', destination: { type: 'screen', screenId: 'locationEditor', title: 'Set Work' }, data: { static: { promptHint: 'Swipe left or long-press any place to save as Work' } } } }] };"
+                    },
+                    "children": [
+                      {
+                        "type": "hstack",
+                        "spacing": 8,
+                        "children": [
+                          {
+                            "type": "zstack",
+                            "style": "iconCircleYellow",
+                            "inlineStyle": {
+                              "width": 32,
+                              "height": 32
+                            },
+                            "children": [
+                              {
+                                "type": "image",
+                                "systemName": "briefcase.fill",
+                                "inlineStyle": {
+                                  "fontSize": 14,
+                                  "foregroundColor": "#D97706"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "Work",
+                            "style": "captionInk"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "{{workShortcutTitle}}",
+                        "style": "subheadlineInk",
+                        "lineLimit": 1
+                      },
+                      {
+                        "type": "text",
+                        "text": "{{workShortcutSubtitle}}",
+                        "style": "caption2Muted",
+                        "lineLimit": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "vstack",
+            "alignment": "leading",
+            "spacing": 10,
+            "children": [
+              {
+                "type": "text",
+                "text": "RECENT & POPULAR",
+                "style": "sectionLabel"
+              },
+              {
+                "type": "hstack",
+                "spacing": 12,
+                "style": "quickDestCard",
+                "onTap": {
+                  "type": "javascript",
+                  "id": "quick-ferry",
+                  "script": "const place = { id: 'place-ferry', name: 'Ferry Building Marketplace', address: '1 Ferry Building, Embarcadero, San Francisco', category: 'Waterfront', distanceText: '0.7 mi', latitude: 37.7955, longitude: -122.3937, icon: 'ferry.fill' }; return { appState: { selectedDestination: place, selectedProduct: null, rideStage: 'productSelection', drawerDetent: 'medium' }, actions: [{ type: 'navigate', presentation: 'push', destination: { type: 'screen', screenId: 'rideFlow', title: 'Taxi Ride' } }] };"
+                },
+                "children": [
+                  {
+                    "type": "zstack",
+                    "style": "iconCircleYellow",
+                    "children": [
+                      {
+                        "type": "image",
+                        "systemName": "ferry.fill",
+                        "inlineStyle": {
+                          "fontSize": 16,
+                          "foregroundColor": "#111827"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "vstack",
+                    "alignment": "leading",
+                    "spacing": 2,
+                    "children": [
+                      {
+                        "type": "text",
+                        "text": "Ferry Building Marketplace",
+                        "style": "subheadlineInk",
+                        "lineLimit": 1
+                      },
+                      {
+                        "type": "text",
+                        "text": "1 Ferry Building, Embarcadero · 0.7 mi",
+                        "style": "captionMuted",
+                        "lineLimit": 1
+                      }
+                    ]
+                  },
+                  {
+                    "type": "spacer"
+                  },
+                  {
+                    "type": "image",
+                    "systemName": "chevron.right",
+                    "inlineStyle": {
+                      "fontSize": 12,
+                      "foregroundColor": "#9CA3AF"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "hstack",
+                "spacing": 12,
+                "style": "quickDestCard",
+                "onTap": {
+                  "type": "javascript",
+                  "id": "quick-ggp",
+                  "script": "const place = { id: 'place-ggp', name: 'Golden Gate Park · de Young Museum', address: '50 Hagiwara Tea Garden Dr, San Francisco', category: 'Park', distanceText: '4.2 mi', latitude: 37.7715, longitude: -122.4687, icon: 'leaf.fill' }; return { appState: { selectedDestination: place, selectedProduct: null, rideStage: 'productSelection', drawerDetent: 'medium' }, actions: [{ type: 'navigate', presentation: 'push', destination: { type: 'screen', screenId: 'rideFlow', title: 'Taxi Ride' } }] };"
+                },
+                "children": [
+                  {
+                    "type": "zstack",
+                    "style": "iconCircleLight",
+                    "children": [
+                      {
+                        "type": "image",
+                        "systemName": "leaf.fill",
+                        "inlineStyle": {
+                          "fontSize": 16,
+                          "foregroundColor": "#111827"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "vstack",
+                    "alignment": "leading",
+                    "spacing": 2,
+                    "children": [
+                      {
+                        "type": "text",
+                        "text": "Golden Gate Park · de Young",
+                        "style": "subheadlineInk",
+                        "lineLimit": 1
+                      },
+                      {
+                        "type": "text",
+                        "text": "50 Hagiwara Tea Garden Dr · 4.2 mi",
+                        "style": "captionMuted",
+                        "lineLimit": 1
+                      }
+                    ]
+                  },
+                  {
+                    "type": "spacer"
+                  },
+                  {
+                    "type": "image",
+                    "systemName": "chevron.right",
+                    "inlineStyle": {
+                      "fontSize": 12,
+                      "foregroundColor": "#9CA3AF"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "hstack",
+                "spacing": 12,
+                "style": "quickDestCard",
+                "onTap": {
+                  "type": "javascript",
+                  "id": "quick-oracle",
+                  "script": "const place = { id: 'place-oracle', name: 'Oracle Park', address: '24 Willie Mays Plaza, South Beach, San Francisco', category: 'Stadium', distanceText: '1.4 mi', latitude: 37.7786, longitude: -122.3893, icon: 'sportscourt.fill' }; return { appState: { selectedDestination: place, selectedProduct: null, rideStage: 'productSelection', drawerDetent: 'medium' }, actions: [{ type: 'navigate', presentation: 'push', destination: { type: 'screen', screenId: 'rideFlow', title: 'Taxi Ride' } }] };"
+                },
+                "children": [
+                  {
+                    "type": "zstack",
+                    "style": "iconCircleLight",
+                    "children": [
+                      {
+                        "type": "image",
+                        "systemName": "sportscourt.fill",
+                        "inlineStyle": {
+                          "fontSize": 16,
+                          "foregroundColor": "#111827"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "vstack",
+                    "alignment": "leading",
+                    "spacing": 2,
+                    "children": [
+                      {
+                        "type": "text",
+                        "text": "Oracle Park",
+                        "style": "subheadlineInk",
+                        "lineLimit": 1
+                      },
+                      {
+                        "type": "text",
+                        "text": "24 Willie Mays Plaza, South Beach · 1.4 mi",
+                        "style": "captionMuted",
+                        "lineLimit": 1
+                      }
+                    ]
+                  },
+                  {
+                    "type": "spacer"
+                  },
+                  {
+                    "type": "image",
+                    "systemName": "chevron.right",
+                    "inlineStyle": {
+                      "fontSize": 12,
+                      "foregroundColor": "#9CA3AF"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+      }
+    ]
+  },
+  "screens": {
+    "locationEditor": {
+      "title": "Where to?",
+      "navigationBarDisplayMode": "hidden",
+      "overlayOptions": {
+        "backdropDimming": 0.25,
+        "dismissOnBackdropTap": false,
+        "transition": "opacity",
+        "animation": {
+          "type": "spring",
+          "duration": 0.36,
+          "bounce": 0.12
+        }
+      },
+      "state": {
+        "searchQuery": "",
+        "isSearching": false,
+        "searchError": "",
+        "pickupLabel": "Downtown San Francisco",
+        "shortcutNotice": "",
+        "showShortcutNotice": false,
+        "helperHint": "Swipe right for Home · Swipe left for Work · Long-press for quick save",
+        "filteredPlaces": [],
+        "placesCache": [
+          {
+            "id": "place-sfo",
+            "name": "San Francisco International Airport (SFO)",
+            "address": "San Francisco, CA 94128 · Terminals 1–3 & Int'l",
+            "category": "Airport",
+            "distanceText": "13.4 mi",
+            "latitude": 37.6213,
+            "longitude": -122.379,
+            "icon": "airplane"
+          },
+          {
+            "id": "place-ferry",
+            "name": "Ferry Building Marketplace",
+            "address": "1 Ferry Building, Embarcadero, San Francisco",
+            "category": "Waterfront",
+            "distanceText": "0.7 mi",
+            "latitude": 37.7955,
+            "longitude": -122.3937,
+            "icon": "ferry.fill"
+          },
+          {
+            "id": "place-caltrain",
+            "name": "San Francisco Caltrain Station",
+            "address": "700 4th St & King St, SoMa, San Francisco",
+            "category": "Transit",
+            "distanceText": "1.3 mi",
+            "latitude": 37.7764,
+            "longitude": -122.3943,
+            "icon": "tram.fill"
+          },
+          {
+            "id": "place-ggp",
+            "name": "Golden Gate Park · de Young Museum",
+            "address": "50 Hagiwara Tea Garden Dr, San Francisco",
+            "category": "Park",
+            "distanceText": "4.2 mi",
+            "latitude": 37.7715,
+            "longitude": -122.4687,
+            "icon": "leaf.fill"
+          },
+          {
+            "id": "place-oracle",
+            "name": "Oracle Park",
+            "address": "24 Willie Mays Plaza, South Beach, San Francisco",
+            "category": "Stadium",
+            "distanceText": "1.4 mi",
+            "latitude": 37.7786,
+            "longitude": -122.3893,
+            "icon": "sportscourt.fill"
+          },
+          {
+            "id": "place-pier39",
+            "name": "Pier 39 & Fisherman's Wharf",
+            "address": "Beach St & The Embarcadero, San Francisco",
+            "category": "Waterfront",
+            "distanceText": "1.9 mi",
+            "latitude": 37.8087,
+            "longitude": -122.4098,
+            "icon": "water.waves"
+          }
+        ]
+      },
+      "bindings": [
+        {
+          "id": "sync-editor-context",
+          "type": "javascript",
+          "inputs": [
+            "$app.pickupPlace"
+          ],
+          "script": "const pickup = inputs['$app.pickupPlace'] || (state.$app && state.$app.pickupPlace); const hint = (input && input.promptHint) ? input.promptHint : 'Swipe right for Home · Swipe left for Work · Long-press for quick save'; return { state: { pickupLabel: (pickup && pickup.name) ? pickup.name : 'Current Location', helperHint: hint } };"
+        }
+      ],
+      "root": {
+        "type": "zstack",
+        "alignment": "top",
+        "children": [
+          {
+            "type": "vstack",
+            "inlineStyle": {
+              "backgroundColor": "#FFFFFF",
+              "maxWidth": "infinity",
+              "maxHeight": "infinity",
+              "ignoresSafeArea": true
+            },
+            "children": []
+          },
+          {
+            "type": "vstack",
+            "alignment": "leading",
+            "spacing": 0,
+            "inlineStyle": {
+              "maxWidth": "infinity",
+              "maxHeight": "infinity"
+            },
+            "children": [
+          {
+            "type": "vstack",
+            "alignment": "leading",
+            "spacing": 12,
+            "inlineStyle": {
+              "padding": {
+                "top": 12,
+                "leading": 16,
+                "bottom": 12,
+                "trailing": 16
+              },
+              "backgroundColor": "#FFFFFF"
+            },
+            "children": [
+              {
+                "type": "hstack",
+                "alignment": "center",
+                "spacing": 12,
+                "children": [
+                  {
+                    "type": "zstack",
+                    "style": "iconCircleLight",
+                    "onTap": {
+                      "type": "animate",
+                      "animation": {
+                        "type": "spring",
+                        "duration": 0.34,
+                        "bounce": 0.1
+                      },
+                      "action": {
+                        "type": "dismiss"
+                      }
+                    },
+                    "children": [
+                      {
+                        "type": "image",
+                        "systemName": "xmark",
+                        "inlineStyle": {
+                          "fontSize": 14,
+                          "fontWeight": "bold",
+                          "foregroundColor": "#111827"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "Plan your Taxi ride",
+                    "style": "headlineInk"
+                  },
+                  {
+                    "type": "spacer"
+                  },
+                  {
+                    "type": "progressView",
+                    "progressStyle": "circular",
+                    "tint": "#F5C400",
+                    "visibleWhen": "isSearching"
+                  }
+                ]
+              },
+              {
+                "type": "vstack",
+                "alignment": "leading",
+                "spacing": 10,
+                "style": "summaryCard",
+                "children": [
+                  {
+                    "type": "hstack",
+                    "spacing": 10,
+                    "children": [
+                      {
+                        "type": "image",
+                        "systemName": "circle.fill",
+                        "inlineStyle": {
+                          "fontSize": 10,
+                          "foregroundColor": "#F5C400"
+                        }
+                      },
+                      {
+                        "type": "vstack",
+                        "alignment": "leading",
+                        "spacing": 1,
+                        "children": [
+                          {
+                            "type": "text",
+                            "text": "PICKUP",
+                            "style": "caption2Muted"
+                          },
+                          {
+                            "type": "text",
+                            "text": "{{pickupLabel}}",
+                            "style": "subheadlineInk",
+                            "lineLimit": 1
+                          }
+                        ]
+                      },
+                      {
+                        "type": "spacer"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "divider"
+                  },
+                  {
+                    "type": "hstack",
+                    "alignment": "center",
+                    "spacing": 10,
+                    "matchedGeometryId": "whereToHero",
+                    "style": "whereToHeroActive",
+                    "children": [
+                      {
+                        "type": "image",
+                        "systemName": "mappin.circle.fill",
+                        "inlineStyle": {
+                          "fontSize": 18,
+                          "foregroundColor": "#111827"
+                        }
+                      },
+                      {
+                        "type": "textField",
+                        "bind": "searchQuery",
+                        "placeholder": "Where to?",
+                        "textFieldStyle": "plain",
+                        "autoFocus": true,
+                        "clearButton": true,
+                        "autocorrectionDisabled": true,
+                        "submitLabel": "search",
+                        "inlineStyle": {
+                          "font": "body",
+                          "fontWeight": "medium",
+                          "foregroundColor": "#111827",
+                          "maxWidth": "infinity"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "hstack",
+                "spacing": 8,
+                "style": "noticeBanner",
+                "visibleWhen": "showShortcutNotice",
+                "transition": "opacity",
+                "children": [
+                  {
+                    "type": "image",
+                    "systemName": "checkmark.circle.fill",
+                    "inlineStyle": {
+                      "fontSize": 15,
+                      "foregroundColor": "#D97706"
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{shortcutNotice}}",
+                    "style": "captionInk",
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "spacer"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "text": "{{helperHint}}",
+                "style": "caption2Muted",
+                "visibleWhen": "!showShortcutNotice"
+              }
+            ]
+          },
+          {
+            "type": "divider"
+          },
+          {
+            "type": "list",
+            "itemIdKey": "id",
+            "listStyle": "plain",
+            "rowSeparator": "visible",
+            "rowInsets": {
+              "top": 8,
+              "leading": 16,
+              "bottom": 8,
+              "trailing": 16
+            },
+            "rowBackground": "#FFFFFF",
+            "inlineStyle": {
+              "maxHeight": "infinity"
+            },
+            "dataSource": {
+              "cacheKey": "placesCache",
+              "idKey": "id",
+              "queryBind": "searchQuery",
+              "filterFields": [
+                "name",
+                "address",
+                "category"
+              ],
+              "showAllWhenEmpty": true,
+              "displayedItemsKey": "filteredPlaces",
+              "remote": {
+                "url": "https://api.taxi.local/places/search",
+                "method": "GET",
+                "queryParam": "q",
+                "debounceMs": 200,
+                "minQueryLength": 1,
+                "resultsPath": "items",
+                "mergeStrategy": "upsert",
+                "loadingKey": "isSearching",
+                "errorKey": "searchError"
+              }
+            },
+            "onItemTap": {
+              "type": "javascript",
+              "id": "pick-destination",
+              "inputs": [
+                "$item"
+              ],
+              "script": "const place = inputs.$item; if (!place) return {}; return { appState: { selectedDestination: { id: place.id, name: place.name, address: place.address, category: place.category, distanceText: place.distanceText, latitude: place.latitude, longitude: place.longitude, icon: place.icon || 'mappin.circle.fill' }, selectedProduct: null, rideStage: 'productSelection', drawerDetent: 'medium' }, actions: [{ type: 'navigate', presentation: 'push', destination: { type: 'screen', screenId: 'rideFlow', title: 'Taxi Ride' } }] };"
+            },
+            "leadingSwipeActions": [
+              {
+                "label": "Save Home",
+                "systemImage": "house.fill",
+                "tint": "#2563EB",
+                "allowsFullSwipe": true,
+                "action": {
+                  "type": "javascript",
+                  "id": "swipe-save-home",
+                  "inputs": [
+                    "$item"
+                  ],
+                  "script": "const place = inputs.$item; if (!place) return {}; return { appState: { savedHome: { id: place.id, name: place.name, address: place.address, category: place.category, distanceText: place.distanceText, latitude: place.latitude, longitude: place.longitude, icon: place.icon || 'house.fill' } }, state: { shortcutNotice: 'Saved \"' + place.name + '\" as Home', showShortcutNotice: true }, actions: [{ type: 'startTimer', id: 'hide-shortcut-notice', delay: 2.5, repeats: false, action: { type: 'setState', key: 'showShortcutNotice', value: false } }] };"
+                }
+              }
+            ],
+            "trailingSwipeActions": [
+              {
+                "label": "Save Work",
+                "systemImage": "briefcase.fill",
+                "tint": "#D97706",
+                "allowsFullSwipe": true,
+                "action": {
+                  "type": "javascript",
+                  "id": "swipe-save-work",
+                  "inputs": [
+                    "$item"
+                  ],
+                  "script": "const place = inputs.$item; if (!place) return {}; return { appState: { savedWork: { id: place.id, name: place.name, address: place.address, category: place.category, distanceText: place.distanceText, latitude: place.latitude, longitude: place.longitude, icon: place.icon || 'briefcase.fill' } }, state: { shortcutNotice: 'Saved \"' + place.name + '\" as Work', showShortcutNotice: true }, actions: [{ type: 'startTimer', id: 'hide-shortcut-notice', delay: 2.5, repeats: false, action: { type: 'setState', key: 'showShortcutNotice', value: false } }] };"
+                }
+              }
+            ],
+            "emptyState": {
+              "type": "vstack",
+              "spacing": 8,
+              "inlineStyle": {
+                "padding": 32
+              },
+              "children": [
+                {
+                  "type": "image",
+                  "systemName": "magnifyingglass",
+                  "inlineStyle": {
+                    "fontSize": 28,
+                    "foregroundColor": "#9CA3AF"
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "No matching destinations",
+                  "style": "headlineInk"
+                },
+                {
+                  "type": "text",
+                  "text": "Try searching Airport, Park, Caltrain, UCSF, or Waterfront.",
+                  "style": "captionMuted",
+                  "multilineAlignment": "center"
+                }
+              ]
+            },
+            "itemTemplate": {
+              "type": "hstack",
+              "alignment": "center",
+              "spacing": 12,
+              "longPressTooltip": {
+                "title": "Save Shortcut",
+                "actions": [
+                  {
+                    "label": "Save as Home",
+                    "systemImage": "house.fill",
+                    "action": {
+                      "type": "javascript",
+                      "id": "tooltip-save-home",
+                      "inputs": [
+                        "$item"
+                      ],
+                      "script": "const place = inputs.$item; if (!place) return {}; return { appState: { savedHome: { id: place.id, name: place.name, address: place.address, category: place.category, distanceText: place.distanceText, latitude: place.latitude, longitude: place.longitude, icon: place.icon || 'house.fill' } }, state: { shortcutNotice: 'Saved \"' + place.name + '\" as Home', showShortcutNotice: true }, actions: [{ type: 'startTimer', id: 'hide-shortcut-notice', delay: 2.5, repeats: false, action: { type: 'setState', key: 'showShortcutNotice', value: false } }] };"
+                    }
+                  },
+                  {
+                    "label": "Save as Work",
+                    "systemImage": "briefcase.fill",
+                    "action": {
+                      "type": "javascript",
+                      "id": "tooltip-save-work",
+                      "inputs": [
+                        "$item"
+                      ],
+                      "script": "const place = inputs.$item; if (!place) return {}; return { appState: { savedWork: { id: place.id, name: place.name, address: place.address, category: place.category, distanceText: place.distanceText, latitude: place.latitude, longitude: place.longitude, icon: place.icon || 'briefcase.fill' } }, state: { shortcutNotice: 'Saved \"' + place.name + '\" as Work', showShortcutNotice: true }, actions: [{ type: 'startTimer', id: 'hide-shortcut-notice', delay: 2.5, repeats: false, action: { type: 'setState', key: 'showShortcutNotice', value: false } }] };"
+                    }
+                  }
+                ]
+              },
+              "children": [
+                {
+                  "type": "zstack",
+                  "style": "iconCircleYellow",
+                  "children": [
+                    {
+                      "type": "image",
+                      "systemName": "{{$item.icon}}",
+                      "inlineStyle": {
+                        "fontSize": 15,
+                        "foregroundColor": "#111827"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "vstack",
+                  "alignment": "leading",
+                  "spacing": 2,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "{{$item.name}}",
+                      "style": "subheadlineInk",
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "text",
+                      "text": "{{$item.address}}",
+                      "style": "captionMuted",
+                      "lineLimit": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "spacer"
+                },
+                {
+                  "type": "vstack",
+                  "alignment": "trailing",
+                  "spacing": 2,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "{{$item.distanceText}}",
+                      "style": "captionInk"
+                    },
+                    {
+                      "type": "text",
+                      "text": "{{$item.category}}",
+                      "style": "caption2Muted"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+          }
+        ]
+      }
+    },
+    "rideFlow": {
+      "title": "Taxi Ride",
+      "navigationBarDisplayMode": "hidden",
+      "state": {
+        "destinationBadgeText": "Destination"
+      },
+      "lifecycle": {
+        "willActivate": [
+          {
+            "type": "javascript",
+            "id": "ride-flow-init",
+            "inputs": [
+              "$location",
+              "$app.pickupPlace",
+              "$app.selectedDestination"
+            ],
+            "script": "const loc = state.$location || {}; const app = state.$app || {}; const p = app.pickupPlace || { name: 'Downtown SF', latitude: 37.7897, longitude: -122.4014 }; const d = app.selectedDestination || { name: 'Ferry Building', latitude: 37.7955, longitude: -122.3937 }; const actions = []; if (loc.authorized) { actions.push({ type: 'startLocationUpdates' }); } const markers = [ { id: 'pickup', title: p.name || 'Pickup', subtitle: 'Pickup', latitude: Number(p.latitude || 37.7897), longitude: Number(p.longitude || -122.4014), systemImage: 'figure.stand', tint: '#111827', style: 'pill' }, { id: 'dropoff', title: d.name || 'Destination', subtitle: 'Dropoff', latitude: Number(d.latitude || 37.7955), longitude: Number(d.longitude || -122.3937), systemImage: 'flag.checkered', tint: '#F5C400', style: 'pill' } ]; const existingMarkers = app.mapMarkers || []; return { state: { destinationBadgeText: d.name || 'Destination' }, appState: existingMarkers.length >= 2 ? {} : { mapMarkers: markers }, actions: actions };"
+          }
+        ]
+      },
+      "bindings": [
+        {
+          "id": "sync-rideflow-badge",
+          "type": "javascript",
+          "inputs": [
+            "$app.selectedDestination"
+          ],
+          "script": "const d = inputs['$app.selectedDestination'] || (state.$app && state.$app.selectedDestination); return { state: { destinationBadgeText: (d && d.name) ? d.name : 'Taxi Destination' } };"
+        }
+      ],
+      "root": {
+        "type": "drawer",
+        "detents": [
+          "small",
+          "medium",
+          "large"
+        ],
+        "detentBind": "$app.drawerDetent",
+        "dragIndicator": true,
+        "interactiveBackground": true,
+        "dismissible": false,
+        "cornerRadius": 26,
+        "backgroundColor": "#FFFFFF",
+        "background": {
+          "type": "zstack",
+          "alignment": "topLeading",
+          "children": [
+            {
+              "type": "map",
+              "latitude": 37.7897,
+              "longitude": -122.4014,
+              "latitudeDelta": 0.04,
+              "longitudeDelta": 0.04,
+              "markersBind": "$app.mapMarkers",
+              "polylinesBind": "$app.mapPolylines",
+              "cameraMode": "fitMarkers",
+              "showsUserLocation": true,
+              "showsUserLocationButton": true,
+              "showsCompass": true,
+              "interactionModes": [
+                "all"
+              ],
+              "inlineStyle": {
+                "ignoresSafeArea": true
+              }
+            },
+            {
+              "type": "hstack",
+              "alignment": "center",
+              "spacing": 10,
+              "inlineStyle": {
+                "padding": {
+                  "top": 12,
+                  "leading": 16,
+                  "bottom": 8,
+                  "trailing": 16
+                }
+              },
+              "children": [
+                {
+                  "type": "zstack",
+                  "style": "floatingCircleBtn",
+                  "onTap": {
+                    "type": "javascript",
+                    "id": "rideflow-back-button",
+                    "inputs": [
+                      "$app.rideStage"
+                    ],
+                    "script": "const stage = inputs['$app.rideStage'] || (state.$app && state.$app.rideStage) || 'productSelection'; if (stage === 'confirmation') { return { actions: [{ type: 'animate', animation: 'snappy', action: { type: 'setAppState', key: 'rideStage', value: 'productSelection' } }] }; } if (stage === 'onTrip') { return { appState: { activeTripId: '', activeTrip: null, rideStage: 'productSelection', mapMarkers: [], mapPolylines: [] }, actions: [{ type: 'popToRoot' }] }; } return { actions: [{ type: 'pop' }] };"
+                  },
+                  "children": [
+                    {
+                      "type": "image",
+                      "systemName": "chevron.left",
+                      "inlineStyle": {
+                        "fontSize": 16,
+                        "fontWeight": "bold",
+                        "foregroundColor": "#111827"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 6,
+                  "style": "mapOverlayDarkPill",
+                  "children": [
+                    {
+                      "type": "image",
+                      "systemName": "car.fill",
+                      "inlineStyle": {
+                        "fontSize": 12,
+                        "foregroundColor": "#FFD400"
+                      }
+                    },
+                    {
+                      "type": "text",
+                      "text": "{{destinationBadgeText}}",
+                      "lineLimit": 1,
+                      "inlineStyle": {
+                        "font": "caption",
+                        "fontWeight": "semibold",
+                        "foregroundColor": "#FFFFFF"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "spacer"
+                }
+              ]
+            }
+          ]
+        },
+        "children": [
+          {
+            "type": "screenSlot",
+            "screenIdBind": "$app.rideStage"
+          }
+        ]
+      }
+    },
+    "productSelection": {
+      "title": "Choose a Taxi",
+      "navigationBarDisplayMode": "hidden",
+      "state": {
+        "rawQuotes": [],
+        "displayQuotes": [],
+        "selectedProductId": "taxi-standard",
+        "selectedProductName": "Taxi Standard",
+        "selectedPriceText": "",
+        "canChooseProduct": false,
+        "routeSummaryText": "Calculating upfront fares...",
+        "isLoadingQuotes": true,
+        "quoteError": "",
+        "quotesResponse": null,
+        "reqPickup": {
+          "name": "Downtown San Francisco",
+          "address": "Market St & Montgomery St, San Francisco, CA",
+          "latitude": 37.7897,
+          "longitude": -122.4014
+        },
+        "reqDropoff": {
+          "name": "Ferry Building Marketplace",
+          "address": "1 Ferry Building, Embarcadero, San Francisco",
+          "latitude": 37.7955,
+          "longitude": -122.3937
+        }
+      },
+      "lifecycle": {
+        "willActivate": [
+          {
+            "type": "javascript",
+            "id": "prepare-quote-request",
+            "inputs": [
+              "$app.pickupPlace",
+              "$app.selectedDestination",
+              "$app.selectedProduct"
+            ],
+            "script": "const app = state.$app || {}; const pickup = app.pickupPlace || { name: 'Downtown San Francisco', address: 'Market St & Montgomery St', latitude: 37.7897, longitude: -122.4014 }; const dropoff = app.selectedDestination || { name: 'Ferry Building Marketplace', address: '1 Ferry Building', latitude: 37.7955, longitude: -122.3937 }; const prevProd = app.selectedProduct; const markers = [ { id: 'pickup', title: pickup.name || 'Pickup', subtitle: 'Pickup', latitude: Number(pickup.latitude), longitude: Number(pickup.longitude), systemImage: 'figure.stand', tint: '#111827', style: 'pill' }, { id: 'dropoff', title: dropoff.name || 'Destination', subtitle: 'Dropoff', latitude: Number(dropoff.latitude), longitude: Number(dropoff.longitude), systemImage: 'flag.checkered', tint: '#F5C400', style: 'pill' } ]; const previewLine = [{ id: 'preview-route', coordinates: [{ latitude: Number(pickup.latitude), longitude: Number(pickup.longitude) }, { latitude: Number(dropoff.latitude), longitude: Number(dropoff.longitude) }], color: '#111827', lineWidth: 4, dashed: true }]; return { state: { reqPickup: pickup, reqDropoff: dropoff, selectedProductId: (prevProd && prevProd.id) ? prevProd.id : 'taxi-standard', isLoadingQuotes: true, quoteError: '' }, appState: { mapMarkers: markers, mapPolylines: previewLine, drawerDetent: 'medium' } };"
+          },
+          {
+            "type": "httpRequest",
+            "id": "fetch-taxi-quotes",
+            "url": "https://api.taxi.local/quotes",
+            "method": "POST",
+            "encoding": "jsonBody",
+            "data": {
+              "fromState": {
+                "pickup": "reqPickup",
+                "dropoff": "reqDropoff"
+              }
+            },
+            "responseKey": "quotesResponse",
+            "loadingKey": "isLoadingQuotes",
+            "errorKey": "quoteError",
+            "cancelPrevious": true,
+            "onSuccess": [
+              {
+                "type": "javascript",
+                "id": "apply-quotes-response",
+                "inputs": [
+                  "quotesResponse",
+                  "selectedProductId"
+                ],
+                "script": "const resp = inputs.quotesResponse; if (!resp || !Array.isArray(resp.quotes)) return {}; const validSelected = resp.quotes.some(q => q.id === inputs.selectedProductId) ? inputs.selectedProductId : (resp.quotes[0] ? resp.quotes[0].id : 'taxi-standard'); const polylines = (resp.routeCoordinates && resp.routeCoordinates.length >= 2) ? [{ id: 'route-preview', coordinates: resp.routeCoordinates, color: '#111827', lineWidth: 4.5, dashed: false }] : []; return { state: { rawQuotes: resp.quotes, selectedProductId: validSelected, routeSummaryText: (resp.distanceText || '') + ' · ' + (resp.durationMinutes || 8) + ' min trip' }, appState: { mapPolylines: polylines } };"
+              }
+            ]
+          }
+        ]
+      },
+      "bindings": [
+        {
+          "id": "build-display-quotes",
+          "type": "javascript",
+          "inputs": [
+            "rawQuotes",
+            "selectedProductId"
+          ],
+          "script": "const list = Array.isArray(inputs.rawQuotes) ? inputs.rawQuotes : []; const selId = inputs.selectedProductId || 'taxi-standard'; const mapped = list.map(q => ({ id: q.id, name: q.name, tagline: q.tagline, price: q.price, priceText: q.priceText, etaMinutes: q.etaMinutes, etaText: q.etaText, capacity: q.capacity, luggage: q.luggage, vehicleNotes: q.vehicleNotes, icon: q.icon, badge: q.badge, isSelected: q.id === selId })); const chosen = mapped.find(q => q.isSelected) || mapped[0] || null; return { state: { displayQuotes: mapped, selectedProductName: chosen ? chosen.name : 'Taxi', selectedPriceText: chosen ? chosen.priceText : '', canChooseProduct: Boolean(chosen) } };"
+        }
+      ],
+      "root": {
+        "type": "vstack",
+        "alignment": "leading",
+        "spacing": 10,
+        "inlineStyle": {
+          "padding": {
+            "top": 4,
+            "leading": 16,
+            "bottom": 16,
+            "trailing": 16
+          },
+          "maxWidth": "infinity",
+          "maxHeight": "infinity"
+        },
+        "children": [
+          {
+            "type": "hstack",
+            "alignment": "center",
+            "children": [
+              {
+                "type": "vstack",
+                "alignment": "leading",
+                "spacing": 2,
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Choose your Taxi",
+                    "style": "title3Ink"
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{routeSummaryText}}",
+                    "style": "captionMuted"
+                  }
+                ]
+              },
+              {
+                "type": "spacer"
+              },
+              {
+                "type": "text",
+                "text": "UPFRONT FARE",
+                "style": "upfrontPill"
+              }
+            ]
+          },
+          {
+            "type": "hstack",
+            "spacing": 8,
+            "visibleWhen": "isLoadingQuotes",
+            "inlineStyle": {
+              "padding": {
+                "top": 6,
+                "leading": 0,
+                "bottom": 6,
+                "trailing": 0
+              }
+            },
+            "children": [
+              {
+                "type": "progressView",
+                "progressStyle": "circular",
+                "tint": "#F5C400"
+              },
+              {
+                "type": "text",
+                "text": "Finding available Yellow Cabs...",
+                "style": "captionMuted"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": "{{quoteError}}",
+            "style": "errorBanner",
+            "visibleWhen": "quoteError"
+          },
+          {
+            "type": "list",
+            "itemsBind": "displayQuotes",
+            "itemIdKey": "id",
+            "listStyle": "plain",
+            "rowSeparator": "hidden",
+            "rowInsets": {
+              "top": 4,
+              "leading": 0,
+              "bottom": 4,
+              "trailing": 0
+            },
+            "rowBackground": "clear",
+            "inlineStyle": {
+              "maxHeight": "infinity"
+            },
+            "onItemTap": {
+              "type": "animate",
+              "animation": {
+                "type": "snappy",
+                "duration": 0.28
+              },
+              "action": {
+                "type": "javascript",
+                "id": "select-taxi-tier",
+                "inputs": [
+                  "$item"
+                ],
+                "script": "if (!inputs.$item) return {}; return { state: { selectedProductId: inputs.$item.id } };"
+              }
+            },
+            "itemTemplate": {
+              "type": "vstack",
+              "alignment": "leading",
+              "spacing": 8,
+              "style": "productCard",
+              "styleWhen": [
+                {
+                  "condition": "$item.isSelected",
+                  "style": "productCardSelected"
+                }
+              ],
+              "children": [
+                {
+                  "type": "hstack",
+                  "alignment": "center",
+                  "spacing": 12,
+                  "children": [
+                    {
+                      "type": "zstack",
+                      "style": "iconCircleLight",
+                      "styleWhen": [
+                        {
+                          "condition": "$item.isSelected",
+                          "style": "iconCircleStrongYellow"
+                        }
+                      ],
+                      "children": [
+                        {
+                          "type": "image",
+                          "systemName": "{{$item.icon}}",
+                          "inlineStyle": {
+                            "fontSize": 17,
+                            "foregroundColor": "#111827"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "vstack",
+                      "alignment": "leading",
+                      "spacing": 3,
+                      "children": [
+                        {
+                          "type": "hstack",
+                          "alignment": "center",
+                          "spacing": 6,
+                          "children": [
+                            {
+                              "type": "text",
+                              "text": "{{$item.name}}",
+                              "style": "headlineInk"
+                            },
+                            {
+                              "type": "text",
+                              "text": "{{$item.badge}}",
+                              "style": "cabTagPill"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "text": "{{$item.etaText}} · {{$item.capacity}}",
+                          "style": "captionMuted"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "spacer"
+                    },
+                    {
+                      "type": "text",
+                      "text": "{{$item.priceText}}",
+                      "style": "headlineInk"
+                    }
+                  ]
+                },
+                {
+                  "type": "vstack",
+                  "alignment": "leading",
+                  "spacing": 6,
+                  "visibleWhen": "$item.isSelected",
+                  "transition": "opacity",
+                  "children": [
+                    {
+                      "type": "divider"
+                    },
+                    {
+                      "type": "text",
+                      "text": "{{$item.tagline}}",
+                      "style": "subheadlineInk"
+                    },
+                    {
+                      "type": "text",
+                      "text": "{{$item.vehicleNotes}}",
+                      "style": "captionMuted"
+                    },
+                    {
+                      "type": "hstack",
+                      "spacing": 8,
+                      "children": [
+                        {
+                          "type": "hstack",
+                          "spacing": 4,
+                          "style": "detailChip",
+                          "children": [
+                            {
+                              "type": "image",
+                              "systemName": "suitcase.fill",
+                              "inlineStyle": {
+                                "fontSize": 10,
+                                "foregroundColor": "#92400E"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": "{{$item.luggage}}",
+                              "style": "caption2Muted"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "hstack",
+                          "spacing": 4,
+                          "style": "detailChip",
+                          "children": [
+                            {
+                              "type": "image",
+                              "systemName": "clock.fill",
+                              "inlineStyle": {
+                                "fontSize": 10,
+                                "foregroundColor": "#92400E"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": "{{$item.etaText}}",
+                              "style": "caption2Muted"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "hstack",
+                          "spacing": 4,
+                          "style": "detailChip",
+                          "children": [
+                            {
+                              "type": "image",
+                              "systemName": "person.2.fill",
+                              "inlineStyle": {
+                                "fontSize": 10,
+                                "foregroundColor": "#92400E"
+                              }
+                            },
+                            {
+                              "type": "text",
+                              "text": "{{$item.capacity}}",
+                              "style": "caption2Muted"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "type": "button",
+            "label": "Choose {{selectedProductName}} · {{selectedPriceText}}",
+            "systemImage": "car.fill",
+            "style": "primaryDarkButton",
+            "disabledWhen": "!canChooseProduct",
+            "action": {
+              "type": "animate",
+              "animation": {
+                "type": "spring",
+                "duration": 0.34,
+                "bounce": 0.1
+              },
+              "action": {
+                "type": "javascript",
+                "id": "confirm-selected-product",
+                "inputs": [
+                  "rawQuotes",
+                  "selectedProductId"
+                ],
+                "script": "const list = Array.isArray(inputs.rawQuotes) ? inputs.rawQuotes : []; const chosen = list.find(q => q.id === inputs.selectedProductId) || list[0]; if (!chosen) return {}; return { appState: { selectedProduct: chosen, rideStage: 'confirmation', drawerDetent: 'medium' } };"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "confirmation": {
+      "title": "Confirm Ride",
+      "navigationBarDisplayMode": "hidden",
+      "state": {
+        "pickupName": "Downtown San Francisco",
+        "pickupAddress": "Market St & Montgomery St, SF",
+        "dropoffName": "Destination",
+        "dropoffAddress": "",
+        "productName": "Taxi Standard",
+        "productTagline": "Classic metered yellow cab",
+        "productEta": "3 min away",
+        "productPriceText": "$14.50",
+        "productIcon": "car.fill",
+        "paymentMethod": "Taxi Pay •••• 4242",
+        "isDispatching": false,
+        "dispatchError": "",
+        "createRideResponse": null
+      },
+      "bindings": [
+        {
+          "id": "sync-confirmation-summary",
+          "type": "javascript",
+          "inputs": [
+            "$app.pickupPlace",
+            "$app.selectedDestination",
+            "$app.selectedProduct"
+          ],
+          "script": "const app = state.$app || {}; const p = inputs['$app.pickupPlace'] || app.pickupPlace || {}; const d = inputs['$app.selectedDestination'] || app.selectedDestination || {}; const prod = inputs['$app.selectedProduct'] || app.selectedProduct || {}; return { state: { pickupName: p.name || 'Current Location', pickupAddress: p.address || 'San Francisco, CA', dropoffName: d.name || 'Selected Destination', dropoffAddress: d.address || '', productName: prod.name || 'Taxi Standard', productTagline: prod.tagline || 'Classic yellow cab', productEta: prod.etaText || '3 min away', productPriceText: prod.priceText || '$14.50', productIcon: prod.icon || 'car.fill' } };"
+        }
+      ],
+      "root": {
+        "type": "scroll",
+        "axis": "vertical",
+        "showsIndicators": false,
+        "children": [
+          {
+            "type": "vstack",
+            "alignment": "leading",
+            "spacing": 14,
+            "inlineStyle": {
+              "padding": {
+                "top": 4,
+                "leading": 16,
+                "bottom": 18,
+                "trailing": 16
+              }
+            },
+            "children": [
+              {
+                "type": "hstack",
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "button",
+                    "label": "Change Taxi",
+                    "systemImage": "chevron.left",
+                    "style": "secondaryPillButton",
+                    "action": {
+                      "type": "animate",
+                      "animation": "snappy",
+                      "action": {
+                        "type": "setAppState",
+                        "key": "rideStage",
+                        "value": "productSelection"
+                      }
+                    }
+                  },
+                  {
+                    "type": "spacer"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Confirm Ride",
+                    "style": "headlineInk"
+                  },
+                  {
+                    "type": "spacer"
+                  },
+                  {
+                    "type": "text",
+                    "text": "READY",
+                    "style": "upfrontPill"
+                  }
+                ]
+              },
+              {
+                "type": "vstack",
+                "alignment": "leading",
+                "spacing": 10,
+                "style": "summaryCard",
+                "children": [
+                  {
+                    "type": "hstack",
+                    "spacing": 10,
+                    "children": [
+                      {
+                        "type": "image",
+                        "systemName": "circle.fill",
+                        "inlineStyle": {
+                          "fontSize": 10,
+                          "foregroundColor": "#F5C400"
+                        }
+                      },
+                      {
+                        "type": "vstack",
+                        "alignment": "leading",
+                        "spacing": 2,
+                        "children": [
+                          {
+                            "type": "text",
+                            "text": "PICKUP",
+                            "style": "caption2Muted"
+                          },
+                          {
+                            "type": "text",
+                            "text": "{{pickupName}}",
+                            "style": "subheadlineInk",
+                            "lineLimit": 1
+                          },
+                          {
+                            "type": "text",
+                            "text": "{{pickupAddress}}",
+                            "style": "captionMuted",
+                            "lineLimit": 1
+                          }
+                        ]
+                      },
+                      {
+                        "type": "spacer"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "divider"
+                  },
+                  {
+                    "type": "hstack",
+                    "spacing": 10,
+                    "children": [
+                      {
+                        "type": "image",
+                        "systemName": "mappin.circle.fill",
+                        "inlineStyle": {
+                          "fontSize": 16,
+                          "foregroundColor": "#111827"
+                        }
+                      },
+                      {
+                        "type": "vstack",
+                        "alignment": "leading",
+                        "spacing": 2,
+                        "children": [
+                          {
+                            "type": "text",
+                            "text": "DROPOFF",
+                            "style": "caption2Muted"
+                          },
+                          {
+                            "type": "text",
+                            "text": "{{dropoffName}}",
+                            "style": "subheadlineInk",
+                            "lineLimit": 1
+                          },
+                          {
+                            "type": "text",
+                            "text": "{{dropoffAddress}}",
+                            "style": "captionMuted",
+                            "lineLimit": 1
+                          }
+                        ]
+                      },
+                      {
+                        "type": "spacer"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "hstack",
+                "alignment": "center",
+                "spacing": 12,
+                "style": "highlightCard",
+                "children": [
+                  {
+                    "type": "zstack",
+                    "style": "iconCircleStrongYellow",
+                    "children": [
+                      {
+                        "type": "image",
+                        "systemName": "{{productIcon}}",
+                        "inlineStyle": {
+                          "fontSize": 18,
+                          "foregroundColor": "#111827"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "vstack",
+                    "alignment": "leading",
+                    "spacing": 2,
+                    "children": [
+                      {
+                        "type": "text",
+                        "text": "{{productName}}",
+                        "style": "headlineInk"
+                      },
+                      {
+                        "type": "text",
+                        "text": "{{productTagline}}",
+                        "style": "captionMuted",
+                        "lineLimit": 1
+                      },
+                      {
+                        "type": "text",
+                        "text": "Pickup in {{productEta}}",
+                        "style": "caption2Amber"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "spacer"
+                  },
+                  {
+                    "type": "vstack",
+                    "alignment": "trailing",
+                    "spacing": 2,
+                    "children": [
+                      {
+                        "type": "text",
+                        "text": "{{productPriceText}}",
+                        "style": "title3Ink"
+                      },
+                      {
+                        "type": "text",
+                        "text": "Est. fare",
+                        "style": "caption2Muted"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "hstack",
+                "alignment": "center",
+                "spacing": 10,
+                "style": "summaryCard",
+                "children": [
+                  {
+                    "type": "image",
+                    "systemName": "creditcard.fill",
+                    "inlineStyle": {
+                      "fontSize": 17,
+                      "foregroundColor": "#111827"
+                    }
+                  },
+                  {
+                    "type": "vstack",
+                    "alignment": "leading",
+                    "spacing": 1,
+                    "children": [
+                      {
+                        "type": "text",
+                        "text": "PAYMENT METHOD",
+                        "style": "caption2Muted"
+                      },
+                      {
+                        "type": "text",
+                        "text": "{{paymentMethod}}",
+                        "style": "subheadlineInk"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "spacer"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Personal",
+                    "style": "nowChip",
+                    "inlineStyle": {
+                      "font": "caption2",
+                      "fontWeight": "semibold"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "text": "{{dispatchError}}",
+                "style": "errorBanner",
+                "visibleWhen": "dispatchError"
+              },
+              {
+                "type": "hstack",
+                "spacing": 8,
+                "visibleWhen": "isDispatching",
+                "children": [
+                  {
+                    "type": "progressView",
+                    "progressStyle": "circular",
+                    "tint": "#F5C400"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Contacting Taxi dispatch...",
+                    "style": "captionMuted"
+                  }
+                ]
+              },
+              {
+                "type": "button",
+                "label": "Confirm & Dispatch Taxi",
+                "systemImage": "car.fill",
+                "style": "primaryYellowButton",
+                "disabledWhen": "isDispatching",
+                "action": {
+                  "type": "httpRequest",
+                  "id": "dispatch-taxi-ride",
+                  "url": "https://api.taxi.local/rides",
+                  "method": "POST",
+                  "encoding": "jsonBody",
+                  "data": {
+                    "fromState": {
+                      "pickup": "$app.pickupPlace",
+                      "dropoff": "$app.selectedDestination",
+                      "product": "$app.selectedProduct"
+                    }
+                  },
+                  "responseKey": "createRideResponse",
+                  "loadingKey": "isDispatching",
+                  "errorKey": "dispatchError",
+                  "cancelPrevious": true,
+                  "onSuccess": [
+                    {
+                      "type": "animate",
+                      "animation": {
+                        "type": "spring",
+                        "duration": 0.35,
+                        "bounce": 0.12
+                      },
+                      "action": {
+                        "type": "javascript",
+                        "id": "enter-ontrip-stage",
+                        "inputs": [
+                          "createRideResponse"
+                        ],
+                        "script": "const trip = inputs.createRideResponse; if (!trip || !trip.tripId) return {}; return { appState: { activeTripId: trip.tripId, activeTrip: trip, rideStage: 'onTrip', drawerDetent: 'medium' } };"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "onTrip": {
+      "title": "On Trip",
+      "navigationBarDisplayMode": "hidden",
+      "state": {
+        "phase": "searching",
+        "statusTitle": "Finding your Taxi...",
+        "statusSubtitle": "Matching you with the closest available yellow cab",
+        "etaText": "Locating...",
+        "progress": 0.08,
+        "hasDriver": false,
+        "driverName": "",
+        "driverRating": "",
+        "driverVehicle": "",
+        "driverPlate": "",
+        "driverPhone": "",
+        "fareText": "",
+        "pickupName": "Pickup",
+        "dropoffName": "Destination",
+        "pollResponse": null,
+        "isPolling": false,
+        "pollError": "",
+        "completionPresented": false
+      },
+      "lifecycle": {
+        "willActivate": [
+          {
+            "type": "javascript",
+            "id": "ontrip-hydrate-initial",
+            "inputs": [
+              "$app.activeTrip",
+              "$app.pickupPlace",
+              "$app.selectedDestination"
+            ],
+            "script": "const app = state.$app || {}; const trip = inputs['$app.activeTrip'] || app.activeTrip || {}; const p = trip.pickup || app.pickupPlace || { name: 'Downtown SF', latitude: 37.7897, longitude: -122.4014 }; const d = trip.dropoff || app.selectedDestination || { name: 'Destination', latitude: 37.7955, longitude: -122.3937 }; const markers = [ { id: 'pickup', title: p.name || 'Pickup', subtitle: 'Pickup', latitude: Number(p.latitude), longitude: Number(p.longitude), systemImage: 'figure.stand', tint: '#111827', style: 'pill' }, { id: 'dropoff', title: d.name || 'Dropoff', subtitle: 'Dropoff', latitude: Number(d.latitude), longitude: Number(d.longitude), systemImage: 'flag.checkered', tint: '#F5C400', style: 'pill' } ]; const polylines = (trip.polyline && trip.polyline.length >= 2) ? [{ id: 'active-route', coordinates: trip.polyline, color: '#111827', lineWidth: 4, dashed: true }] : []; return { state: { phase: trip.status || 'searching', statusTitle: trip.statusTitle || 'Finding your Taxi...', statusSubtitle: trip.statusSubtitle || 'Dispatching licensed yellow cabs nearby', etaText: trip.etaText || 'Locating...', progress: typeof trip.progress === 'number' ? trip.progress : 0.08, fareText: trip.fareText || '$14.50', pickupName: p.name || 'Pickup', dropoffName: d.name || 'Destination' }, appState: { mapMarkers: markers, mapPolylines: polylines } };"
+          },
+          {
+            "type": "startTimer",
+            "id": "taxi-trip-poll",
+            "interval": 4,
+            "repeats": true,
+            "action": {
+              "type": "httpRequest",
+              "id": "poll-ride-status",
+              "url": "https://api.taxi.local/rides/{{$app.activeTripId}}/status",
+              "method": "GET",
+              "responseKey": "pollResponse",
+              "loadingKey": "isPolling",
+              "errorKey": "pollError",
+              "cancelPrevious": true,
+              "onSuccess": [
+                {
+                  "type": "javascript",
+                  "id": "apply-ride-poll",
+                  "inputs": [
+                    "pollResponse",
+                    "completionPresented"
+                  ],
+                  "script": "const s = inputs.pollResponse; if (!s) return {}; const p = s.pickup || { name: 'Pickup', latitude: 37.7897, longitude: -122.4014 }; const d = s.dropoff || { name: 'Destination', latitude: 37.7955, longitude: -122.3937 }; const markers = [ { id: 'pickup', title: p.name || 'Pickup', subtitle: 'Pickup', latitude: Number(p.latitude), longitude: Number(p.longitude), systemImage: 'figure.stand', tint: '#111827', style: 'pill' }, { id: 'dropoff', title: d.name || 'Destination', subtitle: 'Dropoff', latitude: Number(d.latitude), longitude: Number(d.longitude), systemImage: 'flag.checkered', tint: '#F5C400', style: 'pill' } ]; if (s.driverLocation && typeof s.driverLocation.latitude === 'number') { markers.push({ id: 'taxi-driver', title: (s.driver && s.driver.name) ? s.driver.name : 'Your Taxi', subtitle: s.etaText || '', latitude: Number(s.driverLocation.latitude), longitude: Number(s.driverLocation.longitude), style: 'icon', systemImage: 'car.fill', tint: '#F5C400', heading: Number(s.driverLocation.heading || 0) }); } const polylines = (Array.isArray(s.polyline) && s.polyline.length >= 2) ? [{ id: 'active-route', coordinates: s.polyline, color: s.status === 'en_route' ? '#F5C400' : '#111827', lineWidth: 5, dashed: s.status === 'searching' }] : []; const nextState = { phase: s.status || 'searching', statusTitle: s.statusTitle || 'On your way', statusSubtitle: s.statusSubtitle || '', etaText: s.etaText || '', progress: typeof s.progress === 'number' ? s.progress : 0.1, fareText: s.fareText || state.fareText || '', pickupName: p.name || state.pickupName, dropoffName: d.name || state.dropoffName }; if (s.driver) { nextState.hasDriver = true; nextState.driverName = s.driver.name || ''; nextState.driverRating = String(s.driver.rating || '4.9'); nextState.driverVehicle = s.driver.vehicle || ''; nextState.driverPlate = s.driver.plate || ''; nextState.driverPhone = s.driver.phone || ''; } const actions = []; if (s.status === 'completed' && !inputs.completionPresented) { nextState.completionPresented = true; actions.push({ type: 'cancelTimer', id: 'taxi-trip-poll' }); actions.push({ type: 'animate', animation: { type: 'spring', duration: 0.35, bounce: 0.14 }, action: { type: 'navigate', presentation: 'overlay', destination: { type: 'screen', screenId: 'tripComplete', title: 'Trip Complete' } } }); } return { state: nextState, appState: { activeTrip: s, mapMarkers: markers, mapPolylines: polylines }, actions: actions };"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "root": {
+        "type": "scroll",
+        "axis": "vertical",
+        "showsIndicators": false,
+        "children": [
+          {
+            "type": "vstack",
+            "alignment": "leading",
+            "spacing": 14,
+            "inlineStyle": {
+              "padding": {
+                "top": 4,
+                "leading": 16,
+                "bottom": 18,
+                "trailing": 16
+              }
+            },
+            "children": [
+              {
+                "type": "vstack",
+                "alignment": "leading",
+                "spacing": 10,
+                "style": "darkStatusCard",
+                "children": [
+                  {
+                    "type": "hstack",
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "text",
+                        "text": "{{etaText}}",
+                        "style": "etaYellowBadge"
+                      },
+                      {
+                        "type": "spacer"
+                      },
+                      {
+                        "type": "hstack",
+                        "spacing": 5,
+                        "children": [
+                          {
+                            "type": "image",
+                            "systemName": "dot.radiowaves.left.and.right",
+                            "inlineStyle": {
+                              "fontSize": 11,
+                              "foregroundColor": "#F5C400"
+                            }
+                          },
+                          {
+                            "type": "text",
+                            "text": "LIVE · 4s",
+                            "inlineStyle": {
+                              "font": "caption2",
+                              "fontWeight": "bold",
+                              "foregroundColor": "#9CA3AF"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{statusTitle}}",
+                    "inlineStyle": {
+                      "font": "title3",
+                      "fontWeight": "bold",
+                      "foregroundColor": "#FFFFFF"
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{statusSubtitle}}",
+                    "inlineStyle": {
+                      "font": "caption",
+                      "foregroundColor": "#D1D5DB"
+                    }
+                  },
+                  {
+                    "type": "progressView",
+                    "valueBind": "progress",
+                    "total": 1.0,
+                    "progressStyle": "linear",
+                    "tint": "#F5C400"
+                  }
+                ]
+              },
+              {
+                "type": "hstack",
+                "alignment": "center",
+                "spacing": 12,
+                "style": "highlightCard",
+                "visibleWhen": "!hasDriver",
+                "transition": "opacity",
+                "children": [
+                  {
+                    "type": "progressView",
+                    "progressStyle": "circular",
+                    "tint": "#F5C400"
+                  },
+                  {
+                    "type": "vstack",
+                    "alignment": "leading",
+                    "spacing": 2,
+                    "children": [
+                      {
+                        "type": "text",
+                        "text": "Dispatching nearest Yellow Cab...",
+                        "style": "subheadlineInk"
+                      },
+                      {
+                        "type": "text",
+                        "text": "Driver details & live cab location appear automatically",
+                        "style": "captionMuted"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "spacer"
+                  }
+                ]
+              },
+              {
+                "type": "vstack",
+                "alignment": "leading",
+                "spacing": 10,
+                "style": "summaryCard",
+                "visibleWhen": "hasDriver",
+                "transition": "opacity",
+                "children": [
+                  {
+                    "type": "hstack",
+                    "alignment": "center",
+                    "spacing": 12,
+                    "children": [
+                      {
+                        "type": "zstack",
+                        "style": "iconCircleStrongYellow",
+                        "children": [
+                          {
+                            "type": "image",
+                            "systemName": "person.fill",
+                            "inlineStyle": {
+                              "fontSize": 18,
+                              "foregroundColor": "#111827"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "vstack",
+                        "alignment": "leading",
+                        "spacing": 3,
+                        "children": [
+                          {
+                            "type": "hstack",
+                            "spacing": 6,
+                            "children": [
+                              {
+                                "type": "text",
+                                "text": "{{driverName}}",
+                                "style": "headlineInk"
+                              },
+                              {
+                                "type": "text",
+                                "text": "★ {{driverRating}}",
+                                "style": "upfrontPill"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "{{driverVehicle}}",
+                            "style": "captionMuted",
+                            "lineLimit": 1
+                          }
+                        ]
+                      },
+                      {
+                        "type": "spacer"
+                      },
+                      {
+                        "type": "vstack",
+                        "spacing": 1,
+                        "style": "plateBadge",
+                        "children": [
+                          {
+                            "type": "text",
+                            "text": "TAXI",
+                            "inlineStyle": {
+                              "fontSize": 8,
+                              "fontWeight": "black",
+                              "foregroundColor": "#111827"
+                            }
+                          },
+                          {
+                            "type": "text",
+                            "text": "{{driverPlate}}",
+                            "inlineStyle": {
+                              "font": "caption",
+                              "fontWeight": "heavy",
+                              "foregroundColor": "#111827"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "divider"
+                  },
+                  {
+                    "type": "hstack",
+                    "alignment": "center",
+                    "children": [
+                      {
+                        "type": "hstack",
+                        "spacing": 6,
+                        "children": [
+                          {
+                            "type": "image",
+                            "systemName": "phone.fill",
+                            "inlineStyle": {
+                              "fontSize": 12,
+                              "foregroundColor": "#4B5563"
+                            }
+                          },
+                          {
+                            "type": "text",
+                            "text": "{{driverPhone}}",
+                            "style": "captionMuted"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "spacer"
+                      },
+                      {
+                        "type": "text",
+                        "text": "Fare {{fareText}}",
+                        "style": "subheadlineInk"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "hstack",
+                "spacing": 8,
+                "style": "summaryCard",
+                "children": [
+                  {
+                    "type": "image",
+                    "systemName": "arrow.triangle.turn.up.right.diamond.fill",
+                    "inlineStyle": {
+                      "fontSize": 15,
+                      "foregroundColor": "#F5C400"
+                    }
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{pickupName}} → {{dropoffName}}",
+                    "style": "captionInk",
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "spacer"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "text": "{{pollError}}",
+                "style": "errorBanner",
+                "visibleWhen": "pollError"
+              },
+              {
+                "type": "hstack",
+                "spacing": 10,
+                "children": [
+                  {
+                    "type": "button",
+                    "label": "Simulate Next Update",
+                    "systemImage": "forward.fill",
+                    "style": "secondaryPillButton",
+                    "disabledWhen": "completionPresented",
+                    "action": {
+                      "type": "httpRequest",
+                      "id": "poll-ride-status",
+                      "url": "https://api.taxi.local/rides/{{$app.activeTripId}}/status",
+                      "method": "GET",
+                      "responseKey": "pollResponse",
+                      "loadingKey": "isPolling",
+                      "errorKey": "pollError",
+                      "cancelPrevious": true,
+                      "onSuccess": [
+                        {
+                          "type": "javascript",
+                          "id": "apply-manual-ride-poll",
+                          "inputs": [
+                            "pollResponse",
+                            "completionPresented"
+                          ],
+                          "script": "const s = inputs.pollResponse; if (!s) return {}; const p = s.pickup || { name: 'Pickup', latitude: 37.7897, longitude: -122.4014 }; const d = s.dropoff || { name: 'Destination', latitude: 37.7955, longitude: -122.3937 }; const markers = [ { id: 'pickup', title: p.name || 'Pickup', subtitle: 'Pickup', latitude: Number(p.latitude), longitude: Number(p.longitude), systemImage: 'figure.stand', tint: '#111827', style: 'pill' }, { id: 'dropoff', title: d.name || 'Destination', subtitle: 'Dropoff', latitude: Number(d.latitude), longitude: Number(d.longitude), systemImage: 'flag.checkered', tint: '#F5C400', style: 'pill' } ]; if (s.driverLocation && typeof s.driverLocation.latitude === 'number') { markers.push({ id: 'taxi-driver', title: (s.driver && s.driver.name) ? s.driver.name : 'Your Taxi', subtitle: s.etaText || '', latitude: Number(s.driverLocation.latitude), longitude: Number(s.driverLocation.longitude), style: 'icon', systemImage: 'car.fill', tint: '#F5C400', heading: Number(s.driverLocation.heading || 0) }); } const polylines = (Array.isArray(s.polyline) && s.polyline.length >= 2) ? [{ id: 'active-route', coordinates: s.polyline, color: s.status === 'en_route' ? '#F5C400' : '#111827', lineWidth: 5, dashed: s.status === 'searching' }] : []; const nextState = { phase: s.status || 'searching', statusTitle: s.statusTitle || 'On your way', statusSubtitle: s.statusSubtitle || '', etaText: s.etaText || '', progress: typeof s.progress === 'number' ? s.progress : 0.1, fareText: s.fareText || state.fareText || '', pickupName: p.name || state.pickupName, dropoffName: d.name || state.dropoffName }; if (s.driver) { nextState.hasDriver = true; nextState.driverName = s.driver.name || ''; nextState.driverRating = String(s.driver.rating || '4.9'); nextState.driverVehicle = s.driver.vehicle || ''; nextState.driverPlate = s.driver.plate || ''; nextState.driverPhone = s.driver.phone || ''; } const actions = []; if (s.status === 'completed' && !inputs.completionPresented) { nextState.completionPresented = true; actions.push({ type: 'cancelTimer', id: 'taxi-trip-poll' }); actions.push({ type: 'animate', animation: { type: 'spring', duration: 0.35, bounce: 0.14 }, action: { type: 'navigate', presentation: 'overlay', destination: { type: 'screen', screenId: 'tripComplete', title: 'Trip Complete' } } }); } return { state: nextState, appState: { activeTrip: s, mapMarkers: markers, mapPolylines: polylines }, actions: actions };"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "spacer"
+                  },
+                  {
+                    "type": "button",
+                    "label": "Cancel Ride",
+                    "role": "destructive",
+                    "visibleWhen": "!completionPresented",
+                    "inlineStyle": {
+                      "font": "caption",
+                      "fontWeight": "semibold",
+                      "foregroundColor": "#DC2626",
+                      "buttonStyle": "plain"
+                    },
+                    "actions": [
+                      {
+                        "type": "cancelTimer",
+                        "id": "taxi-trip-poll"
+                      },
+                      {
+                        "type": "javascript",
+                        "id": "cancel-active-ride",
+                        "script": "return { appState: { activeTripId: '', activeTrip: null, selectedDestination: null, selectedProduct: null, rideStage: 'productSelection', mapMarkers: [], mapPolylines: [], drawerDetent: 'medium' }, actions: [{ type: 'popToRoot' }] };"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "tripComplete": {
+      "title": "Trip Complete",
+      "navigationBarDisplayMode": "hidden",
+      "overlayOptions": {
+        "backdropDimming": 0.55,
+        "dismissOnBackdropTap": false,
+        "transition": "scale",
+        "animation": {
+          "type": "spring",
+          "duration": 0.35,
+          "bounce": 0.14
+        }
+      },
+      "state": {
+        "rating": 5,
+        "ratingLabel": "Outstanding Taxi!",
+        "tipAmount": 2,
+        "baseFare": 18.5,
+        "baseFareText": "$18.50",
+        "totalFareText": "$20.50",
+        "destinationName": "Your Destination",
+        "driverName": "Marco Rossi",
+        "driverVehicle": "Yellow Cab #418 · Toyota Camry Hybrid",
+        "star1Filled": true,
+        "star2Filled": true,
+        "star3Filled": true,
+        "star4Filled": true,
+        "star5Filled": true,
+        "tip0Selected": false,
+        "tip2Selected": true,
+        "tip5Selected": false,
+        "tip10Selected": false,
+        "isSubmitting": false,
+        "submitError": "",
+        "feedbackResponse": null
+      },
+      "bindings": [
+        {
+          "id": "hydrate-completion-summary",
+          "type": "javascript",
+          "inputs": [
+            "$app.activeTrip",
+            "$app.selectedDestination",
+            "$app.selectedProduct"
+          ],
+          "script": "const app = state.$app || {}; const trip = inputs['$app.activeTrip'] || app.activeTrip || {}; const dest = trip.dropoff || inputs['$app.selectedDestination'] || app.selectedDestination || {}; const prod = inputs['$app.selectedProduct'] || app.selectedProduct || {}; const drv = trip.driver || {}; const base = typeof trip.fare === 'number' ? trip.fare : (typeof prod.price === 'number' ? prod.price : 18.5); return { state: { baseFare: base, baseFareText: '$' + base.toFixed(2), destinationName: dest.name || 'Your Destination', driverName: drv.name || 'Your Taxi Driver', driverVehicle: drv.vehicle || 'Classic Yellow Cab' } };"
+        },
+        {
+          "id": "compute-rating-tip-state",
+          "type": "javascript",
+          "inputs": [
+            "rating",
+            "tipAmount",
+            "baseFare"
+          ],
+          "script": "const r = Math.max(1, Math.min(5, Number(inputs.rating || 5))); const tip = Number(inputs.tipAmount || 0); const base = Number(inputs.baseFare || 0); const labels = ['', 'Needs improvement', 'Fair ride', 'Good ride', 'Great ride!', 'Outstanding Taxi!']; return { state: { star1Filled: r >= 1, star2Filled: r >= 2, star3Filled: r >= 3, star4Filled: r >= 4, star5Filled: r >= 5, ratingLabel: labels[r] || 'Great ride!', tip0Selected: tip === 0, tip2Selected: tip === 2, tip5Selected: tip === 5, tip10Selected: tip === 10, totalFareText: '$' + (base + tip).toFixed(2) } };"
+        }
+      ],
+      "root": {
+        "type": "zstack",
+        "alignment": "center",
+        "inlineStyle": {
+          "padding": 20,
+          "maxWidth": "infinity",
+          "maxHeight": "infinity"
+        },
+        "children": [
+          {
+            "type": "vstack",
+            "alignment": "center",
+            "spacing": 16,
+            "style": "completionModalCard",
+            "children": [
+              {
+                "type": "vstack",
+                "alignment": "center",
+                "spacing": 8,
+                "children": [
+                  {
+                    "type": "zstack",
+                    "style": "arrivalCheckCircle",
+                    "children": [
+                      {
+                        "type": "image",
+                        "systemName": "checkmark",
+                        "inlineStyle": {
+                          "fontSize": 26,
+                          "fontWeight": "heavy",
+                          "foregroundColor": "#111827"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "You've Arrived!",
+                    "style": "title2Ink"
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{destinationName}}",
+                    "style": "subheadlineMuted",
+                    "lineLimit": 2,
+                    "multilineAlignment": "center"
+                  }
+                ]
+              },
+              {
+                "type": "hstack",
+                "alignment": "center",
+                "spacing": 10,
+                "style": "highlightCard",
+                "children": [
+                  {
+                    "type": "zstack",
+                    "style": "iconCircleStrongYellow",
+                    "inlineStyle": {
+                      "width": 36,
+                      "height": 36
+                    },
+                    "children": [
+                      {
+                        "type": "image",
+                        "systemName": "car.fill",
+                        "inlineStyle": {
+                          "fontSize": 15,
+                          "foregroundColor": "#111827"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "vstack",
+                    "alignment": "leading",
+                    "spacing": 2,
+                    "children": [
+                      {
+                        "type": "text",
+                        "text": "{{driverName}}",
+                        "style": "subheadlineInk"
+                      },
+                      {
+                        "type": "text",
+                        "text": "{{driverVehicle}}",
+                        "style": "caption2Muted",
+                        "lineLimit": 1
+                      }
+                    ]
+                  },
+                  {
+                    "type": "spacer"
+                  },
+                  {
+                    "type": "vstack",
+                    "alignment": "trailing",
+                    "spacing": 1,
+                    "children": [
+                      {
+                        "type": "text",
+                        "text": "{{baseFareText}}",
+                        "style": "headlineInk"
+                      },
+                      {
+                        "type": "text",
+                        "text": "Base fare",
+                        "style": "caption2Muted"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "vstack",
+                "alignment": "center",
+                "spacing": 6,
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Rate your Taxi driver",
+                    "style": "subheadlineInk"
+                  },
+                  {
+                    "type": "hstack",
+                    "spacing": 6,
+                    "children": [
+                      {
+                        "type": "image",
+                        "systemName": "star.fill",
+                        "style": "starUnselected",
+                        "styleWhen": [
+                          {
+                            "condition": "star1Filled",
+                            "style": "starSelected"
+                          }
+                        ],
+                        "onTap": {
+                          "type": "animate",
+                          "animation": "snappy",
+                          "action": {
+                            "type": "setState",
+                            "key": "rating",
+                            "value": 1
+                          }
+                        }
+                      },
+                      {
+                        "type": "image",
+                        "systemName": "star.fill",
+                        "style": "starUnselected",
+                        "styleWhen": [
+                          {
+                            "condition": "star2Filled",
+                            "style": "starSelected"
+                          }
+                        ],
+                        "onTap": {
+                          "type": "animate",
+                          "animation": "snappy",
+                          "action": {
+                            "type": "setState",
+                            "key": "rating",
+                            "value": 2
+                          }
+                        }
+                      },
+                      {
+                        "type": "image",
+                        "systemName": "star.fill",
+                        "style": "starUnselected",
+                        "styleWhen": [
+                          {
+                            "condition": "star3Filled",
+                            "style": "starSelected"
+                          }
+                        ],
+                        "onTap": {
+                          "type": "animate",
+                          "animation": "snappy",
+                          "action": {
+                            "type": "setState",
+                            "key": "rating",
+                            "value": 3
+                          }
+                        }
+                      },
+                      {
+                        "type": "image",
+                        "systemName": "star.fill",
+                        "style": "starUnselected",
+                        "styleWhen": [
+                          {
+                            "condition": "star4Filled",
+                            "style": "starSelected"
+                          }
+                        ],
+                        "onTap": {
+                          "type": "animate",
+                          "animation": "snappy",
+                          "action": {
+                            "type": "setState",
+                            "key": "rating",
+                            "value": 4
+                          }
+                        }
+                      },
+                      {
+                        "type": "image",
+                        "systemName": "star.fill",
+                        "style": "starUnselected",
+                        "styleWhen": [
+                          {
+                            "condition": "star5Filled",
+                            "style": "starSelected"
+                          }
+                        ],
+                        "onTap": {
+                          "type": "animate",
+                          "animation": "snappy",
+                          "action": {
+                            "type": "setState",
+                            "key": "rating",
+                            "value": 5
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{ratingLabel}}",
+                    "style": "caption2Amber"
+                  }
+                ]
+              },
+              {
+                "type": "vstack",
+                "alignment": "center",
+                "spacing": 8,
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Add a tip for {{driverName}}",
+                    "style": "subheadlineInk"
+                  },
+                  {
+                    "type": "hstack",
+                    "spacing": 8,
+                    "children": [
+                      {
+                        "type": "text",
+                        "text": "No tip",
+                        "style": "tipChip",
+                        "styleWhen": [
+                          {
+                            "condition": "tip0Selected",
+                            "style": "tipChipSelected"
+                          }
+                        ],
+                        "onTap": {
+                          "type": "animate",
+                          "animation": "snappy",
+                          "action": {
+                            "type": "setState",
+                            "key": "tipAmount",
+                            "value": 0
+                          }
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "text": "$2",
+                        "style": "tipChip",
+                        "styleWhen": [
+                          {
+                            "condition": "tip2Selected",
+                            "style": "tipChipSelected"
+                          }
+                        ],
+                        "onTap": {
+                          "type": "animate",
+                          "animation": "snappy",
+                          "action": {
+                            "type": "setState",
+                            "key": "tipAmount",
+                            "value": 2
+                          }
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "text": "$5",
+                        "style": "tipChip",
+                        "styleWhen": [
+                          {
+                            "condition": "tip5Selected",
+                            "style": "tipChipSelected"
+                          }
+                        ],
+                        "onTap": {
+                          "type": "animate",
+                          "animation": "snappy",
+                          "action": {
+                            "type": "setState",
+                            "key": "tipAmount",
+                            "value": 5
+                          }
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "text": "$10",
+                        "style": "tipChip",
+                        "styleWhen": [
+                          {
+                            "condition": "tip10Selected",
+                            "style": "tipChipSelected"
+                          }
+                        ],
+                        "onTap": {
+                          "type": "animate",
+                          "animation": "snappy",
+                          "action": {
+                            "type": "setState",
+                            "key": "tipAmount",
+                            "value": 10
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "divider"
+              },
+              {
+                "type": "hstack",
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Total Paid",
+                    "style": "subheadlineMuted"
+                  },
+                  {
+                    "type": "spacer"
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{totalFareText}}",
+                    "style": "title3Ink"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "text": "{{submitError}}",
+                "style": "errorBanner",
+                "visibleWhen": "submitError"
+              },
+              {
+                "type": "vstack",
+                "spacing": 6,
+                "children": [
+                  {
+                    "type": "button",
+                    "label": "Submit Rating & Tip",
+                    "systemImage": "checkmark.circle.fill",
+                    "style": "primaryYellowButton",
+                    "disabledWhen": "isSubmitting",
+                    "action": {
+                      "type": "httpRequest",
+                      "id": "submit-trip-feedback",
+                      "url": "https://api.taxi.local/rides/{{$app.activeTripId}}/feedback",
+                      "method": "POST",
+                      "encoding": "jsonBody",
+                      "data": {
+                        "fromState": {
+                          "rating": "rating",
+                          "tipAmount": "tipAmount",
+                          "baseFare": "baseFare"
+                        }
+                      },
+                      "responseKey": "feedbackResponse",
+                      "loadingKey": "isSubmitting",
+                      "errorKey": "submitError",
+                      "cancelPrevious": true,
+                      "onSuccess": [
+                        {
+                          "type": "javascript",
+                          "id": "finish-trip-cleanup",
+                          "script": "return { appState: { activeTripId: '', activeTrip: null, selectedDestination: null, selectedProduct: null, rideStage: 'productSelection', mapMarkers: [], mapPolylines: [], drawerDetent: 'medium' }, actions: [{ type: 'popToRoot' }] };"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "button",
+                    "label": "Skip / Dismiss",
+                    "style": "subtleGhostButton",
+                    "action": {
+                      "type": "javascript",
+                      "id": "skip-trip-feedback",
+                      "script": "return { appState: { activeTripId: '', activeTrip: null, selectedDestination: null, selectedProduct: null, rideStage: 'productSelection', mapMarkers: [], mapPolylines: [], drawerDetent: 'medium' }, actions: [{ type: 'popToRoot' }] };"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

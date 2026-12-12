@@ -76,8 +76,8 @@ Interactive multi-detent bottom drawer floating over a live background view (com
 - `cornerRadius` (`number`, optional, default `24`): Top corner radius of the drawer surface.
 - `backgroundColor` (`string`, optional): Drawer surface fill color (defaults to `systemBackground`).
 - `background` (`AGUINode`, optional): Full-bleed view rendered behind the drawer (e.g., `map` or `zstack` with `map` + floating back/status chrome).
-- `footer` (`AGUINode`, optional): Sticky bottom area pinned at the bottom of the drawer (e.g., primary CTA button) while `children` scroll above it.
-- `children` (`AGUINode[]`): Drawer body content (often a `screenSlot`, `list`, or `scroll` container).
+- `footer` (`AGUINode`, optional): Sticky bottom area pinned at the bottom of the drawer (e.g., primary CTA button).
+- `children` (`AGUINode[]`): Drawer body laid out in a non-scrolling `VStack(spacing: 0)` occupying the remaining height above `footer`. Because `drawer` does **not** wrap `children` in a `ScrollView`, you can place a `list` (with `inlineStyle: { maxHeight: "infinity" }`) directly inside `drawer.children` or inside a `screenSlot` without SwiftUI list-height collapse; wrap non-list content that may overflow in a vertical `scroll` container.
 
 ### `screenSlot` (alias `embeddedScreen`)
 Renders an embedded screen from `document.screens` inline inside another view (for example, inside a `drawer` so multiple workflow stages share a single persistent `map` in `drawer.background`).

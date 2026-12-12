@@ -28,6 +28,7 @@ class ValidatePayloadTests(unittest.TestCase):
             REPO_ROOT / "skills" / "agui-payload-authoring" / "examples" / "validated-form.json",
             REPO_ROOT / "skills" / "agui-payload-authoring" / "examples" / "blind-car-finder-app.json",
             REPO_ROOT / "skills" / "agui-payload-authoring" / "examples" / "blind-car-finder-report-received.json",
+            REPO_ROOT / "skills" / "agui-payload-authoring" / "examples" / "blind-taxi-app.json",
         ]
         for path in targets:
             with self.subTest(payload=path.name):

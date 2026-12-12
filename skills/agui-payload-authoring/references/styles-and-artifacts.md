@@ -32,8 +32,8 @@ Embedded screens in `document.screens` inherit all `document.styles` and `docume
 | `maxWidth` / `maxHeight` | `number \| "infinity"` | Flexible frame expansion. Applying `"maxWidth": "infinity"` to a `button` expands `bordered`/`borderedProminent` pills edge-to-edge. |
 | `frameAlignment` | `string` | `leading`, `center`, `trailing`, `top`, `bottom`, `topLeading`, `topTrailing`, `bottomLeading`, `bottomTrailing` |
 | `opacity` | `number` | `0.0` – `1.0` |
-| `buttonStyle` | `string` | `automatic`, `bordered`, `borderedProminent`, `plain` |
-| `ignoresSafeArea` | `boolean \| string \| string[]` | `true` (all edges), `false`, a single edge (`all`, `top`, `bottom`, `leading`, `trailing`, `horizontal`, `vertical`), or an array of edges. Essential for full-bleed `map` backgrounds and dimmed `overlay` backdrops. |
+| `buttonStyle` | `string` | `automatic`, `bordered`, `borderedProminent`, `plain`. Use `"plain"` with explicit `backgroundColor`, `foregroundColor`, `padding`, `cornerRadius`, and `maxWidth: "infinity"` for custom brand-colored full-width CTA pills (styles apply inside the tappable button bounds); `"borderedProminent"` uses the native system accent pill. |
+| `ignoresSafeArea` | `boolean \| string \| string[]` | `true` (all edges), `false`, a single edge (`all`, `top`, `bottom`, `leading`, `trailing`, `horizontal`, `vertical`), or an array of edges. Expands the node's own frame into safe areas—use directly on full-bleed `map` views, or on a dedicated empty background `vstack` inside a `zstack` so foreground content stays inside safe areas. |
 
 ---
 

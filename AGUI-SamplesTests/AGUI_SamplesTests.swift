@@ -298,6 +298,181 @@ final class AGUI_SamplesTests: XCTestCase {
         XCTAssertTrue(blindD["thankYouDetail"]?.stringValue?.contains("Audi") ?? false)
     }
 
+    // MARK: - Clean-Room Blind Taxi App End-to-End Test (v0.3)
+
+    @MainActor
+    func testCleanRoomBlindTaxiAppDecodesAndRunsEndToEndFlow() async throws {
+        let testBundle = Bundle(for: AGUI_SamplesTests.self)
+        let fileURL = try XCTUnwrap(
+            testBundle.url(forResource: "blind-taxi-app", withExtension: "json"),
+            "Missing blind-taxi-app.json in AGUI-SamplesTests bundle"
+        )
+        let doc = try AGUICoder.decode(try Data(contentsOf: fileURL))
+
+        // 1. Structural & v0.3 contract checks
+        XCTAssertEqual(doc.schemaVersion, "0.3")
+        XCTAssertEqual(doc.id, "taxi-ride-app")
+        XCTAssertEqual(doc.title, "Taxi")
+        XCTAssertEqual(doc.permissions.map(\.type), [.locationWhenInUse])
+        XCTAssertEqual(Set(doc.persistedAppStateKeys), Set(["savedHome", "savedWork"]))
+        XCTAssertEqual(doc.mockServices.count, 5)
+        for screenID in ["locationEditor", "rideFlow", "productSelection", "confirmation", "onTrip", "tripComplete"] {
+            XCTAssertNotNil(doc.screens[screenID], "Missing embedded screen '\(screenID)'")
+        }
+        assertZeroUnknowns(in: doc, fileName: "blind-taxi-app.json")
+
+        // Verify shared matchedGeometryId hero exists on both Home root and Location Editor
+        XCTAssertTrue(doc.root.collectMatchedGeometryIDs().contains("whereToHero"))
+        let editorDoc = try XCTUnwrap(doc.makeScreenDocument(screenId: "locationEditor"))
+        XCTAssertTrue(editorDoc.root.collectMatchedGeometryIDs().contains("whereToHero"))
+
+        // 2. Verify Home screen reactive shortcuts with isolated UserDefaults
+        let suiteName = "com.cescofry.AGUI.tests.taxi.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let appState = AGUIAppStateStore(document: doc, userDefaults: defaults)
+        let homeStore = AGUIStateStore(initialValues: doc.state, bindings: doc.bindings, appState: appState)
+        homeStore.activate()
+        XCTAssertEqual(homeStore["hasSavedHome"], .bool(false))
+        XCTAssertEqual(homeStore["homeShortcutTitle"], .string("Set Home"))
+
+        // Simulate saving Home & Work from Location Editor (via swipe or long-press tooltip)
+        let savedHome: AGUIValue = .object([
+            "id": .string("place-ferry"),
+            "name": .string("Ferry Building Marketplace"),
+            "address": .string("1 Ferry Building, Embarcadero, San Francisco"),
+            "latitude": .double(37.7955),
+            "longitude": .double(-122.3937)
+        ])
+        let savedWork: AGUIValue = .object([
+            "id": .string("place-salesforce"),
+            "name": .string("Salesforce Transit Center & Park"),
+            "address": .string("425 Mission St, Financial District, San Francisco"),
+            "latitude": .double(37.7897),
+            "longitude": .double(-122.3969)
+        ])
+        appState.set("savedHome", to: savedHome)
+        appState.set("savedWork", to: savedWork)
+
+        XCTAssertEqual(homeStore["hasSavedHome"], .bool(true))
+        XCTAssertEqual(homeStore["homeShortcutTitle"], .string("Ferry Building Marketplace"))
+        XCTAssertEqual(homeStore["hasSavedWork"], .bool(true))
+        XCTAssertEqual(homeStore["workShortcutTitle"], .string("Salesforce Transit Center & Park"))
+
+        // Confirm persistence across a fresh AGUIAppStateStore instance
+        let reloadedAppState = AGUIAppStateStore(document: doc, userDefaults: defaults)
+        XCTAssertEqual(reloadedAppState.value(forPath: "savedHome.name"), .string("Ferry Building Marketplace"))
+        XCTAssertEqual(reloadedAppState.value(forPath: "savedWork.name"), .string("Salesforce Transit Center & Park"))
+
+        // 3. Exercise all 5 in-process mockServices endpoints end-to-end
+        let mockController = AGUIMockServiceNetworkController(
+            endpoints: doc.mockServices,
+            initialState: doc.mockServerState
+        )
+
+        // 3a. GET /places/search?q=airport
+        let searchResp = try await mockController.send(AGUINetworkRequest(
+            url: "https://api.taxi.local/places/search",
+            method: .get,
+            parameters: ["q": .string("airport")]
+        ))
+        XCTAssertEqual(searchResp.statusCode, 200)
+        let searchValue = try JSONDecoder().decode(AGUIValue.self, from: searchResp.data)
+        let foundItems = try XCTUnwrap(searchValue.objectValue?["items"]?.arrayValue)
+        XCTAssertTrue(foundItems.contains { $0.objectValue?["id"] == .string("place-sfo") })
+
+        // 3b. POST /quotes
+        let pickupObj = appState["pickupPlace"] ?? .object([
+            "name": .string("Downtown SF"),
+            "latitude": .double(37.7897),
+            "longitude": .double(-122.4014)
+        ])
+        let dropoffObj = try XCTUnwrap(foundItems.first)
+        let quotesResp = try await mockController.send(AGUINetworkRequest(
+            url: "https://api.taxi.local/quotes",
+            method: .post,
+            parameters: ["pickup": pickupObj, "dropoff": dropoffObj],
+            encoding: .jsonBody
+        ))
+        XCTAssertEqual(quotesResp.statusCode, 200)
+        let quotesValue = try JSONDecoder().decode(AGUIValue.self, from: quotesResp.data)
+        let quotesList = try XCTUnwrap(quotesValue.objectValue?["quotes"]?.arrayValue)
+        XCTAssertEqual(quotesList.count, 4)
+
+        // Verify productSelection reactive projection expands the tapped product
+        let productDoc = try XCTUnwrap(doc.makeScreenDocument(screenId: "productSelection"))
+        let productStore = AGUIStateStore(initialValues: productDoc.state, bindings: productDoc.bindings, appState: appState)
+        productStore.activate()
+        productStore.set("rawQuotes", to: .array(quotesList))
+        productStore.set("selectedProductId", to: .string("taxi-xl"))
+        let displayQuotes = try XCTUnwrap(productStore["displayQuotes"]?.arrayValue)
+        let selectedRow = try XCTUnwrap(displayQuotes.first { $0.objectValue?["id"] == .string("taxi-xl") })
+        XCTAssertEqual(selectedRow.objectValue?["isSelected"], .bool(true))
+        XCTAssertEqual(productStore["selectedProductName"], .string("Taxi XL"))
+
+        // 3c. POST /rides (dispatch)
+        let chosenProduct = try XCTUnwrap(quotesList.first { $0.objectValue?["id"] == .string("taxi-xl") })
+        let dispatchResp = try await mockController.send(AGUINetworkRequest(
+            url: "https://api.taxi.local/rides",
+            method: .post,
+            parameters: ["pickup": pickupObj, "dropoff": dropoffObj, "product": chosenProduct],
+            encoding: .jsonBody
+        ))
+        XCTAssertEqual(dispatchResp.statusCode, 201)
+        let createdTrip = try JSONDecoder().decode(AGUIValue.self, from: dispatchResp.data)
+        let tripId = try XCTUnwrap(createdTrip.objectValue?["tripId"]?.stringValue)
+        XCTAssertEqual(createdTrip.objectValue?["status"], .string("searching"))
+
+        // 3d. Poll GET /rides/:tripId/status across all 8 steps (searching -> en_route -> on_trip -> completed)
+        var observedPhases: [String] = []
+        var sawDriverHeading = false
+        for _ in 1...8 {
+            let pollResp = try await mockController.send(AGUINetworkRequest(
+                url: "https://api.taxi.local/rides/\(tripId)/status",
+                method: .get
+            ))
+            XCTAssertEqual(pollResp.statusCode, 200)
+            let pollVal = try JSONDecoder().decode(AGUIValue.self, from: pollResp.data)
+            let status = try XCTUnwrap(pollVal.objectValue?["status"]?.stringValue)
+            observedPhases.append(status)
+            if let heading = pollVal.objectValue?["driverLocation"]?.objectValue?["heading"]?.doubleValue {
+                XCTAssertGreaterThanOrEqual(heading, 0)
+                XCTAssertLessThan(heading, 360)
+                sawDriverHeading = true
+            }
+        }
+        XCTAssertEqual(observedPhases, [
+            "searching",
+            "en_route", "en_route", "en_route",
+            "on_trip", "on_trip", "on_trip",
+            "completed"
+        ])
+        XCTAssertTrue(sawDriverHeading)
+
+        // 3e. Verify tripComplete rating & tip reactive calculation + POST /rides/:tripId/feedback
+        let completeDoc = try XCTUnwrap(doc.makeScreenDocument(screenId: "tripComplete"))
+        appState.set("activeTrip", to: createdTrip)
+        let completeStore = AGUIStateStore(initialValues: completeDoc.state, bindings: completeDoc.bindings, appState: appState)
+        completeStore.activate()
+        completeStore.set("rating", to: .int(4))
+        completeStore.set("tipAmount", to: .int(5))
+        XCTAssertEqual(completeStore["star4Filled"], .bool(true))
+        XCTAssertEqual(completeStore["star5Filled"], .bool(false))
+        XCTAssertEqual(completeStore["tip5Selected"], .bool(true))
+
+        let feedbackResp = try await mockController.send(AGUINetworkRequest(
+            url: "https://api.taxi.local/rides/\(tripId)/feedback",
+            method: .post,
+            parameters: ["rating": .int(4), "tipAmount": .int(5)],
+            encoding: .jsonBody
+        ))
+        XCTAssertEqual(feedbackResp.statusCode, 200)
+        let feedbackVal = try JSONDecoder().decode(AGUIValue.self, from: feedbackResp.data)
+        XCTAssertEqual(feedbackVal.objectValue?["ok"], .bool(true))
+        XCTAssertNotNil(feedbackVal.objectValue?["totalPaidText"]?.stringValue)
+    }
+
     private func assertZeroUnknowns(in document: AGUIDocument, fileName: String) {
         func checkActions(_ actions: [AGUIAction]) {
             for action in actions {

@@ -20,8 +20,9 @@ struct AGUINodeView: View {
             if isVisible {
                 let resolvedStyle = document.resolvedStyle(for: node, store: store, scope: scope)
                 let isDisabled = node.disabledWhen.map { store.evaluateCondition($0, scope: scope) } ?? false
-                renderKind(resolvedStyle: resolvedStyle)
-                    .aguiStyle(resolvedStyle)
+                let stylesButtonLabelInternally = isCustomPlainButton(resolvedStyle: resolvedStyle)
+                renderKind(resolvedStyle: resolvedStyle, stylesButtonLabelInternally: stylesButtonLabelInternally)
+                    .modifier(OptionalStyleModifier(style: resolvedStyle, enabled: !stylesButtonLabelInternally))
                     .modifier(OptionalTapActionModifier(
                         actions: node.onTap,
                         isDisabled: isDisabled,
@@ -49,8 +50,15 @@ struct AGUINodeView: View {
         .modifier(OptionalVisibilityAnimationModifier(animation: node.animation, isVisible: isVisible))
     }
 
+    private func isCustomPlainButton(resolvedStyle: AGUIStyle) -> Bool {
+        if case .button = node.kind, resolvedStyle.buttonStyle == .plain {
+            return true
+        }
+        return false
+    }
+
     @ViewBuilder
-    private func renderKind(resolvedStyle: AGUIStyle) -> some View {
+    private func renderKind(resolvedStyle: AGUIStyle, stylesButtonLabelInternally: Bool) -> some View {
         switch node.kind {
         case .vstack(let spacing, let alignment, let children):
             VStack(
@@ -191,17 +199,29 @@ struct AGUINodeView: View {
             Button(role: role?.swiftUIRole) {
                 store.execute(actions, context: actionContext)
             } label: {
-                Group {
-                    if let systemImage {
-                        Label(resolvedLabel, systemImage: store.interpolate(systemImage, scope: actionContext.scope))
-                    } else {
-                        Text(resolvedLabel)
+                if stylesButtonLabelInternally {
+                    Group {
+                        if let systemImage {
+                            Label(resolvedLabel, systemImage: store.interpolate(systemImage, scope: actionContext.scope))
+                        } else {
+                            Text(resolvedLabel)
+                        }
                     }
+                    .aguiStyle(resolvedStyle)
+                    .contentShape(Rectangle())
+                } else {
+                    Group {
+                        if let systemImage {
+                            Label(resolvedLabel, systemImage: store.interpolate(systemImage, scope: actionContext.scope))
+                        } else {
+                            Text(resolvedLabel)
+                        }
+                    }
+                    .frame(
+                        maxWidth: resolvedStyle.maxWidth?.cgFloatValue,
+                        alignment: resolvedStyle.frameAlignment?.swiftUIAlignment ?? .center
+                    )
                 }
-                .frame(
-                    maxWidth: resolvedStyle.maxWidth?.cgFloatValue,
-                    alignment: resolvedStyle.frameAlignment?.swiftUIAlignment ?? .center
-                )
             }
             .aguiButtonStyle(resolvedStyle.buttonStyle)
 
@@ -549,6 +569,20 @@ private struct OptionalVisibilityAnimationModifier: ViewModifier {
     func body(content: Content) -> some View {
         if let animation {
             content.animation(animation.swiftUIAnimation, value: isVisible)
+        } else {
+            content
+        }
+    }
+}
+
+private struct OptionalStyleModifier: ViewModifier {
+    let style: AGUIStyle
+    let enabled: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if enabled {
+            content.aguiStyle(style)
         } else {
             content
         }

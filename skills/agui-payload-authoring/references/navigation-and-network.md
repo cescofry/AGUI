@@ -31,7 +31,7 @@ In addition to per-screen `state`, a document can declare mini-app-wide observab
 ### `navigationBarDisplayMode`
 Optional on both top-level `document` and individual `screens[id]`:
 - `"automatic"` | `"inline"` | `"large"` | `"hidden"`
-- Use `"hidden"` on full-bleed map/drawer screens or full-screen custom chrome layouts.
+- Use `"hidden"` on full-bleed map/drawer screens or full-screen custom chrome layouts. When `"hidden"` is used on the root screen of a hosted mini-app on iOS, the host container automatically reserves a slim translucent escape/inspector strip via safe-area inset so users can always dismiss or inspect the mini-app without overlapping your custom header; pushed screens and overlays remain 100% edge-to-edge.
 
 ### `navigate` Action
 ```json
@@ -214,6 +214,7 @@ AGUI enforces **strict per-mini-app permission gating** intersected with iOS/mac
    - `$location.authorized`: `boolean`
    - `$location.miniAppStatus` / `$location.osStatus`: individual status strings
    - `$location.latitude`, `$location.longitude`, `$location.accuracy`, `$location.heading`, `$location.timestamp`: populated **only** when `$location.authorized === true` (otherwise `null`).
+   - Note: `map.showsUserLocation: true` renders MapKit's native user dot whenever the mini-app is authorized, whereas `$location` coordinate streaming (`startLocationUpdates`) is lifecycle-scoped per screen (auto-stopped on `willDeactivate`). If a pushed screen also needs live `$location` coordinates in JS, call `startLocationUpdates` idempotently in that screen's `willActivate` when `state.$location.authorized` is true.
    - Always provide sensible fallback coordinates so the mini-app stays 100% functional if the user denies location access or runs in a simulator without a GPS fix!
 
 ---

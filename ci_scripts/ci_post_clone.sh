@@ -14,4 +14,5 @@ python3 -B "$SCRIPTS_DIR/validate_payload.py" --strict \
   "$REPO_ROOT/AGUI-Samples/Samples/remote-demo.json" \
   "$REPO_ROOT/skills/agui-payload-authoring/examples/validated-form.json" \
   "$REPO_ROOT/skills/agui-payload-authoring/examples/blind-car-finder-app.json" \
-  "$REPO_ROOT/skills/agui-payload-authoring/examples/blind-car-finder-report-received.json"
+  "$REPO_ROOT/skills/agui-payload-authoring/examples/blind-car-finder-report-received.json" \
+  "$REPO_ROOT/skills/agui-payload-authoring/examples/blind-taxi-app.json"

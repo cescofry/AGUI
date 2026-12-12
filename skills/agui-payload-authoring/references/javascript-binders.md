@@ -21,14 +21,14 @@ All JavaScript in AGUI executes inside an isolated, strict-mode `JavaScriptCore`
   "id": "compute-summary",
   "type": "javascript",
   "inputs": ["selectedTierId", "$app.savedHome"],
-  "script": "const tier = (state.tiers || []).find(t => t.id === inputs.selectedTierId); return { state: { summaryTitle: tier ? tier.name : 'Choose an option' } };"
+  "script": "const tier = (state.tiers || []).find(t => t.id === inputs.selectedTierId); const home = inputs['$app.savedHome'] || (state.$app && state.$app.savedHome); return { state: { summaryTitle: tier ? tier.name : (home ? home.name : 'Choose an option') } };"
 }
 ```
 
 - **Function signature:** `(inputs, state, input)`
-  - `inputs`: Dictionary mapping each declared key/path in `binding.inputs` to its resolved current value (`null` if missing).
+  - `inputs`: Dictionary mapping each declared key/path in `binding.inputs` (using the exact string key, e.g. `inputs["$app.savedHome"]` for `"$app.savedHome"`) to its resolved current value (`null` if missing).
   - `state`: Current screen-local state dictionary, plus:
-    - `state.$app` — mini-app shared app state object (when non-empty)
+    - `state.$app` — mini-app shared app state object (when non-empty; e.g. `state.$app.savedHome`)
     - `state.$location` — current location status & coordinates object (when synced)
   - `input`: Screen activation input dictionary (`$input` from `navigate.data` or `screenSlot.data`).
 - **Triggering:**

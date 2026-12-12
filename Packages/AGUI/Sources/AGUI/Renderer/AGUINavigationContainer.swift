@@ -104,6 +104,11 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
                         rootAccessory()
                     }
                 }
+                .modifier(HiddenRootHostBarModifier(
+                    isHiddenBar: document.navigationBarDisplayMode == .hidden,
+                    onDismiss: onDismiss,
+                    rootAccessory: rootAccessory
+                ))
                 .navigationDestination(for: AGUINavigationRoute.self) { route in
                     AGUIRouteDestinationView(
                         route: route,
@@ -402,5 +407,48 @@ private struct AGUIModalHostView: View {
                 resourceBundle: resourceBundle
             )
         }
+    }
+}
+
+private struct HiddenRootHostBarModifier<RootAccessory: View>: ViewModifier {
+    let isHiddenBar: Bool
+    let onDismiss: (() -> Void)?
+    let rootAccessory: () -> RootAccessory
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if isHiddenBar, let onDismiss {
+            content
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    HStack(spacing: 12) {
+                        Button {
+                            onDismiss()
+                        } label: {
+                            Label("Close", systemImage: "xmark")
+                                .font(.caption.weight(.semibold))
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .background(.ultraThinMaterial, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+
+                        Spacer()
+
+                        rootAccessory()
+                            .font(.caption.weight(.semibold))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(.ultraThinMaterial, in: Capsule())
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 6)
+                }
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
     }
 }
