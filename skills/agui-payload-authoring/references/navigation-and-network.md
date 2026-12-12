@@ -1,117 +1,224 @@
-# AGUI v0.2 Navigation, Network, Lifecycle & Timers Reference
+# AGUI v0.3 Navigation, Networking, Mock Services & Permissions Reference
 
-## Embedded Screens (`document.screens`)
+## 1. Shared Mini-App State (`$app`) & Persistence
 
-Define secondary screens in the top-level `"screens"` dictionary keyed by `screenId`:
+In addition to per-screen `state`, a document can declare mini-app-wide observable state shared across every screen (`root`, pushed `screens`, `modal`, `overlay`, and `screenSlot`):
 
 ```json
-"screens": {
-  "details": {
-    "title": "Car Details",
-    "state": { "secondsRemaining": 60, "offersExpired": false },
-    "styles": {},
-    "artifacts": {},
-    "lifecycle": {
-      "willActivate": [],
-      "willDeactivate": []
-    },
-    "bindings": [],
-    "root": { "type": "scroll", "children": [] }
-  }
+{
+  "id": "my-mini-app",
+  "appState": {
+    "savedPrimaryPlace": null,
+    "savedSecondaryPlace": null,
+    "activeStep": "select"
+  },
+  "persistedAppStateKeys": ["savedPrimaryPlace", "savedSecondaryPlace"]
 }
 ```
 
-- Each screen owns an **isolated `AGUIStateStore`** (parent state is never implicitly shared).
-- Each screen inherits `document.styles`, `document.artifacts`, and `document.screens` (so a pushed or modal screen can navigate to any other screen in the payload).
+- **Reading `$app`:** Use `{{$app.key}}` / `{{$app.obj.field}}` in text/URLs/colors, `"visibleWhen": "$app.flag"`, `"bind": "$app.key"`, `"itemsBind": "$app.items"`, `"inputs": ["$app.key"]` (or `"$app"` to observe any `$app` change), and `state.$app` inside JS scripts.
+- **Writing `$app`:**
+  - `{ "type": "setAppState", "key": "activeStep", "value": "confirm" }`
+  - `{ "type": "removeAppState", "key": "savedPrimaryPlace" }`
+  - Or use `setState` / `increment` / `toggle` with `"key": "$app.someKey"`
+  - Or return `{ "appState": { "activeStep": "confirm" } }` from a JS binder/action.
+- **Persistence:** Keys listed in `persistedAppStateKeys` are automatically saved to and hydrated from `UserDefaults` under `agui.miniapp.<document.id>.state.<key>`. Always give documents a stable `"id"` when using persistence.
 
 ---
 
-## Navigation Actions
+## 2. Navigation, Overlays & Matched Geometry
 
-### `navigate`
+### `navigationBarDisplayMode`
+Optional on both top-level `document` and individual `screens[id]`:
+- `"automatic"` | `"inline"` | `"large"` | `"hidden"`
+- Use `"hidden"` on full-bleed map/drawer screens or full-screen custom chrome layouts.
+
+### `navigate` Action
 ```json
 {
   "type": "navigate",
   "presentation": "push",
-  "destination": { "type": "screen", "screenId": "details", "title": "Optional Title Override" },
+  "destination": { "type": "screen", "screenId": "details", "title": "Details" },
   "data": {
-    "fromState": ["brand", "car"],
-    "static": { "origin": "startForm" }
+    "fromState": { "itemId": "$item.id", "query": "searchText" },
+    "static": { "source": "list" }
   }
 }
 ```
 
-- `presentation`: `"push"` (default) | `"modal"` (sheet wrapped in its own `NavigationStack` with a Close button)
-- `data` (optional):
-  - `fromState`: either a string array `["brand", "car"]` (copies keys with same names) OR an object map `{ "targetKey": "sourceStatePath" }` (supports dot-paths like `"submission.email"`).
-  - `static`: object of literal `AGUIValue`s (string values containing `{{...}}` are interpolated against the source screen's state). `fromState` overrides `static` on key collision.
+- **`presentation`:**
+  - `"push"` (default): Pushes onto the mini-app `NavigationStack`.
+  - `"modal"`: Presents an isolated modal sheet with its own nested `NavigationStack`.
+  - `"overlay"`: Presents a screen on top of the active `NavigationStack` inside the **same shared SwiftUI `@Namespace`**.
+    - Configure visual backdrop/animation via `overlayOptions` on the target `AGUIScreen` (or document):
+      ```json
+      "overlayOptions": {
+        "backdropDimming": 0.45,
+        "dismissOnBackdropTap": true,
+        "transition": "opacity",
+        "animation": { "type": "spring", "duration": 0.36, "bounce": 0.12 }
+      }
+      ```
+    - **Hero Morph Pattern (`matchedGeometryId`):** Give the triggering element on the underlying screen (e.g., a search pill) and the corresponding target element on the overlay screen (e.g., the focused search bar) the **same** `"matchedGeometryId": "searchBar"`. When `"presentation": "overlay"` opens or `"dismiss"` closes, SwiftUI smoothly morphs the geometry across screens!
+    - Note: Executing a `"push"` navigation automatically clears any active overlays; `"popToRoot"` clears the navigation stack, active modals, and active overlays in one step.
 
-### Destinations (`destination.type`)
+- **`destination`:**
+  - `{ "type": "screen", "screenId": "...", "title"?: "..." }`
+  - `{ "type": "remotePayload", "url": "...", "method"?: "GET|POST|PUT|PATCH|DELETE", "headers"?: {...}, "encoding"?: "automatic|query|jsonBody", "title"?: "..." }`
+  - `{ "type": "webView", "url": "...", "title"?: "..." }`
 
-1. **Embedded screen (`"screen"`):**
-   ```json
-   { "type": "screen", "screenId": "details", "title": "Optional Override" }
-   ```
-2. **Remote payload (`"remotePayload"`):**
-   Navigates **immediately** to a loading view (`ProgressView`), fetches the JSON document asynchronously via `AGUINetworkController`, and displays an error + Retry view on failure.
-   ```json
-   {
-     "type": "remotePayload",
-     "url": "https://example.com/screens/report-received.json",
-     "method": "GET",
-     "headers": { "X-Client": "AGUI" },
-     "encoding": "automatic",
-     "title": "Report Received"
-   }
-   ```
-   - `url`: absolute `http`/`https` URL or relative path (resolved against the parent payload's source URL). Supports `{{...}}` interpolation.
-   - `method`: `"GET"` (default), `"POST"`, `"PUT"`, `"PATCH"`, `"DELETE"`.
-   - `encoding`: `"automatic"` (query params for `GET`/`DELETE`, JSON body for `POST`/`PUT`/`PATCH`), `"query"`, or `"jsonBody"`.
-   - **Query parameter serialization (`GET` / `encoding: "query"`):** scalars serialize via `displayString`, `null` values are omitted, arrays emit repeated query items (`key=a&key=b`), and objects serialize as compact sorted-key JSON strings.
-   - `data` is **both** encoded into the HTTP request **and** injected into the loaded remote document's `$input` / `willActivate` `input`.
-   - **Important for static JSON hosts (e.g., GitHub Raw, S3, CDN):** Use `"method": "GET"` because static hosts reject `POST`.
-3. **In-app WebView (`"webView"`):**
-   Pushes or presents a native `WKWebView` with loading progress bar, reload, error/retry, and Open in Safari toolbar button.
-   ```json
-   {
-     "type": "webView",
-     "url": "{{carvanaURL}}",
-     "title": "Carvana Deals"
-   }
-   ```
-   - Supports `{{...}}` interpolation in `url` and `title`. Any `data` provided is safely appended as URL query items via `URLComponents`.
+- **`data` (`AGUINavigationData`):**
+  - `fromState`: Array of keys (`["a", "b"]`) or map `{ "targetKey": "sourcePath" }` (supports dot-paths, `$app.*`, `$item.*`, `$index`, `$location.*`).
+  - `static`: Dictionary of literal values (string values support `{{...}}` interpolation).
+  - Delivered to the destination screen as `$input` (and passed as `input` in JS scripts).
 
-### Stack & Modal Dismissal Actions
-- `{ "type": "pop" }` — Pops the top pushed screen (or dismisses the modal if at the modal's root).
-- `{ "type": "dismiss" }` — Dismisses the active modal (or pops / closes the mini-app root).
-- `{ "type": "popToRoot" }` — Pops all pushed screens back to the root of the current stack.
+- **Stack Dismissal Actions:**
+  - `{ "type": "pop" }`: Pops top pushed screen (or dismisses top overlay/modal if applicable).
+  - `{ "type": "dismiss" }`: Dismisses the top overlay if one is active, otherwise dismisses the modal or mini-app.
+  - `{ "type": "popToRoot" }`: Returns straight to the root screen, clearing pushed routes, modals, and overlays.
 
 ---
 
-## Passing Data (`$input`) & Lifecycle (`willActivate` / `willDeactivate`)
+## 3. All Supported Actions (`AGUIAction`)
 
-When a screen appears (both on initial mount **and** whenever it re-appears after a pushed child screen such as a `webView` pops back):
-1. Received navigation `data` is seeded immediately into `state["$input"]` (so `{{$input.brand}}` renders on frame 1 with no flicker).
-2. `lifecycle.willActivate` runs (accepts either a single `AGUIAction` object or an `[AGUIAction]` array). Inside JS actions, received data is passed as the 3rd argument `input`.
-   - **Tip for screens with timers that also push child screens:** Because `willDeactivate` cancels timers when pushing a child screen and `willActivate` runs again upon returning, write `willActivate` JS idempotently (e.g. preserve `state.secondsRemaining` instead of blindly resetting to `60` if already initialized).
-3. All reactive `bindings` evaluate once to compute initial derived state.
-
-When a screen disappears (popped, dismissed, or covered by a pushed screen):
-1. `lifecycle.willDeactivate` runs.
-2. **All active timers** on that screen are automatically cancelled so they never leak or fire in the background.
+| Action `type` | Required Keys | Optional Keys | Notes |
+| :--- | :--- | :--- | :--- |
+| `setState` | `key`, `value` | — | Writes local state (or `$app.<key>` if prefixed with `$app.`). |
+| `setAppState` | `key`, `value` | — | Writes mini-app `$app.<key>` directly. |
+| `removeAppState` | `key` | — | Removes `$app.<key>` (and its persisted entry if persisted). |
+| `increment` | `key` | `amount` (default `1`) | Adds numeric `amount` to local or `$app.` state key. |
+| `toggle` | `key` | — | Flips boolean local or `$app.` state key. |
+| `resetState` | — | — | Resets screen-local state to initial values and re-runs bindings. |
+| `sequence` | `actions` | — | Runs an ordered array of actions synchronously. |
+| `animate` | — | `animation` (default `"spring"`), `action`, `actions` | Wraps state/navigation changes inside SwiftUI `withAnimation(...)`. |
+| `navigate` | `destination` | `presentation` (`push`/`modal`/`overlay`), `data` | Navigates to screen, remote payload, or webView. |
+| `pop` / `dismiss` / `popToRoot` | — | — | Stack/overlay/modal navigation dismissal. |
+| `startTimer` | `id`, `interval` (or `delay`) | `repeats` (default `false`), `action`, `actions` | Lifecycle-scoped timer auto-cancelled on `willDeactivate`. Great for periodic polling (e.g., `interval: 4, repeats: true`). |
+| `cancelTimer` | `id` | — | Cancels a named timer. |
+| `httpRequest` (alias `fetch`) | `url` | `id`, `method`, `headers`, `data`, `encoding`, `responseKey`, `statusCodeKey`, `loadingKey`, `errorKey`, `cancelPrevious`, `onSuccess`, `onError` | Lifecycle-scoped async HTTP request updating screen or `$app.` state in place. |
+| `cancelRequest` | `id` | — | Cancels an in-flight named `httpRequest`. |
+| `requestPermission` | `permission` | `statusKey`, `onGranted`, `onDenied` | Requests per-mini-app + OS permission (`"locationWhenInUse"`). |
+| `startLocationUpdates` | — | `targetKey` | Subscribes to continuous `$location` updates (auto-stopped on `willDeactivate`). |
+| `stopLocationUpdates` | — | — | Stops active location updates. |
+| `fetchCurrentLocation` | — | `targetKey`, `onSuccess`, `onError` | One-shot location fix into `$location` (and optional `targetKey`). |
+| `javascript` (alias `js`) | `script` | `id`, `inputs`, `output` | Imperative `JavaScriptCore` execution. |
+| `custom` | `name` | `payload` | Dispatches to host-registered `AGUIActionRegistry` handler. |
 
 ---
 
-## Built-In State & Timer Actions
+## 4. In-Screen Networking (`httpRequest`)
 
-| Action `type` | Properties | Behavior |
-| :--- | :--- | :--- |
-| `setState` | `key`, `value` | Sets `state[key] = value` (any `AGUIValue`) |
-| `increment` | `key`, `amount?` (default `1`) | Adds `amount` (can be negative, e.g. `-1` for countdowns) |
-| `toggle` | `key` | Flips boolean `state[key]` |
-| `resetState` | — | Restores initial screen state (preserving `$input`) and re-evaluates bindings |
-| `sequence` | `actions` | Executes actions sequentially |
-| `startTimer` | `id`, `interval` (or `delay`), `repeats?` (default `false`), `action` or `actions` | Starts/replaces named timer; minimum interval `0.01s`; auto-cancelled on `willDeactivate` |
-| `cancelTimer` | `id` | Cancels named timer |
-| `javascript` | `id?`, `inputs?`, `script`, `output?` | Executes imperative JS (see [javascript-binders.md](./javascript-binders.md)) |
-| `custom` | `name`, `payload?` | Dispatches to host-registered Swift `AGUIActionRegistry` handler |
+Use `httpRequest` to fetch/post JSON data without leaving the current screen (e.g., submitting a form, dispatching a request, or polling live status inside a repeating `startTimer`):
+
+```json
+{
+  "type": "httpRequest",
+  "id": "poll-status",
+  "url": "https://api.example.local/jobs/{{$app.activeJobId}}/status",
+  "method": "GET",
+  "responseKey": "latestStatus",
+  "loadingKey": "isPolling",
+  "errorKey": "pollError",
+  "cancelPrevious": true,
+  "onSuccess": [
+    {
+      "type": "javascript",
+      "id": "apply-poll",
+      "inputs": ["latestStatus"],
+      "script": "const s = inputs.latestStatus; if (!s) return {}; return { state: { etaText: s.etaMinutes + ' min', progress: s.progress } };"
+    }
+  ]
+}
+```
+
+- **URL & header interpolation:** Both `url` and `headers` resolve `{{...}}` tokens against local state, `$app`, `$input`, `$item`, `$index`, and `$location`.
+- **Stale-response protection:** Providing `"id"` cancels any superseded in-flight request with the same ID (`cancelPrevious` defaults to `true` when `id` is set) and drops out-of-order completions.
+- **Lifecycle safety:** All in-flight `httpRequest`s are automatically cancelled on `willDeactivate` / deinit.
+
+---
+
+## 5. In-Process Mock Services (`mockServices` & `mockServerState`)
+
+Self-contained mini-apps can declare a stateful simulated backend directly inside the JSON document—no external server required! Matched `httpRequest`, `dataSource.remote`, and `remotePayload` calls are intercepted in-process by `AGUIMockServiceNetworkController`, logged to the host Network Inspector, and evaluated in an isolated `JavaScriptCore` context with persistent per-mini-app `serverState`. Non-matching URLs pass through untouched to `URLSession`.
+
+```json
+"mockServerState": {
+  "nextOrderId": 100,
+  "orders": {}
+},
+"mockServices": [
+  {
+    "id": "create-order",
+    "method": "POST",
+    "host": "api.example.local",
+    "pathPattern": "/orders",
+    "delayMs": 250,
+    "script": "const id = 'ord-' + (serverState.nextOrderId++); serverState.orders[id] = { id: id, item: request.body.item, step: 0 }; return { status: 201, body: serverState.orders[id] };"
+  },
+  {
+    "id": "poll-order",
+    "method": "GET",
+    "host": "api.example.local",
+    "pathPattern": "/orders/:orderId/status",
+    "delayMs": 150,
+    "script": "const ord = serverState.orders[request.params.orderId]; if (!ord) return { status: 404, body: { error: 'Not found' } }; ord.step += 1; return { id: ord.id, step: ord.step, done: ord.step >= 3 };"
+  }
+]
+```
+
+- **Endpoint Fields:**
+  - `id` (`string`, optional): Identifier for diagnostics.
+  - `method` (`"GET" | "POST" | "PUT" | "PATCH" | "DELETE"`, optional — omit to match any HTTP method).
+  - `host` (`string`, optional — omit to match any host; recommend using a dedicated fake host like `"api.example.local"`).
+  - `pathPattern` (`string`, **required**): Supports exact segments, `:param` captures (exposed as `request.params.<param>`), single-segment `*`, and trailing wildcard `**`.
+  - `delayMs` (`integer`, optional): Simulated network latency in milliseconds.
+  - `script` (`string`, **required**): Synchronous JS handler receiving `(request, serverState)`.
+- **Handler Contract:** See [javascript-binders.md](javascript-binders.md#5-mock-service-handlers-mockservices) for exact `request` fields and return envelopes (both in-place `serverState` mutation and explicit `{ status, headers, body, serverState }` envelopes).
+
+---
+
+## 6. Per-Mini-App Permissions & Live `$location`
+
+AGUI enforces **strict per-mini-app permission gating** intersected with iOS/macOS `CLLocationManager` authorization:
+
+1. **Declare in top-level `document.permissions`:**
+   ```json
+   "permissions": [
+     {
+       "type": "locationWhenInUse",
+       "purpose": "Show your current position on the map and set nearby pickup points."
+     }
+   ]
+   ```
+   (Alias `"location"` also decodes to `"locationWhenInUse"`.)
+
+2. **Request at runtime (e.g., on screen `willActivate` or button tap):**
+   ```json
+   {
+     "type": "requestPermission",
+     "permission": "locationWhenInUse",
+     "statusKey": "locationStatus",
+     "onGranted": [
+       { "type": "startLocationUpdates" }
+     ],
+     "onDenied": [
+       { "type": "setState", "key": "usingFallbackLocation", "value": true }
+     ]
+   }
+   ```
+   - The host displays a native per-mini-app consent alert displaying `document.title` and `purpose` before prompting the OS permission sheet.
+   - Grants are stored per `document.id`; revoking one mini-app never affects another.
+
+3. **Read `$location` anywhere in state/interpolation/JS:**
+   - `$location.status`: `"notDetermined"` | `"authorized"` | `"denied"` | `"restricted"` (effective intersection of mini-app + OS status)
+   - `$location.authorized`: `boolean`
+   - `$location.miniAppStatus` / `$location.osStatus`: individual status strings
+   - `$location.latitude`, `$location.longitude`, `$location.accuracy`, `$location.heading`, `$location.timestamp`: populated **only** when `$location.authorized === true` (otherwise `null`).
+   - Always provide sensible fallback coordinates so the mini-app stays 100% functional if the user denies location access or runs in a simulator without a GPS fix!
+
+---
+
+## 7. Lifecycle Hooks (`willActivate` / `willDeactivate`)
+
+- `willActivate`: Runs when a screen mounts **and** when it re-appears after a pushed child screen pops back (before the initial reactive binding pass). Keep `willActivate` scripts **idempotent** (e.g., guard one-time initialization with a boolean flag).
+- `willDeactivate`: Runs when a screen disappears (covered by push, popped, dismissed, or swapped out of a `screenSlot`). Automatically cancels all screen timers (`startTimer`), in-flight `httpRequest`s, and active location update subscriptions (`startLocationUpdates`).

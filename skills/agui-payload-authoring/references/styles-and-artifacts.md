@@ -1,67 +1,111 @@
-# AGUI v0.2 Styles & Artifacts Reference
+# AGUI v0.3 Styles & Artifacts Reference
 
-## Style Resolution & Inheritance
+## 1. Style Resolution & Precedence
 
-1. Named styles live in `document.styles` (and optionally `screen.styles`).
-2. Embedded screens in `document.screens` automatically inherit all `document.styles`; any style with the same key in `screen.styles` replaces the parent entry.
-3. On any node, styles merge left-to-right: `node.style` → each item in `node.styles` → `node.inlineStyle`. Later non-nil properties override earlier ones.
+Each node resolves styles in deterministic left-to-right order (later properties override earlier ones):
+1. `node.style` (named entry in `screen.styles` or inherited `document.styles`)
+2. `node.styles` (array of named styles merged in order)
+3. `node.inlineStyle` (inline `AGUIStyle` object)
+4. `node.styleWhen` (array of `{ "condition": "...", "style"?, "styles"?, "inlineStyle"? }` — every entry whose `condition` evaluates truthy is merged on top in order)
+5. Dynamic color interpolation: `foregroundColor`, `backgroundColor`, `borderColor`, and `shadow.color` support `{{...}}` templates (including `{{$app.*}}` and `{{$item.*}}`), resolved live after style merging.
 
-## `AGUIStyle` Properties
-
-| Property | Accepted Values | Notes |
-| :--- | :--- | :--- |
-| `font` | `"largeTitle"`, `"title"`, `"title2"`, `"title3"`, `"headline"`, `"subheadline"`, `"body"`, `"callout"`, `"caption"`, `"footnote"` | Dynamic Type semantic font |
-| `fontSize` | `number` (points) | Explicit system font size (overrides `font`) |
-| `fontWeight` | `"ultraLight"`, `"thin"`, `"light"`, `"regular"`, `"medium"`, `"semibold"`, `"bold"`, `"heavy"`, `"black"` | Applied to both semantic and sized fonts |
-| `foregroundColor` | Named color or `#RGB` / `#RRGGBB` / `#RRGGBBAA` | Text/icon tint |
-| `backgroundColor` | Named color or hex | Background fill (clipped by `cornerRadius`) |
-| `padding` | `number` (all edges) OR `{ "top"?: n, "leading"?: n, "bottom"?: n, "trailing"?: n }` | Applied inside background/border |
-| `cornerRadius` | `number` | Clips background and border stroke |
-| `borderColor` | Named color or hex | Rounded rectangle border color |
-| `borderWidth` | `number` (default `1` when `borderColor` is set) | Stroke width in points |
-| `width`, `height` | `number` | Fixed frame size |
-| `maxWidth`, `maxHeight` | `number` OR `"infinity"` | Flexible expansion (use `"maxWidth": "infinity"` for full-width cards, banners, and full-width `bordered`/`borderedProminent` buttons) |
-| `frameAlignment` | `"leading"`, `"center"`, `"trailing"`, `"top"`, `"bottom"`, `"topLeading"`, `"topTrailing"`, `"bottomLeading"`, `"bottomTrailing"` | Alignment inside explicit/max frame |
-| `opacity` | `number` (`0.0` – `1.0`) | View opacity |
-| `buttonStyle` | `"automatic"`, `"bordered"`, `"borderedProminent"`, `"plain"` | SwiftUI button style (applies to `button` nodes) |
-
-### Supported Named Colors
-- Semantic: `primary`, `secondary`, `tertiary`, `accent`, `systemBackground`, `secondarySystemBackground`, `tertiarySystemBackground`, `clear`
-- Standard: `red`, `orange`, `yellow`, `green`, `mint`, `teal`, `cyan`, `blue`, `indigo`, `purple`, `pink`, `brown`, `gray`, `white`, `black`
-- Hex: `#RGB`, `#RRGGBB`, `#RRGGBBAA` (e.g. `"#FF3B301F"` for translucent red banner fills)
+Embedded screens in `document.screens` inherit all `document.styles` and `document.artifacts`, and can add or override entries locally in `screen.styles` / `screen.artifacts`.
 
 ---
 
-## Artifacts (`document.artifacts` / `screen.artifacts`)
+## 2. `AGUIStyle` Properties
 
-Artifacts declare reusable media or URL assets referenced via `artifactId`. Embedded screens inherit `document.artifacts` and can override or add keys.
+| Property | Type | Accepted Values & Notes |
+| :--- | :--- | :--- |
+| `font` | `string` | `largeTitle`, `title`, `title2`, `title3`, `headline`, `subheadline`, `body`, `callout`, `caption`, `caption2`, `footnote` |
+| `fontSize` | `number` | Custom point size (`> 0`). Takes precedence over `font`. |
+| `fontWeight` | `string` | `ultraLight`, `thin`, `light`, `regular`, `medium`, `semibold`, `bold`, `heavy`, `black` |
+| `foregroundColor` | `string` | Color token, hex (`#RGB`, `#RRGGBB`, `#RRGGBBAA`), or `{{...}}` interpolation. |
+| `backgroundColor` | `string` | Color token, hex, or `{{...}}` interpolation. |
+| `padding` | `number \| object` | Uniform number or `{ "top": 12, "leading": 16, "bottom": 12, "trailing": 16 }`. Applied **before** background, clip, border, and shadow. |
+| `cornerRadius` | `number` | Points (`>= 0`). Clips background and rounds border. |
+| `clipShape` | `string` | `circle`, `capsule`, `roundedRectangle`. Overrides default clipping shape (also shapes `borderColor` stroke). |
+| `borderColor` | `string` | Color token, hex, or `{{...}}`. Draws an inset `.strokeBorder(...)` so full-width rows inside `list` never clip side borders! |
+| `borderWidth` | `number` | Stroke width in points (default `1` when `borderColor` is set). |
+| `shadow` | `object` | `{ "color"?: string, "radius"?: number (default 8), "x"?: number, "y"?: number }`. Applied outside the clipped shape. |
+| `width` / `height` | `number` | Fixed frame dimensions in points (`>= 0`). |
+| `maxWidth` / `maxHeight` | `number \| "infinity"` | Flexible frame expansion. Applying `"maxWidth": "infinity"` to a `button` expands `bordered`/`borderedProminent` pills edge-to-edge. |
+| `frameAlignment` | `string` | `leading`, `center`, `trailing`, `top`, `bottom`, `topLeading`, `topTrailing`, `bottomLeading`, `bottomTrailing` |
+| `opacity` | `number` | `0.0` – `1.0` |
+| `buttonStyle` | `string` | `automatic`, `bordered`, `borderedProminent`, `plain` |
+| `ignoresSafeArea` | `boolean \| string \| string[]` | `true` (all edges), `false`, a single edge (`all`, `top`, `bottom`, `leading`, `trailing`, `horizontal`, `vertical`), or an array of edges. Essential for full-bleed `map` backgrounds and dimmed `overlay` backdrops. |
+
+---
+
+## 3. Supported Color Tokens
+
+- **Hex:** `#RGB`, `#RRGGBB`, `#RRGGBBAA` (e.g., `"#FFD400"`, `"#111827"`, `"#00000026"`).
+- **Semantic foreground / accent:** `primary`, `secondary`, `tertiary`, `accent`.
+- **Standard SwiftUI colors:** `red`, `orange`, `yellow`, `green`, `mint`, `teal`, `cyan`, `blue`, `indigo`, `purple`, `pink`, `brown`, `gray` (or `grey`), `white`, `black`, `clear`.
+- **Adaptive system surfaces:** `systemBackground`, `secondarySystemBackground`, `tertiarySystemBackground` (adapt automatically on iOS and macOS light/dark mode).
+
+---
+
+## 4. `styleWhen` Example (Selected Card / Expandable Row)
+
+```json
+{
+  "type": "vstack",
+  "style": "optionCard",
+  "styleWhen": [
+    {
+      "condition": "$item.isSelected",
+      "style": "optionCardSelected"
+    }
+  ],
+  "children": [
+    { "type": "text", "text": "{{$item.title}}", "style": "headline" },
+    {
+      "type": "text",
+      "text": "{{$item.details}}",
+      "visibleWhen": "$item.isSelected",
+      "transition": "opacity"
+    }
+  ]
+}
+```
+
+Pair `styleWhen` and `visibleWhen` toggles with an `"animate"` action (e.g. `{ "type": "animate", "animation": "snappy", "action": ... }`) so border highlights and detail expansions animate smoothly.
+
+---
+
+## 5. Artifacts (`document.artifacts` / `screen.artifacts`)
+
+Artifacts declare reusable media or external resources referenced by `artifactId` on `image`, `link`, or `webView` nodes.
 
 ```json
 "artifacts": {
-  "heroSymbol": {
+  "heroIcon": {
     "kind": "image",
-    "source": { "type": "sfSymbol", "name": "car.fill" }
+    "source": { "type": "sfSymbol", "name": "sparkles" }
   },
-  "brandBanner": {
+  "banner": {
     "kind": "image",
     "source": { "type": "url", "url": "https://example.com/banner.png" }
   },
-  "inlineIcon": {
+  "inlineThumb": {
     "kind": "image",
-    "source": { "type": "base64", "data": "data:image/png;base64,iVBORw0K..." }
+    "source": { "type": "base64", "data": "<base64-png-or-jpeg>" }
   },
-  "docsLink": {
+  "bundledLogo": {
+    "kind": "image",
+    "source": { "type": "bundle", "name": "AppLogo" }
+  },
+  "termsLink": {
     "kind": "link",
-    "source": { "type": "url", "url": "https://example.com/docs" }
+    "source": { "type": "url", "url": "https://example.com/terms" }
   }
 }
 ```
 
-- `kind`: `"image"` | `"document"` | `"pdf"` | `"link"`
-- `source.type`:
-  - `"sfSymbol"` (`"name": string`)
-  - `"bundle"` (`"name": string`)
-  - `"base64"` (`"data": string` — raw base64 or `data:<mime>;base64,...`)
-  - `"url"` (`"url": string` — supports `{{...}}` state interpolation)
-
-> Tip: For dynamic remote images computed in state (such as a selected product or car photo), you can bind `"url": "{{carImageURL}}"` directly on an `"image"` node without declaring a separate artifact.
+- Supported `kind`: `"image"`, `"document"`, `"pdf"`, `"link"`.
+- Supported `source.type`:
+  - `"sfSymbol"` (`name`)
+  - `"bundle"` (`name`)
+  - `"base64"` (`data`)
+  - `"url"` (`url` — supports `{{...}}` interpolation when rendered in `image`)

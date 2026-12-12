@@ -1,85 +1,102 @@
-# AGUI v0.2 JavaScript Binders & Actions Reference
+# AGUI v0.3 JavaScript Binders, Actions & Mock Handlers Reference
 
-AGUI embeds an isolated per-screen `JavaScriptCore` (`ES6+`, `"use strict"`) engine. Use it for validation, dependent option catalogs, formatting, countdown state machines, payload preparation, and dynamic action dispatch.
-
-## Two Execution Modes
-
-### 1. Reactive Binders (`document.bindings` / `screen.bindings`)
-Declared at the document or screen root. Evaluated automatically **once after `willActivate`**, after `resetState`, and **whenever any key listed in `inputs` changes value**.
-
-```json
-{
-  "id": "validateForm",
-  "type": "javascript",
-  "inputs": ["username", "email", "country"],
-  "script": "const ok = Boolean((inputs.username || '').trim() && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(inputs.email || '') && inputs.country); return { state: { canSubmit: ok } };"
-}
-```
-
-**Single-output shorthand (`output`):**
-When computing a single state key, specify `"output"` and return the plain value directly:
-```json
-{
-  "id": "canSubmitBinder",
-  "type": "javascript",
-  "inputs": ["brand", "car"],
-  "output": "canSubmit",
-  "script": "return Boolean(inputs.brand && inputs.car);"
-}
-```
-
-### 2. Imperative JS Action (`"type": "javascript"`)
-Used inside `button.action`, `sequence`, `lifecycle.willActivate`, `lifecycle.willDeactivate`, or `startTimer.actions`:
-
-```json
-{
-  "type": "javascript",
-  "id": "hydrateDetails",
-  "script": "const brand = input.brand || ''; const car = input.car || ''; return { state: { headline: brand + ' ' + car }, actions: [{ type: 'startTimer', id: 'countdown', interval: 1, repeats: true, action: { type: 'increment', key: 'secondsLeft', amount: -1 } }] };"
-}
-```
-
-- `inputs` is optional on imperative actions; when omitted, `inputs` mirrors the full current screen state (excluding `$input`).
+All JavaScript in AGUI executes inside an isolated, strict-mode `JavaScriptCore` sandbox (`'use strict'`).
 
 ---
 
-## Script Execution Contract
+## 1. Execution Model & Sandbox Rules
 
-Every script runs inside:
-```javascript
-function(inputs, state, input) {
-  'use strict';
-  // your script body
-}
-```
-
-- **`inputs`**: Object containing the resolved values for `binding.inputs` (missing keys are `null`). Supports dot-path entries too.
-- **`state`**: Full snapshot of the current screen's state (excluding `$input`), useful for reading guard flags without subscribing to them.
-- **`input`**: The navigation activation data (`$input`) passed into this screen.
-- **Return value:**
-  - If `"output"` is set: return any JSON-compatible value (`boolean`, `number`, `string`, `array`, `object`, `null`), written to `state[output]`.
-  - If `"output"` is omitted: return `{ state?: { ... }, actions?: [ ... ], action?: { ... } }` or return `undefined` for a no-op.
-- **Diagnostics:** `console.log(...)`, `console.warn(...)`, and `console.error(...)` are captured into the runtime log store (visible in `AGUI-Samples` → Inspect → **JS Logs**).
-- **Error isolation:** Syntax or runtime exceptions never crash the app; they are caught and logged as `.error` diagnostics.
+- **Strictly synchronous:** There is NO event loop, DOM, `window`, `setTimeout`, `setInterval`, `fetch`, `XMLHttpRequest`, or `Promise` resolution.
+  - For delays or periodic polling (e.g., every 4 seconds), use the `startTimer` action (`repeats: true`).
+  - For HTTP requests, use `httpRequest` (or `list.dataSource.remote`).
+- **Diagnostics:** `console.log(...)`, `console.warn(...)`, and `console.error(...)` forward to the host JS Logs inspector.
+- **Exception isolation:** Syntax or runtime errors are caught, logged, and never crash the app.
 
 ---
 
-## Safety & Best-Practice Patterns
+## 2. Reactive Binders (`document.bindings` / `screen.bindings`)
 
-1. **No-op suppression & cycle guard:** Unchanged state values do not re-trigger bindings, and cascades stop after **16 passes** with a warning. Still, always guard one-shot transitions so they fire once:
-   ```javascript
-   if (inputs.secondsRemaining <= 0 && !state.offersExpired) {
+```json
+{
+  "id": "compute-summary",
+  "type": "javascript",
+  "inputs": ["selectedTierId", "$app.savedHome"],
+  "script": "const tier = (state.tiers || []).find(t => t.id === inputs.selectedTierId); return { state: { summaryTitle: tier ? tier.name : 'Choose an option' } };"
+}
+```
+
+- **Function signature:** `(inputs, state, input)`
+  - `inputs`: Dictionary mapping each declared key/path in `binding.inputs` to its resolved current value (`null` if missing).
+  - `state`: Current screen-local state dictionary, plus:
+    - `state.$app` — mini-app shared app state object (when non-empty)
+    - `state.$location` — current location status & coordinates object (when synced)
+  - `input`: Screen activation input dictionary (`$input` from `navigate.data` or `screenSlot.data`).
+- **Triggering:**
+  - All reactive binders run once on screen activation (after `willActivate`).
+  - Thereafter, a binder re-runs whenever any key in `inputs` (or its parent path, or any `$app.*` key when `"$app"` is listed) changes.
+  - Up to 16 cascade passes are allowed before cycle protection halts with a warning; no-op writes are suppressed automatically.
+- **Shorthand `output` mode:** If `"output": "myKey"` (or `"output": "$app.myKey"`) is set, return a plain value directly (`return true;`) instead of `{ state, appState, actions }`.
+
+---
+
+## 3. Imperative JavaScript Actions (`type: "javascript"` / `"js"`)
+
+```json
+{
+  "type": "javascript",
+  "id": "save-shortcut",
+  "inputs": ["$item"],
+  "script": "const item = inputs.$item; if (!item) return {}; return { appState: { savedHome: { id: item.id, name: item.name, address: item.address, latitude: item.latitude, longitude: item.longitude } }, actions: [{ type: 'dismiss' }] };"
+}
+```
+
+- Executed on demand inside `button.action`, `node.onTap`, `list.onItemTap`, `leadingSwipeActions`, `trailingSwipeActions`, `longPressTooltip`, `contextMenu`, `textField.onSubmit`, `httpRequest.onSuccess`/`onError`, `startTimer`, or `lifecycle`.
+- **Row Scope (`$item` / `$index`):** When fired from inside a `list` row (tap, swipe action, tooltip, menu, or row button), `state.$item` and `state.$index` are automatically injected into `state` (and can also be requested in `inputs`).
+- **Omitting `inputs`:** If `inputs` is omitted on an imperative JS action, `inputs` defaults to the full `state` snapshot (including `$app`, `$location`, `$item`, `$index`).
+
+---
+
+## 4. Structured Return Contract (Binders & JS Actions)
+
+When `output` is **not** set, return either `undefined` (no-op) or a plain object with any subset of:
+
+| Return Key | Type | Effect |
+| :--- | :--- | :--- |
+| `state` | `object` | Merges key-value pairs into screen-local `AGUIStateStore`. Any key prefixed with `"$app."` also routes to `$app`! |
+| `appState` | `object` | Merges key-value pairs directly into mini-app-wide `$app` (`AGUIAppStateStore`, persisting any key in `persistedAppStateKeys`). |
+| `action` | `AGUIAction` | Single action to execute after state updates apply. |
+| `actions` | `AGUIAction[]` | Ordered array of actions to execute after state updates apply. |
+
+**Tip:** Inside JS actions, you can emit `{ type: "animate", animation: "snappy", actions: [...] }`, `{ type: "httpRequest", ... }`, `{ type: "navigate", ... }`, `{ type: "startTimer", ... }`, `{ type: "dismiss" }`, `{ type: "popToRoot" }`, etc.
+
+---
+
+## 5. Mock Service Handlers (`mockServices`)
+
+Mock endpoints run in their **own dedicated mini-app `JavaScriptCore` context** (separate from screen binders), with persistent in-memory `serverState` initialized from `document.mockServerState`.
+
+- **Function signature:** `(request, serverState)`
+  - `request`:
+    - `request.method`: `"GET" | "POST" | "PUT" | "PATCH" | "DELETE"`
+    - `request.url`: Full resolved URL string
+    - `request.path`: URL path (e.g., `"/orders/ord-100/status"`)
+    - `request.params`: Captured `:param` path parameters (e.g., `{ orderId: "ord-100" }`)
+    - `request.query`: Parsed query string parameters (string, or array if repeated)
+    - `request.headers`: Request HTTP headers dictionary
+    - `request.body`: Parsed JSON request body (or `{}` if empty)
+  - `serverState`: Mutable JSON object persisted across all mock HTTP calls within the mini-app session.
+
+- **Mutating `serverState`:** You may mutate `serverState` directly in place (`serverState.counter += 1;`) **or** return an updated `serverState` inside an explicit response envelope.
+
+- **Return Value:**
+  1. **Plain JSON body (status `200`):** Return any JSON object/array/primitive directly—e.g. `return { items: filtered, status: "active" };`.
+     *(Note: A plain object containing `"status": "en_route"` alongside other keys is treated as a regular 200 JSON body, NOT an HTTP envelope!)*
+  2. **Explicit HTTP envelope:** Return an object whose keys are strictly a subset of `{"status", "headers", "body", "serverState"}` (with numeric HTTP `status` if returning only `status`):
+     ```js
      return {
-       state: { offersExpired: true },
-       actions: [
-         { type: "cancelTimer", id: "offerCountdown" },
-         { type: "startTimer", id: "redirect", delay: 5, repeats: false, action: { type: "pop" } }
-       ]
+       status: 201,
+       headers: { "X-Mock-Source": "local" },
+       body: { id: createdId, state: "pending" }
      };
-   }
-   ```
-2. **Dependent pickers (Brand → Models):**
-   When `brand` changes, return both `availableCars` (bound via `optionsBind`) AND reset `car` to `""` if the previous `car` is not in the new list.
-3. **No `setTimeout` / `fetch` / DOM:** `JavaScriptCore` is pure ECMAScript. Use `startTimer` / `cancelTimer` actions for delays/intervals and `navigate` (`remotePayload` / `webView`) for networking and web pages.
-4. **JSON string escaping:** Remember that `script` lives inside a JSON string—escape backslashes in regex literals (`\\s`, `\\.`) and use single quotes `'...'` inside JS to keep JSON readable.
-5. **Immutable snapshots:** Mutating `inputs.x = ...` or `state.x = ...` has no effect; always return `{ state: { ... } }` (or a value with `"output"`).
+     ```
+  - Returning a non-2xx numeric `status` (e.g., `404` or `400`) triggers `httpRequest.onError` and writes `statusCodeKey` / `errorKey`, matching real `URLSession` behavior.

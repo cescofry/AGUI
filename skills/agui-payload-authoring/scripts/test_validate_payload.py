@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stdlib-only unit test suite for validate_payload.py."""
+"""Stdlib-only unit test suite for validate_payload.py (v0.2 and v0.3)."""
 
 import json
 import sys
@@ -23,6 +23,7 @@ class ValidatePayloadTests(unittest.TestCase):
     def test_all_repository_payloads_pass_strict(self) -> None:
         targets = [
             REPO_ROOT / "AGUI-Samples" / "Samples" / "showcase.json",
+            REPO_ROOT / "AGUI-Samples" / "Samples" / "v03-feature-lab.json",
             REPO_ROOT / "AGUI-Samples" / "Samples" / "remote-demo.json",
             REPO_ROOT / "skills" / "agui-payload-authoring" / "examples" / "validated-form.json",
             REPO_ROOT / "skills" / "agui-payload-authoring" / "examples" / "blind-car-finder-app.json",
@@ -34,6 +35,190 @@ class ValidatePayloadTests(unittest.TestCase):
                 report = vp.validate_file(path)
                 self.assertEqual(report.errors, [], f"Errors in {path.name}: {report.errors}")
                 self.assertEqual(report.warnings, [], f"Warnings in {path.name}: {report.warnings}")
+
+    def test_valid_v03_full_feature_document_passes_strict(self) -> None:
+        report = self.validate_dict({
+            "schemaVersion": "0.3",
+            "id": "v03-smoke-test",
+            "title": "v0.3 Smoke Test",
+            "navigationBarDisplayMode": "hidden",
+            "appState": {"step": "search", "savedPrimary": None},
+            "persistedAppStateKeys": ["savedPrimary"],
+            "permissions": [
+                {"type": "locationWhenInUse", "purpose": "Show user position on the live map."}
+            ],
+            "mockServerState": {"counter": 0},
+            "mockServices": [
+                {
+                    "id": "search",
+                    "method": "GET",
+                    "host": "api.example.local",
+                    "pathPattern": "/places/search",
+                    "delayMs": 100,
+                    "script": "serverState.counter += 1; return { items: [{ id: '1', name: 'Central Park', color: '#2563EB' }] };",
+                }
+            ],
+            "styles": {
+                "badge": {
+                    "font": "caption2",
+                    "fontWeight": "semibold",
+                    "foregroundColor": "{{$item.color}}",
+                    "backgroundColor": "secondarySystemBackground",
+                    "clipShape": "capsule",
+                    "shadow": {"color": "#00000022", "radius": 6, "x": 0, "y": 2},
+                },
+                "selected": {"borderColor": "#111827", "borderWidth": 2},
+                "fullBleed": {"ignoresSafeArea": ["top", "bottom"]},
+            },
+            "lifecycle": {
+                "willActivate": [
+                    {
+                        "type": "requestPermission",
+                        "permission": "locationWhenInUse",
+                        "statusKey": "permStatus",
+                        "onGranted": {"type": "startLocationUpdates"},
+                    }
+                ],
+                "willDeactivate": {"type": "stopLocationUpdates"},
+            },
+            "state": {
+                "query": "",
+                "placesCache": [],
+                "markers": [],
+                "polylines": [],
+                "detent": "medium",
+                "progress": 0.4,
+            },
+            "screens": {
+                "stepPanel": {
+                    "title": "Step Panel",
+                    "overlayOptions": {
+                        "backdropDimming": 0.4,
+                        "dismissOnBackdropTap": True,
+                        "transition": "opacity",
+                        "animation": {"type": "spring", "duration": 0.35, "bounce": 0.1},
+                    },
+                    "state": {"q": "", "cache": []},
+                    "root": {
+                        "type": "vstack",
+                        "children": [
+                            {
+                                "type": "textField",
+                                "placeholder": "Search",
+                                "bind": "q",
+                                "autoFocus": True,
+                                "clearButton": True,
+                                "matchedGeometryId": "searchHero",
+                                "onSubmit": {
+                                    "type": "httpRequest",
+                                    "id": "manual-search",
+                                    "url": "https://api.example.local/places/search",
+                                    "method": "GET",
+                                    "data": {"fromState": {"q": "q"}},
+                                    "responseKey": "lastResponse",
+                                },
+                            },
+                            {
+                                "type": "list",
+                                "itemIdKey": "id",
+                                "listStyle": "plain",
+                                "rowSeparator": "hidden",
+                                "rowInsets": {"top": 4, "leading": 0, "bottom": 4, "trailing": 0},
+                                "rowBackground": "clear",
+                                "dataSource": {
+                                    "cacheKey": "cache",
+                                    "idKey": "id",
+                                    "queryBind": "q",
+                                    "filterFields": ["name"],
+                                    "showAllWhenEmpty": True,
+                                    "remote": {
+                                        "url": "https://api.example.local/places/search",
+                                        "queryParam": "q",
+                                        "debounceMs": 200,
+                                        "minQueryLength": 1,
+                                        "resultsPath": "items",
+                                        "mergeStrategy": "upsert",
+                                    },
+                                },
+                                "onItemTap": {
+                                    "type": "animate",
+                                    "animation": "snappy",
+                                    "action": {"type": "setAppState", "key": "savedPrimary", "value": "ok"},
+                                },
+                                "leadingSwipeActions": [
+                                    {
+                                        "label": "Save",
+                                        "systemImage": "house.fill",
+                                        "tint": "#2563EB",
+                                        "allowsFullSwipe": True,
+                                        "action": {"type": "setAppState", "key": "savedPrimary", "value": "home"},
+                                    }
+                                ],
+                                "trailingSwipeActions": [
+                                    {
+                                        "label": "Clear",
+                                        "role": "destructive",
+                                        "action": {"type": "removeAppState", "key": "savedPrimary"},
+                                    }
+                                ],
+                                "itemTemplate": {
+                                    "type": "hstack",
+                                    "style": "badge",
+                                    "styleWhen": [{"condition": "$item.isSelected", "style": "selected"}],
+                                    "longPressTooltip": {
+                                        "title": "Options for {{$item.name}}",
+                                        "actions": [
+                                            {
+                                                "label": "Save Primary",
+                                                "systemImage": "star.fill",
+                                                "action": {"type": "dismiss"},
+                                            }
+                                        ],
+                                    },
+                                    "children": [
+                                        {"type": "text", "text": "{{$index}}: {{$item.name}}"},
+                                    ],
+                                },
+                            },
+                        ],
+                    },
+                }
+            },
+            "root": {
+                "type": "drawer",
+                "detents": ["small", "medium", 0.85],
+                "detentBind": "detent",
+                "dragIndicator": True,
+                "interactiveBackground": True,
+                "background": {
+                    "type": "map",
+                    "style": "fullBleed",
+                    "markersBind": "markers",
+                    "polylinesBind": "polylines",
+                    "cameraMode": "fitMarkers",
+                    "showsUserLocation": True,
+                    "showsUserLocationButton": True,
+                    "showsCompass": True,
+                },
+                "footer": {
+                    "type": "progressView",
+                    "label": "Progress ({{$location.status}})",
+                    "valueBind": "progress",
+                    "total": 1.0,
+                    "progressStyle": "linear",
+                    "tint": "#2563EB",
+                },
+                "children": [
+                    {
+                        "type": "screenSlot",
+                        "screenId": "stepPanel",
+                        "data": {"fromState": ["query"]},
+                    }
+                ],
+            },
+        })
+        self.assertEqual(report.errors, [])
+        self.assertEqual(report.warnings, [])
 
     def test_rejects_wrong_schema_version_and_unknown_node_type(self) -> None:
         report = self.validate_dict({
@@ -54,18 +239,21 @@ class ValidatePayloadTests(unittest.TestCase):
 
     def test_rejects_broken_style_artifact_and_screen_references(self) -> None:
         report = self.validate_dict({
-            "schemaVersion": "0.2",
+            "schemaVersion": "0.3",
             "title": "Broken Refs",
             "root": {
                 "type": "vstack",
                 "style": "missingStyle",
+                "styleWhen": [{"condition": "flag", "style": "missingCondStyle"}],
                 "children": [
                     {"type": "image", "artifactId": "missingArtifact"},
+                    {"type": "screenSlot", "screenId": "missingSlotScreen"},
                     {
                         "type": "button",
                         "label": "Go",
                         "action": {
                             "type": "navigate",
+                            "presentation": "overlay",
                             "destination": {"type": "screen", "screenId": "nonexistent"},
                         },
                     },
@@ -73,8 +261,62 @@ class ValidatePayloadTests(unittest.TestCase):
             },
         })
         self.assertTrue(any("missingStyle" in e for e in report.errors))
+        self.assertTrue(any("missingCondStyle" in e for e in report.errors))
         self.assertTrue(any("missingArtifact" in e for e in report.errors))
+        self.assertTrue(any("missingSlotScreen" in e for e in report.errors))
         self.assertTrue(any("nonexistent" in e for e in report.errors))
+
+    def test_rejects_undeclared_location_permission_usage(self) -> None:
+        report = self.validate_dict({
+            "schemaVersion": "0.3",
+            "id": "no-perms",
+            "title": "Missing Perms",
+            "lifecycle": {
+                "willActivate": [
+                    {"type": "requestPermission", "permission": "locationWhenInUse"},
+                    {"type": "startLocationUpdates"},
+                ]
+            },
+            "root": {
+                "type": "map",
+                "showsUserLocation": True,
+                "cameraMode": "followUser",
+            },
+        })
+        self.assertGreaterEqual(len(report.errors), 3)
+        self.assertTrue(any("requestPermission" in e or "not declared" in e for e in report.errors))
+        self.assertTrue(any("startLocationUpdates" in e for e in report.errors))
+        self.assertTrue(any("showsUserLocation" in e for e in report.errors))
+
+    def test_rejects_invalid_drawer_list_and_mock_service_configs(self) -> None:
+        report = self.validate_dict({
+            "schemaVersion": "0.3",
+            "id": "bad-v03",
+            "title": "Bad v0.3",
+            "overlayOptions": {"backdropDimming": 1.5, "transition": "warp"},
+            "mockServices": [
+                {"pathPattern": "/test", "delayMs": -5, "script": "setTimeout(() => {}, 10); fetch('/x');"}
+            ],
+            "root": {
+                "type": "drawer",
+                "detents": ["giant", 0.05],
+                "children": [
+                    {
+                        "type": "list",
+                        "dataSource": {"cacheKey": "c", "remote": {"url": "https://a.local", "mergeStrategy": "append"}},
+                    }
+                ],
+            },
+        })
+        self.assertTrue(any("backdropDimming" in e for e in report.errors))
+        self.assertTrue(any("warp" in e for e in report.errors))
+        self.assertTrue(any("delayMs" in e for e in report.errors))
+        self.assertTrue(any("setTimeout" in e for e in report.errors))
+        self.assertTrue(any("fetch()" in e for e in report.errors))
+        self.assertTrue(any("giant" in e for e in report.errors))
+        self.assertTrue(any("0.05" in e for e in report.errors))
+        self.assertTrue(any("itemTemplate" in e for e in report.errors))
+        self.assertTrue(any("mergeStrategy" in e for e in report.errors))
 
     def test_rejects_forbidden_js_apis_and_warns_missing_return(self) -> None:
         report = self.validate_dict({

@@ -1,68 +1,69 @@
 ---
 name: agui-payload-authoring
-description: Author and validate self-contained AGUI (Agent Driven UI) v0.2 JSON payloads for native SwiftUI iOS/macOS rendering, including layouts, form controls, styles, artifacts, push/modal/remote/WebView navigation, lifecycle hooks, timers, and JavaScriptCore reactive/imperative binders. Use whenever asked to design, generate, edit, or debug an AGUI app or screen JSON payload.
+description: Author, review, and validate Agent Driven UI (AGUI) v0.3 JSON payloads for iOS and macOS mini-apps (backward-compatible with v0.2). Use whenever creating or editing AGUI documents, screens, styles, artifacts, lists/dataSources, drawers, screenSlots, overlays, matched geometry transitions, permissions, mockServices, reactive JavaScript binders, or running payload validation.
 ---
 
-# AGUI Payload Authoring (`schemaVersion: "0.2"`)
+# AGUI Payload Authoring Skill (`v0.3`)
 
-AGUI (**Agent Driven UI**) renders native SwiftUI mini-apps directly from declarative JSON payloads. Each payload runs inside an isolated `AGUINavigationContainer` with its own `NavigationStack`, isolated per-screen `AGUIStateStore`, `AGUINetworkController`, and sandboxed `JavaScriptCore` engine.
+## When to Use
+Use this skill whenever you need to:
+- Author a new AGUI mini-app JSON payload (`schemaVersion: "0.3"` or legacy `"0.2"`) for the AGUI SwiftUI runtime (iOS 17+ / macOS 14+).
+- Add or modify embedded `screens`, shared persisted `$app` state, `list`/`table` views with cache-backed `dataSource`, interactive `drawer` + `screenSlot` flows, dimmed `overlay` presentations with `matchedGeometryId` hero morphs, live reactive `map` views, per-mini-app `permissions`, `httpRequest` polling, `mockServices` simulated backends, or reactive `JavaScriptCore` binders.
+- Audit or fix an existing AGUI payload before shipping or deploying.
 
-## Workflow (Follow in Order)
+## Authoring Workflow
 
-1. **Plan the screen graph & state:**
-   - Identify the root screen (`root`) and any embedded secondary screens (`screens.<screenId>`), remote screens (`remotePayload`), and external web pages (`webView`).
-   - List each screen's isolated `state` keys (using JSON scalars, arrays, objects, or `null`) and what navigation `data` passes between screens.
-2. **Consult the bundled references as needed:**
-   - Views, containers, controls, and properties → [references/components.md](./references/components.md)
-   - Styles, colors, padding, and artifacts → [references/styles-and-artifacts.md](./references/styles-and-artifacts.md)
-   - Push/modal navigation, remote payloads, `$input`, `willActivate`/`willDeactivate`, and timers → [references/navigation-and-network.md](./references/navigation-and-network.md)
-   - Reactive `bindings` and imperative `javascript` actions (`JavaScriptCore`) → [references/javascript-binders.md](./references/javascript-binders.md)
-   - Machine-readable schema → [schema/agui.schema.json](./schema/agui.schema.json)
-   - Golden working examples → [examples/validated-form.json](./examples/validated-form.json) and [examples/blind-car-finder-app.json](./examples/blind-car-finder-app.json)
-3. **Author the JSON payload(s):**
-   - Always set `"schemaVersion": "0.2"`, a unique `"id"`, a user-facing `"title"`, and a `"root"` node (wrap tall forms/screens in `"type": "scroll"`).
-   - Define reusable `"styles"` at the document root; embedded `screens` automatically inherit and can override root `styles` and `artifacts`.
-4. **Validate before returning:**
-   - Run the zero-dependency validator script on every JSON file you produce:
-     ```bash
-     python3 scripts/validate_payload.py --strict <payload.json>
-     ```
-   - Fix every reported error and warning before delivering the payload.
+1. **Design the Document Structure (`schemaVersion: "0.3"`):**
+   - Required top-level fields: `"schemaVersion": "0.3"`, `"title"`, and `"root"`.
+   - Strongly recommended top-level metadata: `"id"` (stable slug used to namespace persisted `$app` keys and per-mini-app permissions), `"description"`, and `"icon"` (SF Symbol name).
+   - Optional top-level sections:
+     - `"navigationBarDisplayMode"`: `"automatic"` | `"inline"` | `"large"` | `"hidden"`
+     - `"overlayOptions"`: `{ backdropDimming?, dismissOnBackdropTap?, transition?, animation? }`
+     - `"state"`: initial screen-local state dictionary
+     - `"appState"` + `"persistedAppStateKeys"`: mini-app-wide shared state (`$app.*`) optionally persisted to `UserDefaults` per `document.id`
+     - `"styles"`: reusable named styles (inherited and overridable by embedded `screens`)
+     - `"artifacts"`: named images/links/documents (inherited and overridable by embedded `screens`)
+     - `"lifecycle"`: `{ willActivate?, willDeactivate? }`
+     - `"bindings"`: reactive `JavaScriptCore` binders
+     - `"screens"`: embedded screens (each has isolated `state`, inherits parent `styles`, `artifacts`, `appState`, `mockServices`, and `permissions`)
+     - `"mockServices"` + `"mockServerState"`: in-process HTTP route interceptors for self-contained apps & prototyping
+     - `"permissions"`: manifest declarations (e.g. `{ "type": "locationWhenInUse", "purpose": "..." }`) required before requesting OS/mini-app capabilities
 
-## Top-Level Payload Structure
+2. **Use Only Supported Components, Styles, Actions, and Namespaces:**
+   - Never invent unsupported node types (`grid`, `tabs`, `card`, `badge`, etc.)—compose cards and badges with `vstack`/`hstack`/`zstack`, `style`/`styleWhen`, `padding`, `backgroundColor`, `cornerRadius`, `borderColor`, `clipShape`, and `shadow`.
+   - Consult the reference sheets before writing complex payloads:
+     - [references/components.md](references/components.md) — all containers, interactive drawers, `screenSlot`, views, reactive `map`, `progressView`, universal modifiers (`onTap`, `styleWhen`, `matchedGeometryId`, `transition`, `animation`, `longPressTooltip`, `contextMenu`).
+     - [references/lists-and-datasources.md](references/lists-and-datasources.md) — `list`/`table`, cache-backed `AGUIDataSource`, `$item`/`$index` scoping, leading/trailing swipe actions, tooltips, and expandable rows.
+     - [references/styles-and-artifacts.md](references/styles-and-artifacts.md) — typography (`caption2`–`largeTitle`), colors & `{{...}}` color interpolation, `shadow`, `clipShape`, `ignoresSafeArea`, `styleWhen`, borders, and artifacts.
+     - [references/navigation-and-network.md](references/navigation-and-network.md) — `$app` state, `navigate` (`push`/`modal`/`overlay`), `httpRequest`, `mockServices`, `permissions` & `$location`, `animate`, timers, and lifecycle.
+     - [references/javascript-binders.md](references/javascript-binders.md) — reactive binders, imperative JS actions, `$app`/`$item`/`$index`/`$location` access, `{ state, appState, actions }` returns, and `mockServices` handler contract.
 
-```json
-{
-  "schemaVersion": "0.2",
-  "id": "unique-mini-app-id",
-  "title": "App Title",
-  "description": "Short summary shown in the launcher card.",
-  "icon": "sparkles",
-  "state": {},
-  "styles": {},
-  "artifacts": {},
-  "lifecycle": {
-    "willActivate": [],
-    "willDeactivate": []
-  },
-  "bindings": [],
-  "screens": {},
-  "root": { "type": "scroll", "children": [] }
-}
-```
+3. **Validate Every Payload Before Delivering:**
+   Run the bundled stdlib Python validator against your payload(s):
+   ```bash
+   python3 skills/agui-payload-authoring/scripts/validate_payload.py path/to/payload.json --strict
+   ```
+   Fix all errors and review every warning until exit code is `0`.
 
-## Essential Rules & Gotchas
+## Built-in Namespaces
 
-- **State isolation:** Every screen (`root`, each `screens[id]`, and each loaded `remotePayload`) has its own independent `AGUIStateStore`. Pass values explicitly via `navigate.data` (`fromState` + `static`).
-- **Reading passed data:** Received navigation data is available immediately as `{{$input.key}}` (and nested `{{$input.obj.field}}`) in templates/conditions, and as the 3rd JS argument `input` in `willActivate`, `bindings`, and `javascript` actions.
-- **Template interpolation:** `{{key}}`, `{{nested.path}}`, `{{items.0}}`, and `{{$input.key}}` work in `text`, `button.label`, `toggle.label`, `textField.placeholder`/`label`, `textArea.placeholder`, `picker.label`/`placeholder`/option labels, `image.url`/`systemName`, `link.url`, `webView.url`, `navigate.destination.url`/`title`/`headers`, and `navigate.data.static` strings. Unknown keys stay verbatim as `{{key}}`—always initialize referenced keys in `state` or `willActivate`.
-- **Conditions (`visibleWhen` & `disabledWhen`):** Available on **every** node (including containers like `vstack`/`hstack`/`scroll`). Accepts `"stateKey"`, `"nested.path"`, or negated `"!stateKey"`. Truthiness: `false`, `0`, `""`, `null`, `[]`, `{}` are falsy; everything else is truthy.
-- **Unselected `picker` state:** If a picker starts unselected (e.g. gating a Submit button), set its initial state to `""` and supply `"placeholder": "Select…"` on the `picker`. For dynamic options computed in JS, bind `"optionsBind": "myOptionsArray"`.
-- **JavaScript binder return contract:**
-  - Scripts receive `(inputs, state, input)` in `"use strict"` mode inside `JavaScriptCore`.
-  - If `"output": "targetKey"` is specified, `return` the plain JSON value for `targetKey`.
-  - If `"output"` is omitted, `return { state: { ... }, actions: [ ... ] }` (or `return;` for a no-op).
-  - Never perform network I/O or DOM calls inside JS; emit declarative `actions` (`navigate`, `startTimer`, `cancelTimer`, `pop`, `dismiss`, `custom`, etc.) instead.
-- **Timers:** Always use `startTimer` / `cancelTimer` actions (not JS `setTimeout`/`setInterval`, which do not exist in `JavaScriptCore`). Timers cancel automatically on `willDeactivate` / screen exit.
-- **Remote payloads on static hosts:** If a `remotePayload` URL points to a static JSON host (such as GitHub Raw or CDN), set `"method": "GET"` so the server returns `200 OK`; `data` is sent as query parameters AND still injected into the remote document's `$input` / `willActivate` `input`.
-- **No invented types:** Only use node types, action types, style tokens, and enum values listed in `references/` and `schema/agui.schema.json`.
+| Namespace | Scope | Writable? | Notes |
+| :--- | :--- | :--- | :--- |
+| `<key>` | Screen-local (`AGUIStateStore`) | Yes (`setState`, `bind`, JS `state`) | Isolated per screen instance (`root`, pushed `screen`, `modal`, `overlay`, `screenSlot`). |
+| `$app.<key>` | Mini-app-wide (`AGUIAppStateStore`) | Yes (`setAppState`, `removeAppState`, `setState` with `$app.`, `bind`, JS `appState`) | Shared reactively across every screen and `screenSlot` in the mini-app; keys in `persistedAppStateKeys` persist in `UserDefaults` scoped to `document.id`. |
+| `$input.<key>` | Screen activation input | Read-only | Populated from `navigate.data` or `screenSlot.data`. Passed as `input` (3rd arg) in JS scripts. |
+| `$item` / `$index` | Current `list` row scope | Read-only | Available inside `list.itemTemplate`, `onItemTap`, `leadingSwipeActions`, `trailingSwipeActions`, `longPressTooltip`, `contextMenu`, and row actions/bindings/interpolation. |
+| `$location.<field>` | Live mini-app location | Read-only | Exposes `status`, `authorized`, `miniAppStatus`, `osStatus`, `latitude`, `longitude`, `accuracy`, `heading`, `timestamp`. Coordinates are `null` unless both per-mini-app and OS grants are `authorized`. |
+
+## Critical Runtime Gotchas & Best Practices
+
+- **Strict `id` hygiene:** Always give your document a stable, URL-safe `"id"` (e.g., `"my-mini-app"`). Persisted `$app` keys and per-mini-app permission grants are namespaced by `document.id`.
+- **Declare permissions upfront:** Never use `requestPermission`, `startLocationUpdates`, `fetchCurrentLocation`, or `map.showsUserLocation: true` without declaring `{ "type": "locationWhenInUse", "purpose": "..." }` in top-level `document.permissions`.
+- **Overlay + Matched Geometry Hero Morphs:** To smoothly morph an element (e.g., a search pill) from Screen A into Screen B, present Screen B with `"presentation": "overlay"` and assign the **exact same** `"matchedGeometryId"` string to the source node on Screen A and destination node on Screen B (both live inside the same shared `@Namespace`). Use `"navigationBarDisplayMode": "hidden"` on full-bleed map/drawer screens.
+- **Persistent Map + Multi-Stage Drawer Pattern:** To keep a live interactive `map` continuously mounted while switching steps (e.g., selection → confirmation → live tracking), place the `map` in `drawer.background` and render a `screenSlot` (bound via `screenIdBind` to `$app.activeStep` or local state) inside `drawer.children`. Note: a `screenSlot` renders an embedded screen's `root` inline and runs its own `state`, `lifecycle`, and `bindings` while sharing `$app`, `mockServices`, and `permissions`.
+- **SwiftUI `List` Row Styling:** Borders use `.strokeBorder(...)` (inset inside the frame), so full-bleed rows with `rowInsets: { top: 4, leading: 0, bottom: 4, trailing: 0 }` won't clip side borders. For clickable rows with swipe actions or long-press tooltips, prefer `list.onItemTap` over nesting a full-row `button` inside `itemTemplate`.
+- **Cache-Backed Search (`dataSource`):** Always use `list.dataSource` when calling a remote search endpoint for a list: incoming responses upsert into `cacheKey` while displayed rows filter synchronously against `queryBind`, guaranteeing fast typing or slow responses never show stale results.
+- **Lifecycle Re-Activation & Timers:** `willActivate` runs on mount **and** re-appear after a pushed child pops back; `willDeactivate` cancels all timers, in-flight `httpRequest`s, and active location updates automatically. Write idempotent `willActivate` scripts!
+- **JavaScript Sandbox Rules:** `JavaScriptCore` is synchronous—never use `setTimeout`, `setInterval`, `fetch`, `Promise`, or `async/await`. Use `startTimer` for delays/polling (e.g. 4-second status polls) and `httpRequest` for networking.
+- **Static `picker` with `segmented` style:** Omit `"placeholder"` on segmented pickers so no extra blank segment appears.
+- **Hex Colors:** Always use `#RGB`, `#RRGGBB`, or `#RRGGBBAA` (or named SwiftUI semantic tokens). Dynamic color tokens support `{{...}}` interpolation (e.g., `"foregroundColor": "{{$item.badgeColor}}"`).

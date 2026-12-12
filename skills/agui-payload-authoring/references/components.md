@@ -1,146 +1,222 @@
-# AGUI v0.2 Components Reference
+# AGUI v0.3 Component Reference
 
-Every node object has `"type"` plus optional shared properties:
+All nodes (`AGUINode`) share these universal properties:
 
-| Shared Property | Type | Description |
+| Property | Type | Notes |
 | :--- | :--- | :--- |
-| `id` | `string` | Optional identifier for clarity/debugging |
-| `style` | `string` | Single named style key from `styles` |
-| `styles` | `string[]` | Ordered list of named style keys (merged left-to-right) |
-| `inlineStyle` | `AGUIStyle` | Inline style overrides applied last |
-| `visibleWhen` | `string` | Condition (`"flag"`, `"!flag"`, `"user.active"`); hides node when false |
-| `disabledWhen` | `string` | Condition (`"locked"`, `"!canSubmit"`); disables node and all descendants when true |
+| `type` | `string` (required) | Component type token (exact case). |
+| `id` | `string` | Optional stable identifier. |
+| `style` | `string` | Single named style from `document.styles` / `screen.styles`. |
+| `styles` | `string[]` | Ordered list of named styles merged left-to-right. |
+| `inlineStyle` | `AGUIStyle` | Highest-precedence static style overrides. |
+| `styleWhen` | `AGUIConditionalStyle[]` | Array of `{ condition, style?, styles?, inlineStyle? }` merged in order whenever `condition` evaluates truthy (supports `!key`, dot-paths, `$app.*`, `$item.*`). |
+| `visibleWhen` | `string` | State/scope path (optional `!` negation). Node is omitted when falsy. |
+| `disabledWhen` | `string` | State/scope path (optional `!` negation). Disables interaction when truthy. |
+| `onTap` | `AGUIAction \| AGUIAction[]` | Makes any node (containers, cards, text, images) tappable. |
+| `longPressTooltip` | `{ title?: string, actions: AGUIMenuAction[] }` | Opens an anchored popover with quick actions on long press. Each action: `{ label, systemImage?, role?, action?, actions? }`. |
+| `contextMenu` | `AGUIMenuAction[]` | Native long-press system context menu actions. |
+| `matchedGeometryId` | `string` (alias `transitionId`) | Shared hero geometry identifier for smooth morphs across states or `presentation: "overlay"` screens. |
+| `transition` | `string \| { type }` | Insertion/removal transition: `opacity`, `scale`, `slide`, `moveBottom`, `moveTop`, `moveLeading`, `moveTrailing`, `identity`. |
+| `animation` | `string \| { type?, duration?, bounce? }` | Implicit animation curve (`spring`, `snappy`, `smooth`, `easeInOut`, `easeOut`, `easeIn`, `linear`) attached to the node. |
 
 ---
 
-## Containers
+## 1. Layout & Structural Containers
 
 ### `vstack`
 Vertical stack (`SwiftUI.VStack`).
-- `spacing`: `number` (optional)
-- `alignment`: `"leading"` | `"center"` | `"trailing"` (default `"center"`)
-- `children`: `AGUINode[]`
+- `spacing` (`number`, default `8`)
+- `alignment` (`"leading" | "center" | "trailing"`, default `"center"`)
+- `children` (`AGUINode[]`)
 
 ### `hstack`
 Horizontal stack (`SwiftUI.HStack`).
-- `spacing`: `number` (optional)
-- `alignment`: `"top"` | `"center"` | `"bottom"` (default `"center"`)
-- `children`: `AGUINode[]`
+- `spacing` (`number`, default `8`)
+- `alignment` (`"top" | "center" | "bottom"`, default `"center"`)
+- `children` (`AGUINode[]`)
 
 ### `zstack`
 Overlay stack (`SwiftUI.ZStack`).
-- `alignment`: `"center"` | `"top"` | `"bottom"` | `"leading"` | `"trailing"` | `"topLeading"` | `"topTrailing"` | `"bottomLeading"` | `"bottomTrailing"`
-- `children`: `AGUINode[]`
+- `alignment` (`"center" | "leading" | "trailing" | "top" | "bottom" | "topLeading" | "topTrailing" | "bottomLeading" | "bottomTrailing"`, default `"center"`)
+- `children` (`AGUINode[]`)
 
 ### `scroll`
-Scrollable container (`SwiftUI.ScrollView`). Wrap screen root content in `scroll` for forms and multi-card layouts.
-- `axis`: `"vertical"` (default) | `"horizontal"`
-- `showsIndicators`: `boolean` (default `true`)
-- `children`: `AGUINode[]`
+Scrollable container (`SwiftUI.ScrollView`).
+- `axis` (`"vertical" | "horizontal"`, default `"vertical"`)
+- `showsIndicators` (`boolean`, default `true`)
+- `children` (`AGUINode[]`)
 
 ### `spacer`
 Flexible spacing (`SwiftUI.Spacer`).
-- `minLength`: `number` (optional)
+- `minLength` (`number`, optional)
+
+### `list` (alias `table`)
+Data-driven native SwiftUI `List` with optional cache-backed `dataSource`, swipe actions, and empty state. See [lists-and-datasources.md](lists-and-datasources.md) for full patterns.
+- `itemsBind` (`string`, optional): State path to an array of items (use either `itemsBind` or `dataSource`).
+- `dataSource` (`AGUIDataSource`, optional): Cache-backed local-filter + optional remote search config.
+- `itemIdKey` (`string`, optional, default `"id"`): Property name on each item object used for stable row identity.
+- `itemTemplate` (`AGUINode`, **required**): Template rendered per item with `$item` and `$index` in scope.
+- `emptyState` (`AGUINode`, optional): Shown when the resolved list is empty.
+- `listStyle` (`"automatic" | "plain" | "inset" | "insetGrouped" | "grouped" | "sidebar"`, default `"plain"`)
+- `rowSeparator` (`"automatic" | "visible" | "hidden"`)
+- `rowInsets` (`number | { top?, leading?, bottom?, trailing? }`)
+- `rowBackground` (`string`, optional color token or `"clear"`)
+- `onItemTap` (`AGUIAction | AGUIAction[]`, optional): Executed with the tapped row's `$item` and `$index` in scope.
+- `leadingSwipeActions` (`AGUISwipeAction[]`, optional): Swipe right-to-reveal actions (`{ label, systemImage?, tint?, role?, allowsFullSwipe?, action?, actions? }`).
+- `trailingSwipeActions` (`AGUISwipeAction[]`, optional): Swipe left-to-reveal actions.
+
+### `drawer` (alias `bottomSheet`)
+Interactive multi-detent bottom drawer floating over a live background view (commonly a `map`). Automatically exposes its snapped height to any child `map` inside `background` so camera fitting and map controls stay framed above the sheet.
+- `detents` (`Array<"small" | "medium" | "large" | number>`, optional, default `["medium", "large"]`): Snap heights (`small` ≈ 0.27, `collapsed`/`peek` aliases; `medium` ≈ 0.50, `half` alias; `large` ≈ 0.86, `expanded`/`full` alias; or explicit fraction `0.15`–`0.95`).
+- `detentBind` (`string`, optional): Two-way state path (local or `$app.*`) tracking/controlling the active detent.
+- `isPresentedBind` (`string`, optional): Two-way boolean state path controlling whether the sheet is shown.
+- `dismissible` (`boolean`, optional, default `false`): Allows dragging below the lowest detent to dismiss when `isPresentedBind` is bound.
+- `dragIndicator` (`boolean`, optional, default `true`): Shows the top grab handle capsule with a generous drag zone.
+- `interactiveBackground` (`boolean`, optional, default `true`): Keeps the `background` view (e.g., interactive `map`) touchable while the drawer is open.
+- `cornerRadius` (`number`, optional, default `24`): Top corner radius of the drawer surface.
+- `backgroundColor` (`string`, optional): Drawer surface fill color (defaults to `systemBackground`).
+- `background` (`AGUINode`, optional): Full-bleed view rendered behind the drawer (e.g., `map` or `zstack` with `map` + floating back/status chrome).
+- `footer` (`AGUINode`, optional): Sticky bottom area pinned at the bottom of the drawer (e.g., primary CTA button) while `children` scroll above it.
+- `children` (`AGUINode[]`): Drawer body content (often a `screenSlot`, `list`, or `scroll` container).
+
+### `screenSlot` (alias `embeddedScreen`)
+Renders an embedded screen from `document.screens` inline inside another view (for example, inside a `drawer` so multiple workflow stages share a single persistent `map` in `drawer.background`).
+- `screenId` (`string`, optional): Static key in `document.screens`.
+- `screenIdBind` (`string`, optional): Reactive state path (local or `$app.*`) holding the current `screenId`. Provide at least one of `screenId` or `screenIdBind`.
+- `data` (`AGUINavigationData`, optional): `{ fromState?, static? }` injected into the embedded screen as `$input`.
+- **Behavior:** Switching `screenIdBind` smoothly swaps the embedded screen with its own fresh `AGUIStateStore`, `lifecycle` (`willDeactivate` on old screen, `willActivate` on new screen), and `bindings`, while sharing the mini-app's `$app` state, `mockServices`, and `permissions`.
 
 ---
 
-## Display Views
+## 2. Display Views
 
 ### `text`
-- `text` **(required)**: `string` (supports `{{stateKey}}`, `{{nested.path}}`, `{{$input.key}}`)
-- `lineLimit`: `integer` (optional)
-- `multilineAlignment`: `"leading"` | `"center"` | `"trailing"` (default `"leading"`)
+Static or interpolated text (`SwiftUI.Text`).
+- `text` (`string`, **required**): Supports `{{key}}`, `{{nested.path}}`, `{{$app.key}}`, `{{$input.key}}`, `{{$item.name}}`, `{{$index}}`, and `{{$location.status}}`.
+- `lineLimit` (`integer`, optional, `>= 1`)
+- `multilineAlignment` (`"leading" | "center" | "trailing"`, optional)
 
 ### `image`
-Provide one of `systemName`, `url`, or `artifactId` (checked in that priority order).
-- `systemName`: `string` (SF Symbol name, interpolated)
-- `url`: `string` (remote HTTP/HTTPS image URL, interpolated, loaded via `AsyncImage`; renders a `ProgressView` while loading and a missing-photo fallback on invalid/empty URL or network failure — gate dynamic URLs with `"visibleWhen": "myImageURL"` if the initial value is `""`)
-- `artifactId`: `string` (key in `document.artifacts` / `screen.artifacts`)
-- `contentMode`: `"fit"` (default) | `"fill"`
-- `renderingMode`: `"original"` | `"template"`
+Renders SF Symbols, bundled assets, base64 images, or remote URLs (`AsyncImage`).
+- Provide **one** of:
+  - `artifactId` (`string`): Key in `document.artifacts` / `screen.artifacts`.
+  - `systemName` (`string`): SF Symbol name (supports `{{...}}` interpolation, e.g., `"{{$item.icon}}"`).
+  - `url` (`string`): Direct remote URL (supports `{{...}}` interpolation).
+- `contentMode` (`"fit" | "fill"`, default `"fit"`)
+- `renderingMode` (`"original" | "template"`, optional)
 
 ### `divider`
-Hairline separator (`SwiftUI.Divider`). No type-specific properties.
+Hairline separator (`SwiftUI.Divider`). No required properties.
+
+### `progressView` (alias `progress`)
+Linear or circular determinate/indeterminate progress indicator (`SwiftUI.ProgressView`).
+- `label` (`string`, optional, supports `{{...}}` interpolation)
+- `value` (`number`, optional): Static numeric progress. Omit both `value` and `valueBind` for an indeterminate spinner.
+- `valueBind` (`string`, optional): Reactive state path holding numeric progress (`0...total`).
+- `total` (`number`, optional, default `1.0`)
+- `progressStyle` (`"automatic" | "linear" | "circular"`, default `"automatic"`)
+- `tint` (`string`, optional color token or `{{...}}` interpolated color)
+
+### `link`
+External URL link (`SwiftUI.Link`).
+- `label` (`string`, **required**)
+- `url` (`string`, supports `{{...}}`) **or** `artifactId` (`string`, referencing a `kind: "link"` or `pdf` artifact)
+- `systemImage` (`string`, optional SF Symbol)
 
 ### `map`
-Native interactive MapKit view (`MapKit.Map`). Defaults to `minHeight: 220` if no explicit `height`/`maxHeight` style is set.
-- `latitude`, `longitude`: `number`
-- `latitudeDelta`, `longitudeDelta`: `number` (default `0.05`)
-- `mapStyle`: `"standard"` | `"imagery"` | `"hybrid"`
-- `interactionModes`: array of `"pan"` | `"zoom"` | `"rotate"` | `"pitch"` | `"all"` | `"none"`
-- `markers`: array of `{ "id"?: string, "title": string, "latitude": number, "longitude": number, "systemImage"?: string, "tint"?: string }`
+Native reactive interactive MapKit view (`MapKit.Map`).
+- Static fallback coordinates: `latitude` (`number`), `longitude` (`number`), `latitudeDelta` (`number`, default `0.05`), `longitudeDelta` (`number`, default `0.05`).
+- `markers` (`AGUIMapMarker[]`, optional): Static markers.
+- `markersBind` (`string`, optional): State path (local or `$app.*`) to a reactive array of marker objects. Each marker supports:
+  - `id` (`string`, optional — set stable IDs for smooth marker updates!)
+  - `title` (`string`, required on static markers)
+  - `subtitle` (`string`, optional)
+  - `latitude` (`number`, required; dynamic items also accept `lat`)
+  - `longitude` (`number`, required; dynamic items also accept `lng`/`lon`)
+  - `systemImage` (`string`, optional SF Symbol)
+  - `tint` (`string`, optional color token)
+  - `heading` (`number`, optional degrees `0...360` for directional vehicle/arrow icons)
+  - `style` (`"marker" | "pin" | "pill" | "icon"`, optional — `"pill"` renders a callout badge, `"icon"` renders a rotatable circular icon annotation)
+- `polylines` (`AGUIMapPolyline[]`, optional) / `polylinesBind` (`string`, optional): Array of route overlays `{ id?, coordinates: [{ latitude, longitude }], color?, lineWidth?, dashed? }`.
+- `cameraMode` (`"manual" | "region" | "fitMarkers" | "followUser"`, optional):
+  - `"fitMarkers"` automatically frames all visible markers (accounting for any `drawer` bottom inset).
+  - `"region"` tracks `regionBind` (`{ latitude, longitude, latitudeDelta, longitudeDelta }`).
+  - `"followUser"` follows live `$location` when authorized.
+- `regionBind` (`string`, optional): State path to `{ latitude, longitude, latitudeDelta?, longitudeDelta? }`.
+- `showsUserLocation` (`boolean`, optional): Displays the live user location dot **only** when the mini-app has declared and been granted `locationWhenInUse`.
+- `showsUserLocationButton` (`boolean`, optional): Shows the native MapKit recenter button when authorized.
+- `showsCompass` (`boolean`, optional): Shows the MapKit compass control.
+- `bottomInset` (`number`, optional): Explicit bottom safe-area padding in points (automatic when placed in `drawer.background`).
+- `mapStyle` (`"standard" | "imagery" | "hybrid"`, default `"standard"`)
+- `interactionModes` (`Array<"pan" | "zoom" | "rotate" | "pitch" | "all" | "none">`, default `["all"]`)
 
-### `webView` (alias: `webview`)
-Embedded `WKWebView` with loading bar and error/retry UI. Defaults to `minHeight: 320` if no explicit `height`/`maxHeight` style is set.
-- `url`: `string` (HTTP/HTTPS URL, interpolated)
-- `artifactId`: `string` (URL artifact key)
-- `allowsBackForwardNavigationGestures`: `boolean` (default `true`)
+### `webView` (alias `webview`)
+Embedded `WKWebView`.
+- `url` (`string`, supports `{{...}}`) **or** `artifactId` (`string`)
+- `allowsBackForwardNavigationGestures` (`boolean`, default `true`)
 
 ---
 
-## Interactive Controls
+## 3. Interactive Controls
 
 ### `button`
-- `label` **(required)**: `string` (interpolated)
-- `systemImage`: `string` (optional SF Symbol)
-- `action`: single `AGUIAction` object (optional)
-- `actions`: `AGUIAction[]` (optional; if both `action` and `actions` are set, `action` runs first)
-- `role`: `"destructive"` | `"cancel"` (optional)
+Interactive button (`SwiftUI.Button`).
+- `label` (`string`, **required**, supports `{{...}}` interpolation)
+- `systemImage` (`string`, optional SF Symbol)
+- `action` (`AGUIAction`, optional) and/or `actions` (`AGUIAction[]`, optional)
+- `role` (`"destructive" | "cancel"`, optional)
+- Apply `"maxWidth": "infinity"` + `"buttonStyle": "borderedProminent"` in its style for full-width primary CTA pills.
 
 ### `toggle`
-Two-way boolean binding.
-- `bind` **(required)**: `string` (state key)
-- `label`: `string` (interpolated, default `""`)
-- `systemImage`: `string` (optional)
-- `toggleStyle`: `"automatic"` | `"switch"` | `"button"`
+Two-way boolean switch (`SwiftUI.Toggle`).
+- `bind` (`string`, **required** — local or `$app.*`)
+- `label` (`string`, default `""`)
+- `systemImage` (`string`, optional)
+- `toggleStyle` (`"automatic" | "switch" | "button"`, default `"automatic"`)
 
 ### `textField`
-Two-way single-line string input (`TextField` or `SecureField`).
-- `bind` **(required)**: `string` (state key)
-- `placeholder`: `string` (interpolated, default `""`)
-- `label`: `string` (optional, interpolated; passed as SwiftUI's accessibility/form title—inside plain `vstack` cards on iOS, use a separate `text` caption node above the field for a visible heading)
-- `secure`: `boolean` (default `false`)
-- `keyboardType`: `"default"` | `"email"` | `"number"` | `"decimal"` | `"url"` | `"phone"`
-- `autocapitalization`: `"sentences"` | `"words"` | `"characters"` | `"never"`
-- `autocorrectionDisabled`: `boolean`
-- `textFieldStyle`: `"automatic"` | `"plain"` | `"roundedBorder"` (defaults to `roundedBorder`, or `plain` when background/border style is applied)
-- `submitLabel`: `"done"` | `"go"` | `"send"` | `"search"` | `"next"` | `"continue"` | `"return"`
+Two-way single-line text input (`SwiftUI.TextField` / `SecureField`).
+- `bind` (`string`, **required**)
+- `placeholder` (`string`, default `""`)
+- `label` (`string`, optional accessibility/prompt label)
+- `secure` (`boolean`, default `false`)
+- `keyboardType` (`"default" | "email" | "number" | "decimal" | "url" | "phone"`)
+- `autocapitalization` (`"sentences" | "words" | "characters" | "never"`)
+- `autocorrectionDisabled` (`boolean`)
+- `textFieldStyle` (`"automatic" | "plain" | "roundedBorder"`, default `"roundedBorder"`)
+- `submitLabel` (`"done" | "go" | "send" | "search" | "next" | "continue" | "return"`)
+- `autoFocus` (`boolean`, optional): Automatically focuses the text field when it appears (great for search overlays).
+- `clearButton` (`boolean`, optional): Shows an inline clear (`xmark.circle.fill`) button while text is non-empty.
+- `onSubmit` (`AGUIAction | AGUIAction[]`, optional): Actions fired when the user presses the keyboard submit key.
 
-### `textArea` (alias: `textarea`)
-Two-way multi-line string editor (`TextEditor`) with placeholder overlay.
-- `bind` **(required)**: `string` (state key)
-- `placeholder`: `string` (interpolated)
-- `minHeight`: `number` (default `100`, minimum `36`)
-- `autocorrectionDisabled`: `boolean`
+### `textArea` (alias `textarea`)
+Two-way multi-line text input (`SwiftUI.TextEditor`).
+- `bind` (`string`, **required**)
+- `placeholder` (`string`, optional)
+- `minHeight` (`number`, default `96`)
+- `autocorrectionDisabled` (`boolean`)
 
 ### `picker`
-Two-way string selection control (`SwiftUI.Picker`).
-- `bind` **(required)**: `string` (state key)
-- `label`: `string` (interpolated, default `""`)
-- `options`: array of plain strings (`"Toyota"`) OR objects `{ "label": string, "value": string, "systemImage"?: string }`
-- `optionsBind`: `string` (optional state path pointing to an array of strings or `{ label, value, systemImage }` objects; takes precedence over static `options` when present)
-- `placeholder`: `string` (optional; automatically prepends `{ label: placeholder, value: "" }` so initial state `""` represents unselected cleanly without SwiftUI tag warnings. **Omit `placeholder` when `pickerStyle` is `"segmented"`**, otherwise it creates an extra blank segment.)
-- `pickerStyle`: `"automatic"` | `"menu"` | `"segmented"` | `"wheel"` | `"inline"`
+Two-way selection control (`SwiftUI.Picker`).
+- `bind` (`string`, **required**)
+- `label` (`string`, default `""`)
+- `options` (`Array<string | { label?, value?, systemImage? }>`, optional)
+- `optionsBind` (`string`, optional): State path to a dynamic array of strings or `{ label, value, systemImage }` objects.
+- `placeholder` (`string`, optional): **Omit** when `pickerStyle: "segmented"`.
+- `pickerStyle` (`"automatic" | "menu" | "segmented" | "wheel" | "inline"`, default `"automatic"`)
 
 ### `datePicker`
-Two-way date/time picker stored as `"yyyy-MM-dd"` (when `["date"]`), `"HH:mm"` (when `["hourAndMinute"]`), or ISO-8601 UTC timestamp.
-- `bind` **(required)**: `string` (state key)
-- `label`: `string` (interpolated, default `""`)
-- `displayedComponents`: array of `"date"` | `"hourAndMinute"` (alias `"time"`)
-- `datePickerStyle`: `"automatic"` | `"compact"` | `"graphical"` | `"wheel"`
-- `minDate`, `maxDate`: `string` (`"yyyy-MM-dd"`, `"HH:mm"`, or ISO-8601)
+Two-way date/time picker (`SwiftUI.DatePicker`).
+- `bind` (`string`, **required** — stores `"yyyy-MM-dd"`, `"HH:mm"`, or ISO-8601 string)
+- `label` (`string`, default `""`)
+- `displayedComponents` (`Array<"date" | "hourAndMinute" | "time">`, default `["date", "hourAndMinute"]`)
+- `datePickerStyle` (`"automatic" | "compact" | "graphical" | "wheel"`, default `"automatic"`)
+- `minDate` / `maxDate` (`string`, optional)
 
 ### `slider`
-Two-way numeric range slider.
-- `bind` **(required)**: `string` (state key)
-- `min`: `number` (default `0`)
-- `max`: `number` (default `1` if `min < 1` else `min + 100`)
-- `step`: `number` (optional positive increment)
-- `label`: `string` (optional, interpolated)
-
-### `link`
-Opens a URL in the system browser (`SwiftUI.Link`). Use `navigate` with `destination.type = "webView"` if you want an in-app browser instead.
-- `label` **(required)**: `string` (interpolated)
-- `url`: `string` (HTTP/HTTPS URL, interpolated)
-- `artifactId`: `string` (URL artifact key)
-- `systemImage`: `string` (optional)
+Two-way numeric range slider (`SwiftUI.Slider`).
+- `bind` (`string`, **required**)
+- `min` (`number`, default `0`)
+- `max` (`number`, default `100`)
+- `step` (`number`, optional)
+- `label` (`string`, optional)
