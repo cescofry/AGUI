@@ -11,6 +11,7 @@ public enum AGUIFontToken: String, Codable, Equatable, Sendable {
     case body
     case callout
     case caption
+    case caption2
     case footnote
 
     public var swiftUIFont: Font {
@@ -24,6 +25,7 @@ public enum AGUIFontToken: String, Codable, Equatable, Sendable {
         case .body: return .body
         case .callout: return .callout
         case .caption: return .caption
+        case .caption2: return .caption2
         case .footnote: return .footnote
         }
     }
