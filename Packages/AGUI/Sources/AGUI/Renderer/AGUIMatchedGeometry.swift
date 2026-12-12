@@ -16,6 +16,10 @@ private struct AGUIDrawerBottomInsetKey: EnvironmentKey {
     static let defaultValue: CGFloat = 0
 }
 
+private struct AGUITopSafeAreaInsetKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
 extension EnvironmentValues {
     var aguiMatchedNamespace: Namespace.ID? {
         get { self[AGUIMatchedNamespaceKey.self] }
@@ -36,12 +40,16 @@ extension EnvironmentValues {
         get { self[AGUIDrawerBottomInsetKey.self] }
         set { self[AGUIDrawerBottomInsetKey.self] = newValue }
     }
+
+    var aguiTopSafeAreaInset: CGFloat {
+        get { self[AGUITopSafeAreaInsetKey.self] }
+        set { self[AGUITopSafeAreaInsetKey.self] = newValue }
+    }
 }
 
 /// Applies a shared-element `matchedGeometryEffect` coordinated across base and overlay layers.
-/// When an active overlay screen claims the same `matchedGeometryId`, the underlying screen's
-/// matching view preserves its layout slot via `.hidden()` without claiming geometry ownership,
-/// enabling a clean, glitch-free hero morph in both directions.
+/// Preserves a single structural SwiftUI view branch on both layers so geometry interpolates smoothly
+/// in both open and dismiss directions without view-identity destruction.
 struct AGUIMatchedGeometryModifier: ViewModifier {
     let matchedGeometryId: String?
 
@@ -52,11 +60,17 @@ struct AGUIMatchedGeometryModifier: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         if let id = matchedGeometryId, !id.isEmpty, let namespace {
-            if !isTopOverlayLayer && claimedIDs.contains(id) {
-                content.hidden()
-            } else {
-                content.matchedGeometryEffect(id: id, in: namespace)
-            }
+            let isHiddenUnderlying = !isTopOverlayLayer && claimedIDs.contains(id)
+            content
+                .matchedGeometryEffect(
+                    id: id,
+                    in: namespace,
+                    properties: .frame,
+                    anchor: .center,
+                    isSource: !isHiddenUnderlying
+                )
+                .opacity(isHiddenUnderlying ? 0 : 1)
+                .allowsHitTesting(!isHiddenUnderlying)
         } else {
             content
         }

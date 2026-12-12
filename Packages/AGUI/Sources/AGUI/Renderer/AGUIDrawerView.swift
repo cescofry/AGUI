@@ -199,6 +199,7 @@ struct AGUIDrawerView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     // Pass snapped detent height (not per-frame drag height) so MapKit stays jitter-free during drags.
                     .environment(\.aguiDrawerBottomInset, isPresented ? snappedHeight : 0)
+                    .environment(\.aguiTopSafeAreaInset, proxy.safeAreaInsets.top)
                 }
 
                 if isPresented {
@@ -243,7 +244,7 @@ struct AGUIDrawerView: View {
             topTrailingRadius: radius
         )
 
-        let dragGesture = DragGesture(
+        let handleDragGesture = DragGesture(
             minimumDistance: 3,
             coordinateSpace: .named(Self.containerSpaceName)
         )
@@ -252,44 +253,31 @@ struct AGUIDrawerView: View {
             dragTranslation = value.translation.height
         }
         .onEnded { value in
-            let currentBase = CGFloat(activeDetent.resolvedFraction) * totalHeight
-            let actualFraction = Double((currentBase - value.translation.height) / totalHeight)
-            let predictedFraction = Double((currentBase - value.predictedEndTranslation.height) / totalHeight)
-
-            if AGUIDrawerDetentResolver.shouldDismiss(
-                predictedFraction: predictedFraction,
-                in: sorted,
-                dismissible: dismissible == true
-            ) {
-                isDragging = false
-                withAnimation(.spring(duration: 0.32, bounce: 0.1)) {
-                    dragTranslation = 0
-                }
-                dismissIfAllowed()
-                return
-            }
-
-            let snapped = AGUIDrawerDetentResolver.resolveTargetDetent(
-                current: activeDetent,
-                actualFraction: actualFraction,
-                predictedFraction: predictedFraction,
-                in: sorted
-            )
-            isDragging = false
-            withAnimation(.spring(duration: 0.34, bounce: 0.12)) {
-                dragTranslation = 0
-                localDetent = snapped
-                if let detentBind, !detentBind.isEmpty {
-                    store.set(detentBind, to: snapped.stateValue)
-                }
-            }
+            finishDrag(value: value, totalHeight: totalHeight, sorted: sorted)
         }
 
+        // Secondary drag gesture on the drawer body: yields automatically to inner List / ScrollView scrolling,
+        // while catching drags started on non-scrollable headers, titles, cards, padding, or sticky footers.
+        let bodyDragGesture = DragGesture(
+            minimumDistance: 10,
+            coordinateSpace: .named(Self.containerSpaceName)
+        )
+        .onChanged { value in
+            isDragging = true
+            dragTranslation = value.translation.height
+        }
+        .onEnded { value in
+            finishDrag(value: value, totalHeight: totalHeight, sorted: sorted)
+        }
+
+        let topCushion: CGFloat = 18
+        let handleStripHeight: CGFloat = 40
+
         return VStack(spacing: 0) {
-            // Transparent 12pt touch cushion above the visible rounded top edge + 34pt handle strip = 46pt thumb target.
+            // Transparent 18pt touch cushion above the visible rounded top edge + 40pt handle strip = 58pt dedicated grab zone.
             VStack(spacing: 0) {
                 Color.clear
-                    .frame(height: 12)
+                    .frame(height: topCushion)
 
                 ZStack {
                     surfaceColor
@@ -298,19 +286,19 @@ struct AGUIDrawerView: View {
 
                     if dragIndicator != false {
                         Capsule()
-                            .fill(Color.secondary.opacity(0.42))
-                            .frame(width: 44, height: 5)
-                            .padding(.top, 10)
-                            .padding(.bottom, 14)
+                            .fill(Color.primary.opacity(0.32))
+                            .frame(width: 52, height: 5.5)
+                            .padding(.top, 12)
+                            .padding(.bottom, 16)
                     } else {
-                        Spacer().frame(height: 28)
+                        Spacer().frame(height: 32)
                     }
                 }
-                .frame(height: 34)
+                .frame(height: handleStripHeight)
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
-            .gesture(dragGesture)
+            .highPriorityGesture(handleDragGesture)
 
             // Main drawer content + pinned footer
             VStack(spacing: 0) {
@@ -341,17 +329,57 @@ struct AGUIDrawerView: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: max(height - 34, 0), alignment: .top)
+            .frame(height: max(height - handleStripHeight, 0), alignment: .top)
             .background(
                 surfaceColor
                     .ignoresSafeArea(edges: .bottom)
             )
+            .contentShape(Rectangle())
+            .gesture(bodyDragGesture)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: height + 12, alignment: .top)
+        .frame(height: height + topCushion, alignment: .top)
         .transaction { tx in
             if isDragging {
                 tx.animation = nil
+            }
+        }
+    }
+
+    private func finishDrag(
+        value: DragGesture.Value,
+        totalHeight: CGFloat,
+        sorted: [AGUIDrawerDetent]
+    ) {
+        let currentBase = CGFloat(activeDetent.resolvedFraction) * totalHeight
+        let actualFraction = Double((currentBase - value.translation.height) / totalHeight)
+        let predictedFraction = Double((currentBase - value.predictedEndTranslation.height) / totalHeight)
+
+        if AGUIDrawerDetentResolver.shouldDismiss(
+            predictedFraction: predictedFraction,
+            in: sorted,
+            dismissible: dismissible == true
+        ) {
+            isDragging = false
+            withAnimation(.spring(duration: 0.32, bounce: 0.1)) {
+                dragTranslation = 0
+            }
+            dismissIfAllowed()
+            return
+        }
+
+        let snapped = AGUIDrawerDetentResolver.resolveTargetDetent(
+            current: activeDetent,
+            actualFraction: actualFraction,
+            predictedFraction: predictedFraction,
+            in: sorted
+        )
+        isDragging = false
+        withAnimation(.spring(duration: 0.34, bounce: 0.12)) {
+            dragTranslation = 0
+            localDetent = snapped
+            if let detentBind, !detentBind.isEmpty {
+                store.set(detentBind, to: snapped.stateValue)
             }
         }
     }

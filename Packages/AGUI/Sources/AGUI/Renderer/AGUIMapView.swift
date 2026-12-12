@@ -82,11 +82,27 @@ struct AGUIMapView: View {
     let permissionManager: AGUIPermissionManager
 
     @Environment(\.aguiDrawerBottomInset) private var drawerBottomInset
+    @Environment(\.aguiTopSafeAreaInset) private var inheritedTopSafeAreaInset
 
     #if canImport(MapKit)
     @State private var cameraPosition: MapCameraPosition = .automatic
     @State private var hasInitializedCamera = false
     #endif
+
+    private var resolvedTopControlInset: Double? {
+        guard let ignores = style.ignoresSafeArea,
+              ignores.swiftUIEdgeSet.contains(.top) else {
+            return nil
+        }
+        if inheritedTopSafeAreaInset > 0 {
+            return Double(inheritedTopSafeAreaInset) + 12
+        }
+        #if os(iOS)
+        return 62
+        #else
+        return 10
+        #endif
+    }
 
     private var defaultMinHeight: CGFloat? {
         (style.height == nil && style.maxHeight == nil) ? 220 : nil
@@ -219,7 +235,8 @@ struct AGUIMapView: View {
                 MapCompass()
             }
         }
-        .modifier(OptionalBottomSafeAreaPaddingModifier(
+        .modifier(OptionalMapSafeAreaPaddingModifier(
+            topInset: resolvedTopControlInset,
             bottomInset: max(Double(drawerBottomInset), bottomInset ?? 0)
         ))
         .frame(minHeight: defaultMinHeight)
@@ -430,13 +447,26 @@ struct AGUIMapView: View {
     #endif
 }
 
-private struct OptionalBottomSafeAreaPaddingModifier: ViewModifier {
+private struct OptionalMapSafeAreaPaddingModifier: ViewModifier {
+    let topInset: Double?
     let bottomInset: Double?
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if let bottomInset, bottomInset > 0 {
-            content.safeAreaPadding(.bottom, CGFloat(bottomInset))
+        content
+            .modifier(SingleEdgeSafeAreaPaddingModifier(edge: .top, inset: topInset))
+            .modifier(SingleEdgeSafeAreaPaddingModifier(edge: .bottom, inset: bottomInset))
+    }
+}
+
+private struct SingleEdgeSafeAreaPaddingModifier: ViewModifier {
+    let edge: Edge.Set
+    let inset: Double?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let inset, inset > 0 {
+            content.safeAreaPadding(edge, CGFloat(inset))
         } else {
             content
         }

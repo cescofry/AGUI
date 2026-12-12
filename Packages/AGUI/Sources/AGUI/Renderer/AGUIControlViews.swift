@@ -100,6 +100,8 @@ struct AGUITextFieldView: View {
             .onAppear {
                 if autoFocus == true {
                     Task { @MainActor in
+                        // Delay focus slightly so overlay / matchedGeometry spring transitions complete smoothly before the keyboard rises.
+                        try? await Task.sleep(nanoseconds: 360_000_000)
                         isFocused = true
                     }
                 }

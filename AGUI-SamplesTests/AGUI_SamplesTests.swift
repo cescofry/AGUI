@@ -455,11 +455,33 @@ final class AGUI_SamplesTests: XCTestCase {
         appState.set("activeTrip", to: createdTrip)
         let completeStore = AGUIStateStore(initialValues: completeDoc.state, bindings: completeDoc.bindings, appState: appState)
         completeStore.activate(lifecycle: nil)
-        completeStore.set("rating", to: .int(4))
+        completeStore.set("rating", to: .int(3))
         completeStore.set("tipAmount", to: .int(5))
-        XCTAssertEqual(completeStore["star4Filled"], .bool(true))
+        XCTAssertEqual(completeStore["star3Filled"], .bool(true))
+        XCTAssertEqual(completeStore["star4Filled"], .bool(false))
         XCTAssertEqual(completeStore["star5Filled"], .bool(false))
+        XCTAssertEqual(completeStore["star3Icon"], .string("star.fill"))
+        XCTAssertEqual(completeStore["star4Icon"], .string("star"))
         XCTAssertEqual(completeStore["tip5Selected"], .bool(true))
+
+        // Verify star slot conditional styles resolve to dark/yellow for <=3 and light/gray for >3
+        if case .zstack(_, let rootChildren) = completeDoc.root.kind,
+           let modalCard = rootChildren.first,
+           case .vstack(_, _, let modalChildren) = modalCard.kind,
+           modalChildren.count > 2,
+           case .vstack(_, _, let ratingChildren) = modalChildren[2].kind,
+           ratingChildren.count > 1,
+           case .hstack(_, _, let starSlots) = ratingChildren[1].kind,
+           starSlots.count == 5 {
+            let star3Style = completeDoc.resolvedStyle(for: starSlots[2], store: completeStore)
+            let star4Style = completeDoc.resolvedStyle(for: starSlots[3], store: completeStore)
+            XCTAssertEqual(star3Style.backgroundColor, "#111827")
+            XCTAssertEqual(star3Style.foregroundColor, "#FFD400")
+            XCTAssertEqual(star4Style.backgroundColor, "#FFFFFF")
+            XCTAssertEqual(star4Style.foregroundColor, "#9CA3AF")
+        } else {
+            XCTFail("Expected 5 star slot nodes in tripComplete modal")
+        }
 
         let feedbackResp = try await mockController.send(AGUINetworkRequest(
             url: "https://api.taxi.local/rides/\(tripId)/feedback",

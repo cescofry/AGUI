@@ -96,13 +96,11 @@
     "taxiLogoBadge": {
       "width": 40,
       "height": 40,
-      "backgroundColor": "#F5C400",
-      "foregroundColor": "#111827",
+      "backgroundColor": "#111827",
+      "foregroundColor": "#FFD400",
       "cornerRadius": 12,
-      "borderColor": "#111827",
-      "borderWidth": 1.5,
       "shadow": {
-        "color": "#00000018",
+        "color": "#00000022",
         "radius": 6,
         "x": 0,
         "y": 3
@@ -119,10 +117,10 @@
       "foregroundColor": "#FFD400",
       "backgroundColor": "#111827",
       "padding": {
-        "top": 3,
-        "leading": 7,
-        "bottom": 3,
-        "trailing": 7
+        "top": 4,
+        "leading": 10,
+        "bottom": 4,
+        "trailing": 10
       },
       "clipShape": "capsule"
     },
@@ -131,50 +129,59 @@
       "foregroundColor": "#111827",
       "padding": {
         "top": 6,
-        "leading": 10,
+        "leading": 12,
         "bottom": 6,
-        "trailing": 10
+        "trailing": 12
       },
       "clipShape": "capsule",
-      "borderColor": "#E5E7EB",
-      "borderWidth": 1
+      "borderColor": "#111827",
+      "borderWidth": 1.2
     },
     "locationStatusPillActive": {
-      "backgroundColor": "#FFFBEB",
-      "borderColor": "#F5C400",
+      "backgroundColor": "#111827",
+      "foregroundColor": "#FFD400",
+      "borderColor": "#111827",
       "borderWidth": 1.2
     },
     "whereToHeroBar": {
       "backgroundColor": "#FFFFFF",
       "padding": {
-        "top": 12,
+        "top": 11,
         "leading": 14,
-        "bottom": 12,
+        "bottom": 11,
         "trailing": 14
       },
       "cornerRadius": 18,
-      "borderColor": "#E5E7EB",
-      "borderWidth": 1.2,
+      "borderColor": "#111827",
+      "borderWidth": 1.6,
+      "height": 58,
       "maxWidth": "infinity",
       "shadow": {
-        "color": "#00000014",
-        "radius": 12,
+        "color": "#0000001F",
+        "radius": 10,
         "x": 0,
         "y": 4
       }
     },
     "whereToHeroActive": {
-      "backgroundColor": "#FFFBEB",
+      "backgroundColor": "#FFFFFF",
       "padding": {
-        "top": 10,
-        "leading": 12,
-        "bottom": 10,
-        "trailing": 12
+        "top": 11,
+        "leading": 14,
+        "bottom": 11,
+        "trailing": 14
       },
-      "cornerRadius": 14,
-      "borderColor": "#F5C400",
-      "borderWidth": 1.8,
-      "maxWidth": "infinity"
+      "cornerRadius": 18,
+      "borderColor": "#111827",
+      "borderWidth": 2,
+      "height": 58,
+      "maxWidth": "infinity",
+      "shadow": {
+        "color": "#00000018",
+        "radius": 8,
+        "x": 0,
+        "y": 3
+      }
     },
     "searchIconCircle": {
       "width": 34,
@@ -184,37 +191,37 @@
       "clipShape": "circle"
     },
     "nowChip": {
-      "backgroundColor": "#F3F4F6",
-      "foregroundColor": "#111827",
+      "backgroundColor": "#111827",
+      "foregroundColor": "#FFD400",
       "padding": {
         "top": 6,
-        "leading": 10,
+        "leading": 12,
         "bottom": 6,
-        "trailing": 10
+        "trailing": 12
       },
       "clipShape": "capsule"
     },
     "miniMapCard": {
-      "height": 196,
+      "height": 190,
       "cornerRadius": 22,
-      "borderColor": "#E5E7EB",
-      "borderWidth": 1,
+      "borderColor": "#111827",
+      "borderWidth": 1.5,
       "maxWidth": "infinity",
       "shadow": {
-        "color": "#00000014",
+        "color": "#00000022",
         "radius": 10,
         "x": 0,
         "y": 4
       }
     },
     "mapOverlayDarkPill": {
-      "backgroundColor": "#111827E6",
+      "backgroundColor": "#111827EB",
       "foregroundColor": "#FFFFFF",
       "padding": {
         "top": 6,
-        "leading": 11,
+        "leading": 13,
         "bottom": 6,
-        "trailing": 11
+        "trailing": 13
       },
       "clipShape": "capsule",
       "shadow": {
@@ -240,39 +247,39 @@
       }
     },
     "ridePrimaryTile": {
-      "backgroundColor": "#F5C400",
-      "foregroundColor": "#111827",
-      "padding": 16,
-      "cornerRadius": 20,
-      "maxWidth": "infinity",
-      "frameAlignment": "leading",
-      "borderColor": "#E5B700",
-      "borderWidth": 1,
-      "shadow": {
-        "color": "#F5C40044",
-        "radius": 10,
-        "x": 0,
-        "y": 4
-      }
-    },
-    "airportDarkTile": {
-      "backgroundColor": "#18181B",
+      "backgroundColor": "#111827",
       "foregroundColor": "#FFFFFF",
       "padding": 16,
       "cornerRadius": 20,
       "maxWidth": "infinity",
       "frameAlignment": "leading",
       "shadow": {
-        "color": "#00000024",
+        "color": "#00000028",
         "radius": 10,
         "x": 0,
         "y": 4
       }
     },
+    "airportDarkTile": {
+      "backgroundColor": "#FFFFFF",
+      "foregroundColor": "#111827",
+      "padding": 16,
+      "cornerRadius": 20,
+      "maxWidth": "infinity",
+      "frameAlignment": "leading",
+      "borderColor": "#111827",
+      "borderWidth": 1.4,
+      "shadow": {
+        "color": "#00000018",
+        "radius": 8,
+        "x": 0,
+        "y": 3
+      }
+    },
     "sectionLabel": {
       "font": "caption",
-      "fontWeight": "bold",
-      "foregroundColor": "#6B7280"
+      "fontWeight": "black",
+      "foregroundColor": "#111827"
     },
     "shortcutCard": {
       "backgroundColor": "#FFFFFF",
@@ -280,19 +287,19 @@
       "cornerRadius": 16,
       "maxWidth": "infinity",
       "frameAlignment": "leading",
-      "borderColor": "#E5E7EB",
-      "borderWidth": 1,
+      "borderColor": "#11182728",
+      "borderWidth": 1.2,
       "shadow": {
-        "color": "#0000000D",
+        "color": "#00000014",
         "radius": 6,
         "x": 0,
         "y": 2
       }
     },
     "shortcutCardSaved": {
-      "backgroundColor": "#FFFBEB",
-      "borderColor": "#F5C400",
-      "borderWidth": 1.5
+      "backgroundColor": "#FFFDF2",
+      "borderColor": "#111827",
+      "borderWidth": 1.8
     },
     "quickDestCard": {
       "backgroundColor": "#FFFFFF",
@@ -304,8 +311,14 @@
       },
       "cornerRadius": 16,
       "maxWidth": "infinity",
-      "borderColor": "#E5E7EB",
-      "borderWidth": 1
+      "borderColor": "#11182722",
+      "borderWidth": 1.2,
+      "shadow": {
+        "color": "#00000010",
+        "radius": 5,
+        "x": 0,
+        "y": 2
+      }
     },
     "iconCircleLight": {
       "width": 38,
@@ -382,47 +395,52 @@
     },
     "upfrontPill": {
       "font": "caption2",
-      "fontWeight": "bold",
-      "foregroundColor": "#92400E",
-      "backgroundColor": "#FEF3C7",
+      "fontWeight": "black",
+      "foregroundColor": "#FFD400",
+      "backgroundColor": "#111827",
       "padding": {
-        "top": 4,
-        "leading": 8,
-        "bottom": 4,
-        "trailing": 8
+        "top": 5,
+        "leading": 11,
+        "bottom": 5,
+        "trailing": 11
       },
       "clipShape": "capsule"
     },
     "productCard": {
       "backgroundColor": "#FFFFFF",
-      "padding": 14,
+      "padding": {
+        "top": 13,
+        "leading": 14,
+        "bottom": 13,
+        "trailing": 14
+      },
       "cornerRadius": 16,
       "maxWidth": "infinity",
-      "borderColor": "#E5E7EB",
+      "borderColor": "#11182726",
       "borderWidth": 1.2
     },
     "productCardSelected": {
-      "backgroundColor": "#FFFBEB",
-      "borderColor": "#F5C400",
-      "borderWidth": 2.2,
+      "backgroundColor": "#FFFDF2",
+      "borderColor": "#111827",
+      "borderWidth": 2.4,
       "shadow": {
-        "color": "#F5C40033",
+        "color": "#00000022",
         "radius": 8,
         "x": 0,
         "y": 3
       }
     },
     "detailChip": {
-      "backgroundColor": "#FFFFFF",
-      "foregroundColor": "#374151",
+      "backgroundColor": "#FEF3C7",
+      "foregroundColor": "#111827",
       "padding": {
         "top": 5,
-        "leading": 8,
+        "leading": 10,
         "bottom": 5,
-        "trailing": 8
+        "trailing": 10
       },
-      "cornerRadius": 8,
-      "borderColor": "#FDE68A",
+      "clipShape": "capsule",
+      "borderColor": "#11182722",
       "borderWidth": 1
     },
     "primaryDarkButton": {
@@ -471,22 +489,24 @@
     },
     "secondaryPillButton": {
       "font": "caption",
-      "fontWeight": "semibold",
+      "fontWeight": "bold",
       "foregroundColor": "#111827",
-      "backgroundColor": "#F3F4F6",
+      "backgroundColor": "#FFFFFF",
       "padding": {
         "top": 8,
-        "leading": 12,
+        "leading": 14,
         "bottom": 8,
-        "trailing": 12
+        "trailing": 14
       },
       "clipShape": "capsule",
+      "borderColor": "#11182730",
+      "borderWidth": 1,
       "buttonStyle": "plain"
     },
     "subtleGhostButton": {
       "font": "subheadline",
-      "fontWeight": "medium",
-      "foregroundColor": "#6B7280",
+      "fontWeight": "semibold",
+      "foregroundColor": "#111827",
       "padding": {
         "top": 10,
         "leading": 16,
@@ -501,16 +521,16 @@
       "padding": 14,
       "cornerRadius": 16,
       "maxWidth": "infinity",
-      "borderColor": "#E5E7EB",
-      "borderWidth": 1
+      "borderColor": "#11182726",
+      "borderWidth": 1.2
     },
     "highlightCard": {
-      "backgroundColor": "#FFFBEB",
+      "backgroundColor": "#FFFDF2",
       "padding": 14,
       "cornerRadius": 16,
       "maxWidth": "infinity",
-      "borderColor": "#F5C400",
-      "borderWidth": 1.5
+      "borderColor": "#111827",
+      "borderWidth": 1.6
     },
     "darkStatusCard": {
       "backgroundColor": "#111827",
@@ -530,10 +550,10 @@
       "foregroundColor": "#111827",
       "backgroundColor": "#F5C400",
       "padding": {
-        "top": 4,
-        "leading": 10,
-        "bottom": 4,
-        "trailing": 10
+        "top": 5,
+        "leading": 12,
+        "bottom": 5,
+        "trailing": 12
       },
       "clipShape": "capsule"
     },
@@ -551,17 +571,15 @@
       "borderWidth": 1.4
     },
     "noticeBanner": {
-      "backgroundColor": "#FFFBEB",
+      "backgroundColor": "#111827",
       "padding": {
-        "top": 9,
-        "leading": 12,
-        "bottom": 9,
-        "trailing": 12
+        "top": 10,
+        "leading": 14,
+        "bottom": 10,
+        "trailing": 14
       },
-      "cornerRadius": 12,
-      "maxWidth": "infinity",
-      "borderColor": "#F5C400",
-      "borderWidth": 1.2
+      "cornerRadius": 14,
+      "maxWidth": "infinity"
     },
     "errorBanner": {
       "font": "caption",
@@ -573,56 +591,68 @@
       "maxWidth": "infinity"
     },
     "completionModalCard": {
-      "backgroundColor": "#FFFFFF",
-      "padding": 22,
+      "backgroundColor": "#F5C400",
+      "padding": 20,
       "cornerRadius": 26,
       "maxWidth": "infinity",
-      "borderColor": "#F5C400",
-      "borderWidth": 2,
+      "borderColor": "#111827",
+      "borderWidth": 2.2,
       "shadow": {
-        "color": "#00000040",
+        "color": "#00000048",
         "radius": 24,
         "x": 0,
         "y": 10
       }
     },
     "arrivalCheckCircle": {
-      "width": 60,
-      "height": 60,
-      "backgroundColor": "#F5C400",
-      "foregroundColor": "#111827",
-      "clipShape": "circle",
-      "borderColor": "#111827",
-      "borderWidth": 1.5
+      "width": 58,
+      "height": 58,
+      "backgroundColor": "#111827",
+      "foregroundColor": "#FFD400",
+      "clipShape": "circle"
     },
     "starUnselected": {
-      "fontSize": 30,
-      "foregroundColor": "#D1D5DB",
-      "padding": 4
+      "fontSize": 22,
+      "foregroundColor": "#9CA3AF"
     },
     "starSelected": {
-      "foregroundColor": "#F5C400"
+      "foregroundColor": "#FFD400"
     },
     "tipChip": {
-      "font": "subheadline",
-      "fontWeight": "semibold",
+      "font": "caption",
+      "fontWeight": "bold",
       "foregroundColor": "#111827",
-      "backgroundColor": "#F3F4F6",
+      "backgroundColor": "#FFFFFF",
       "padding": {
         "top": 10,
-        "leading": 12,
+        "leading": 6,
         "bottom": 10,
-        "trailing": 12
+        "trailing": 6
       },
       "cornerRadius": 12,
       "maxWidth": "infinity",
       "frameAlignment": "center",
-      "borderColor": "#E5E7EB",
-      "borderWidth": 1
+      "borderColor": "#11182730",
+      "borderWidth": 1.2
     },
     "tipChipSelected": {
       "foregroundColor": "#FFD400",
       "backgroundColor": "#111827",
+      "borderColor": "#111827",
+      "borderWidth": 1.5
+    },
+    "starSlotUnselected": {
+      "width": 44,
+      "height": 44,
+      "backgroundColor": "#FFFFFF",
+      "foregroundColor": "#9CA3AF",
+      "clipShape": "circle",
+      "borderColor": "#11182728",
+      "borderWidth": 1.2
+    },
+    "starSlotSelected": {
+      "backgroundColor": "#111827",
+      "foregroundColor": "#FFD400",
       "borderColor": "#111827",
       "borderWidth": 1.5
     }
@@ -873,7 +903,7 @@
       {
         "type": "vstack",
         "inlineStyle": {
-          "backgroundColor": "#F8F9FA",
+          "backgroundColor": "#F5C400",
           "maxWidth": "infinity",
           "maxHeight": "infinity",
           "ignoresSafeArea": true
@@ -885,296 +915,142 @@
         "axis": "vertical",
         "showsIndicators": false,
         "children": [
-      {
-        "type": "vstack",
-        "alignment": "leading",
-        "spacing": 18,
-        "inlineStyle": {
-          "padding": {
-            "top": 14,
-            "leading": 18,
-            "bottom": 28,
-            "trailing": 18
-          }
-        },
-        "children": [
           {
-            "type": "hstack",
-            "alignment": "center",
-            "spacing": 10,
+            "type": "vstack",
+            "alignment": "leading",
+            "spacing": 18,
+            "inlineStyle": {
+              "padding": {
+                "top": 14,
+                "leading": 18,
+                "bottom": 28,
+                "trailing": 18
+              }
+            },
             "children": [
               {
-                "type": "zstack",
-                "style": "taxiLogoBadge",
+                "type": "hstack",
+                "alignment": "center",
+                "spacing": 10,
                 "children": [
                   {
-                    "type": "image",
-                    "systemName": "car.fill",
-                    "inlineStyle": {
-                      "fontSize": 18,
-                      "fontWeight": "bold",
-                      "foregroundColor": "#111827"
-                    }
+                    "type": "zstack",
+                    "style": "taxiLogoBadge",
+                    "children": [
+                      {
+                        "type": "image",
+                        "systemName": "car.fill",
+                        "inlineStyle": {
+                          "fontSize": 18,
+                          "fontWeight": "bold",
+                          "foregroundColor": "#FFD400"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "hstack",
+                    "alignment": "center",
+                    "spacing": 6,
+                    "children": [
+                      {
+                        "type": "text",
+                        "text": "Taxi",
+                        "style": "wordmarkTitle"
+                      },
+                      {
+                        "type": "text",
+                        "text": "CAB",
+                        "style": "cabTagPill"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "spacer"
+                  },
+                  {
+                    "type": "hstack",
+                    "spacing": 5,
+                    "style": "locationStatusPill",
+                    "styleWhen": [
+                      {
+                        "condition": "!locationNeedsEnable",
+                        "style": "locationStatusPillActive"
+                      }
+                    ],
+                    "onTap": {
+                      "type": "requestPermission",
+                      "permission": "locationWhenInUse",
+                      "statusKey": "locationStatus",
+                      "onGranted": [
+                        {
+                          "type": "startLocationUpdates"
+                        }
+                      ],
+                      "onDenied": [
+                        {
+                          "type": "setState",
+                          "key": "usingFallbackLocation",
+                          "value": true
+                        }
+                      ]
+                    },
+                    "children": [
+                      {
+                        "type": "image",
+                        "systemName": "location.fill",
+                        "inlineStyle": {
+                          "fontSize": 11,
+                          "foregroundColor": "#F5C400"
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "text": "{{locationStatusText}}",
+                        "style": "caption2Muted",
+                        "lineLimit": 1,
+                        "inlineStyle": {
+                          "fontWeight": "bold",
+                          "foregroundColor": "#111827"
+                        },
+                        "styleWhen": [
+                          {
+                            "condition": "!locationNeedsEnable",
+                            "inlineStyle": {
+                              "foregroundColor": "#FFD400"
+                            }
+                          }
+                        ]
+                      }
+                    ]
                   }
                 ]
               },
               {
                 "type": "hstack",
                 "alignment": "center",
-                "spacing": 6,
-                "children": [
-                  {
-                    "type": "text",
-                    "text": "Taxi",
-                    "style": "wordmarkTitle"
-                  },
-                  {
-                    "type": "text",
-                    "text": "CAB",
-                    "style": "cabTagPill"
-                  }
-                ]
-              },
-              {
-                "type": "spacer"
-              },
-              {
-                "type": "hstack",
-                "spacing": 5,
-                "style": "locationStatusPill",
-                "styleWhen": [
-                  {
-                    "condition": "!locationNeedsEnable",
-                    "style": "locationStatusPillActive"
-                  }
-                ],
+                "spacing": 12,
+                "matchedGeometryId": "whereToHero",
+                "style": "whereToHeroBar",
                 "onTap": {
-                  "type": "requestPermission",
-                  "permission": "locationWhenInUse",
-                  "statusKey": "locationStatus",
-                  "onGranted": [
-                    {
-                      "type": "startLocationUpdates"
-                    }
-                  ],
-                  "onDenied": [
-                    {
-                      "type": "setState",
-                      "key": "usingFallbackLocation",
-                      "value": true
-                    }
-                  ]
+                  "type": "navigate",
+                  "presentation": "overlay",
+                  "destination": {
+                    "type": "screen",
+                    "screenId": "locationEditor",
+                    "title": "Where to?"
+                  }
                 },
                 "children": [
                   {
-                    "type": "image",
-                    "systemName": "location.fill",
-                    "inlineStyle": {
-                      "fontSize": 11,
-                      "foregroundColor": "#F5C400"
-                    }
-                  },
-                  {
-                    "type": "text",
-                    "text": "{{locationStatusText}}",
-                    "style": "caption2Amber",
-                    "lineLimit": 1
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "type": "hstack",
-            "alignment": "center",
-            "spacing": 12,
-            "matchedGeometryId": "whereToHero",
-            "style": "whereToHeroBar",
-            "onTap": {
-              "type": "animate",
-              "animation": {
-                "type": "spring",
-                "duration": 0.36,
-                "bounce": 0.12
-              },
-              "action": {
-                "type": "navigate",
-                "presentation": "overlay",
-                "destination": {
-                  "type": "screen",
-                  "screenId": "locationEditor",
-                  "title": "Where to?"
-                }
-              }
-            },
-            "children": [
-              {
-                "type": "zstack",
-                "style": "searchIconCircle",
-                "children": [
-                  {
-                    "type": "image",
-                    "systemName": "magnifyingglass",
-                    "inlineStyle": {
-                      "fontSize": 15,
-                      "fontWeight": "bold",
-                      "foregroundColor": "#111827"
-                    }
-                  }
-                ]
-              },
-              {
-                "type": "vstack",
-                "alignment": "leading",
-                "spacing": 2,
-                "children": [
-                  {
-                    "type": "text",
-                    "text": "Where to?",
-                    "style": "headlineInk"
-                  },
-                  {
-                    "type": "text",
-                    "text": "Search landmarks, airports & addresses",
-                    "style": "captionMuted",
-                    "lineLimit": 1
-                  }
-                ]
-              },
-              {
-                "type": "spacer"
-              },
-              {
-                "type": "hstack",
-                "spacing": 4,
-                "style": "nowChip",
-                "children": [
-                  {
-                    "type": "image",
-                    "systemName": "clock.fill",
-                    "inlineStyle": {
-                      "fontSize": 11,
-                      "foregroundColor": "#111827"
-                    }
-                  },
-                  {
-                    "type": "text",
-                    "text": "Now",
-                    "style": "captionInk"
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "type": "zstack",
-            "alignment": "bottomLeading",
-            "style": "miniMapCard",
-            "children": [
-              {
-                "type": "map",
-                "latitude": 37.7897,
-                "longitude": -122.4014,
-                "latitudeDelta": 0.018,
-                "longitudeDelta": 0.018,
-                "markersBind": "nearbyTaxiMarkers",
-                "cameraMode": "fitMarkers",
-                "showsUserLocation": true,
-                "showsCompass": false,
-                "interactionModes": [
-                  "pan",
-                  "zoom"
-                ],
-                "inlineStyle": {
-                  "cornerRadius": 22
-                }
-              },
-              {
-                "type": "hstack",
-                "inlineStyle": {
-                  "padding": 12
-                },
-                "children": [
-                  {
-                    "type": "hstack",
-                    "spacing": 6,
-                    "style": "mapOverlayDarkPill",
+                    "type": "zstack",
+                    "style": "searchIconCircle",
                     "children": [
                       {
                         "type": "image",
-                        "systemName": "car.fill",
+                        "systemName": "magnifyingglass",
                         "inlineStyle": {
-                          "fontSize": 11,
-                          "foregroundColor": "#FFD400"
-                        }
-                      },
-                      {
-                        "type": "text",
-                        "text": "3 Yellow Cabs nearby · 3 min",
-                        "inlineStyle": {
-                          "font": "caption2",
-                          "fontWeight": "bold",
-                          "foregroundColor": "#FFFFFF"
-                        }
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "type": "hstack",
-            "spacing": 12,
-            "children": [
-              {
-                "type": "vstack",
-                "alignment": "leading",
-                "spacing": 8,
-                "style": "ridePrimaryTile",
-                "onTap": {
-                  "type": "animate",
-                  "animation": {
-                    "type": "spring",
-                    "duration": 0.36,
-                    "bounce": 0.12
-                  },
-                  "action": {
-                    "type": "navigate",
-                    "presentation": "overlay",
-                    "destination": {
-                      "type": "screen",
-                      "screenId": "locationEditor",
-                      "title": "Where to?"
-                    }
-                  }
-                },
-                "children": [
-                  {
-                    "type": "hstack",
-                    "children": [
-                      {
-                        "type": "zstack",
-                        "style": "iconCircleDark",
-                        "children": [
-                          {
-                            "type": "image",
-                            "systemName": "car.fill",
-                            "inlineStyle": {
-                              "fontSize": 16,
-                              "foregroundColor": "#FFD400"
-                            }
-                          }
-                        ]
-                      },
-                      {
-                        "type": "spacer"
-                      },
-                      {
-                        "type": "image",
-                        "systemName": "arrow.up.right",
-                        "inlineStyle": {
-                          "fontSize": 13,
+                          "fontSize": 15,
                           "fontWeight": "bold",
                           "foregroundColor": "#111827"
                         }
@@ -1183,45 +1059,405 @@
                   },
                   {
                     "type": "text",
-                    "text": "Ride",
-                    "style": "title3Ink"
+                    "text": "Where to?",
+                    "style": "headlineInk",
+                    "lineLimit": 1
                   },
                   {
-                    "type": "text",
-                    "text": "Hail a Yellow Cab now",
+                    "type": "spacer"
+                  },
+                  {
+                    "type": "hstack",
+                    "spacing": 5,
+                    "style": "nowChip",
+                    "children": [
+                      {
+                        "type": "image",
+                        "systemName": "clock.fill",
+                        "inlineStyle": {
+                          "fontSize": 11,
+                          "foregroundColor": "#FFD400"
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "text": "Now",
+                        "inlineStyle": {
+                          "font": "caption",
+                          "fontWeight": "bold",
+                          "foregroundColor": "#FFD400"
+                        },
+                        "lineLimit": 1
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "zstack",
+                "alignment": "bottomLeading",
+                "style": "miniMapCard",
+                "children": [
+                  {
+                    "type": "map",
+                    "latitude": 37.7897,
+                    "longitude": -122.4014,
+                    "latitudeDelta": 0.018,
+                    "longitudeDelta": 0.018,
+                    "markersBind": "nearbyTaxiMarkers",
+                    "cameraMode": "fitMarkers",
+                    "showsUserLocation": true,
+                    "showsCompass": false,
+                    "interactionModes": [
+                      "pan",
+                      "zoom"
+                    ],
                     "inlineStyle": {
-                      "font": "caption",
-                      "fontWeight": "medium",
-                      "foregroundColor": "#374151"
+                      "cornerRadius": 22
                     }
+                  },
+                  {
+                    "type": "hstack",
+                    "inlineStyle": {
+                      "padding": 12
+                    },
+                    "children": [
+                      {
+                        "type": "hstack",
+                        "spacing": 6,
+                        "style": "mapOverlayDarkPill",
+                        "children": [
+                          {
+                            "type": "image",
+                            "systemName": "car.fill",
+                            "inlineStyle": {
+                              "fontSize": 11,
+                              "foregroundColor": "#FFD400"
+                            }
+                          },
+                          {
+                            "type": "text",
+                            "text": "3 Yellow Cabs nearby · 3 min",
+                            "inlineStyle": {
+                              "font": "caption2",
+                              "fontWeight": "bold",
+                              "foregroundColor": "#FFFFFF"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "hstack",
+                "spacing": 12,
+                "children": [
+                  {
+                    "type": "vstack",
+                    "alignment": "leading",
+                    "spacing": 8,
+                    "style": "ridePrimaryTile",
+                    "onTap": {
+                      "type": "navigate",
+                      "presentation": "overlay",
+                      "destination": {
+                        "type": "screen",
+                        "screenId": "locationEditor",
+                        "title": "Where to?"
+                      }
+                    },
+                    "children": [
+                      {
+                        "type": "hstack",
+                        "children": [
+                          {
+                            "type": "zstack",
+                            "style": "iconCircleStrongYellow",
+                            "children": [
+                              {
+                                "type": "image",
+                                "systemName": "car.fill",
+                                "inlineStyle": {
+                                  "fontSize": 16,
+                                  "foregroundColor": "#111827"
+                                }
+                              }
+                            ],
+                            "inlineStyle": {
+                              "width": 38,
+                              "height": 38
+                            }
+                          },
+                          {
+                            "type": "spacer"
+                          },
+                          {
+                            "type": "image",
+                            "systemName": "arrow.up.right",
+                            "inlineStyle": {
+                              "fontSize": 13,
+                              "fontWeight": "bold",
+                              "foregroundColor": "#FFD400"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "Ride",
+                        "style": "title3Ink",
+                        "inlineStyle": {
+                          "foregroundColor": "#FFD400"
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "text": "Hail a Yellow Cab now",
+                        "inlineStyle": {
+                          "font": "caption",
+                          "fontWeight": "medium",
+                          "foregroundColor": "#E5E7EB"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "vstack",
+                    "alignment": "leading",
+                    "spacing": 8,
+                    "style": "airportDarkTile",
+                    "onTap": {
+                      "type": "javascript",
+                      "id": "quick-sfo-ride",
+                      "script": "const sfo = { id: 'place-sfo', name: 'San Francisco International Airport (SFO)', address: 'San Francisco, CA 94128 · Terminals 1–3 & Int\\'l', category: 'Airport', distanceText: '13.4 mi', latitude: 37.6213, longitude: -122.379, icon: 'airplane' }; return { appState: { selectedDestination: sfo, selectedProduct: null, rideStage: 'productSelection', drawerDetent: 'medium' }, actions: [{ type: 'navigate', presentation: 'push', destination: { type: 'screen', screenId: 'rideFlow', title: 'Taxi Ride' } }] };"
+                    },
+                    "children": [
+                      {
+                        "type": "hstack",
+                        "children": [
+                          {
+                            "type": "zstack",
+                            "style": "iconCircleDark",
+                            "children": [
+                              {
+                                "type": "image",
+                                "systemName": "airplane",
+                                "inlineStyle": {
+                                  "fontSize": 16,
+                                  "foregroundColor": "#FFD400"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "spacer"
+                          },
+                          {
+                            "type": "image",
+                            "systemName": "arrow.up.right",
+                            "inlineStyle": {
+                              "fontSize": 13,
+                              "fontWeight": "bold",
+                              "foregroundColor": "#111827"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "text",
+                        "text": "SFO Express",
+                        "inlineStyle": {
+                          "font": "title3",
+                          "fontWeight": "bold",
+                          "foregroundColor": "#111827"
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "text": "1-tap airport transfer",
+                        "inlineStyle": {
+                          "font": "caption",
+                          "fontWeight": "medium",
+                          "foregroundColor": "#4B5563"
+                        }
+                      }
+                    ]
                   }
                 ]
               },
               {
                 "type": "vstack",
                 "alignment": "leading",
-                "spacing": 8,
-                "style": "airportDarkTile",
-                "onTap": {
-                  "type": "javascript",
-                  "id": "quick-sfo-ride",
-                  "script": "const sfo = { id: 'place-sfo', name: 'San Francisco International Airport (SFO)', address: 'San Francisco, CA 94128 · Terminals 1–3 & Int\\'l', category: 'Airport', distanceText: '13.4 mi', latitude: 37.6213, longitude: -122.379, icon: 'airplane' }; return { appState: { selectedDestination: sfo, selectedProduct: null, rideStage: 'productSelection', drawerDetent: 'medium' }, actions: [{ type: 'navigate', presentation: 'push', destination: { type: 'screen', screenId: 'rideFlow', title: 'Taxi Ride' } }] };"
-                },
+                "spacing": 10,
                 "children": [
                   {
+                    "type": "text",
+                    "text": "SAVED SHORTCUTS",
+                    "style": "sectionLabel"
+                  },
+                  {
                     "type": "hstack",
+                    "spacing": 12,
                     "children": [
                       {
-                        "type": "zstack",
-                        "style": "iconCircleStrongYellow",
-                        "inlineStyle": {
-                          "width": 38,
-                          "height": 38
+                        "type": "vstack",
+                        "alignment": "leading",
+                        "spacing": 8,
+                        "style": "shortcutCard",
+                        "styleWhen": [
+                          {
+                            "condition": "hasSavedHome",
+                            "style": "shortcutCardSaved"
+                          }
+                        ],
+                        "onTap": {
+                          "type": "javascript",
+                          "id": "tap-home-shortcut",
+                          "inputs": [
+                            "$app.savedHome"
+                          ],
+                          "script": "const home = inputs['$app.savedHome'] || (state.$app && state.$app.savedHome); if (home && home.name) { return { appState: { selectedDestination: home, selectedProduct: null, rideStage: 'productSelection', drawerDetent: 'medium' }, actions: [{ type: 'navigate', presentation: 'push', destination: { type: 'screen', screenId: 'rideFlow', title: 'Taxi Ride' } }] }; } return { actions: [{ type: 'navigate', presentation: 'overlay', destination: { type: 'screen', screenId: 'locationEditor', title: 'Set Home' }, data: { static: { promptHint: 'Swipe right or long-press any place to save as Home' } } }] };"
                         },
                         "children": [
                           {
+                            "type": "hstack",
+                            "spacing": 8,
+                            "children": [
+                              {
+                                "type": "zstack",
+                                "style": "iconCircleYellow",
+                                "inlineStyle": {
+                                  "width": 32,
+                                  "height": 32
+                                },
+                                "children": [
+                                  {
+                                    "type": "image",
+                                    "systemName": "house.fill",
+                                    "inlineStyle": {
+                                      "fontSize": 14,
+                                      "foregroundColor": "#2563EB"
+                                    }
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "text",
+                                "text": "Home",
+                                "style": "captionInk"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "{{homeShortcutTitle}}",
+                            "style": "subheadlineInk",
+                            "lineLimit": 1
+                          },
+                          {
+                            "type": "text",
+                            "text": "{{homeShortcutSubtitle}}",
+                            "style": "caption2Muted",
+                            "lineLimit": 1
+                          }
+                        ]
+                      },
+                      {
+                        "type": "vstack",
+                        "alignment": "leading",
+                        "spacing": 8,
+                        "style": "shortcutCard",
+                        "styleWhen": [
+                          {
+                            "condition": "hasSavedWork",
+                            "style": "shortcutCardSaved"
+                          }
+                        ],
+                        "onTap": {
+                          "type": "javascript",
+                          "id": "tap-work-shortcut",
+                          "inputs": [
+                            "$app.savedWork"
+                          ],
+                          "script": "const work = inputs['$app.savedWork'] || (state.$app && state.$app.savedWork); if (work && work.name) { return { appState: { selectedDestination: work, selectedProduct: null, rideStage: 'productSelection', drawerDetent: 'medium' }, actions: [{ type: 'navigate', presentation: 'push', destination: { type: 'screen', screenId: 'rideFlow', title: 'Taxi Ride' } }] }; } return { actions: [{ type: 'navigate', presentation: 'overlay', destination: { type: 'screen', screenId: 'locationEditor', title: 'Set Work' }, data: { static: { promptHint: 'Swipe left or long-press any place to save as Work' } } }] };"
+                        },
+                        "children": [
+                          {
+                            "type": "hstack",
+                            "spacing": 8,
+                            "children": [
+                              {
+                                "type": "zstack",
+                                "style": "iconCircleYellow",
+                                "inlineStyle": {
+                                  "width": 32,
+                                  "height": 32
+                                },
+                                "children": [
+                                  {
+                                    "type": "image",
+                                    "systemName": "briefcase.fill",
+                                    "inlineStyle": {
+                                      "fontSize": 14,
+                                      "foregroundColor": "#D97706"
+                                    }
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "text",
+                                "text": "Work",
+                                "style": "captionInk"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": "{{workShortcutTitle}}",
+                            "style": "subheadlineInk",
+                            "lineLimit": 1
+                          },
+                          {
+                            "type": "text",
+                            "text": "{{workShortcutSubtitle}}",
+                            "style": "caption2Muted",
+                            "lineLimit": 1
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "vstack",
+                "alignment": "leading",
+                "spacing": 10,
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "RECENT & POPULAR",
+                    "style": "sectionLabel"
+                  },
+                  {
+                    "type": "hstack",
+                    "spacing": 12,
+                    "style": "quickDestCard",
+                    "onTap": {
+                      "type": "javascript",
+                      "id": "quick-ferry",
+                      "script": "const place = { id: 'place-ferry', name: 'Ferry Building Marketplace', address: '1 Ferry Building, Embarcadero, San Francisco', category: 'Waterfront', distanceText: '0.7 mi', latitude: 37.7955, longitude: -122.3937, icon: 'ferry.fill' }; return { appState: { selectedDestination: place, selectedProduct: null, rideStage: 'productSelection', drawerDetent: 'medium' }, actions: [{ type: 'navigate', presentation: 'push', destination: { type: 'screen', screenId: 'rideFlow', title: 'Taxi Ride' } }] };"
+                    },
+                    "children": [
+                      {
+                        "type": "zstack",
+                        "style": "iconCircleYellow",
+                        "children": [
+                          {
                             "type": "image",
-                            "systemName": "airplane",
+                            "systemName": "ferry.fill",
                             "inlineStyle": {
                               "fontSize": 16,
                               "foregroundColor": "#111827"
@@ -1230,360 +1466,148 @@
                         ]
                       },
                       {
+                        "type": "vstack",
+                        "alignment": "leading",
+                        "spacing": 2,
+                        "children": [
+                          {
+                            "type": "text",
+                            "text": "Ferry Building Marketplace",
+                            "style": "subheadlineInk",
+                            "lineLimit": 1
+                          },
+                          {
+                            "type": "text",
+                            "text": "1 Ferry Building, Embarcadero · 0.7 mi",
+                            "style": "captionMuted",
+                            "lineLimit": 1
+                          }
+                        ]
+                      },
+                      {
                         "type": "spacer"
                       },
                       {
                         "type": "image",
-                        "systemName": "arrow.up.right",
+                        "systemName": "chevron.right",
                         "inlineStyle": {
-                          "fontSize": 13,
-                          "fontWeight": "bold",
-                          "foregroundColor": "#FFD400"
+                          "fontSize": 12,
+                          "foregroundColor": "#9CA3AF"
                         }
                       }
                     ]
                   },
                   {
-                    "type": "text",
-                    "text": "SFO Express",
-                    "inlineStyle": {
-                      "font": "title3",
-                      "fontWeight": "bold",
-                      "foregroundColor": "#FFFFFF"
-                    }
-                  },
-                  {
-                    "type": "text",
-                    "text": "1-tap airport transfer",
-                    "inlineStyle": {
-                      "font": "caption",
-                      "fontWeight": "medium",
-                      "foregroundColor": "#D1D5DB"
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "type": "vstack",
-            "alignment": "leading",
-            "spacing": 10,
-            "children": [
-              {
-                "type": "text",
-                "text": "SAVED SHORTCUTS",
-                "style": "sectionLabel"
-              },
-              {
-                "type": "hstack",
-                "spacing": 12,
-                "children": [
-                  {
-                    "type": "vstack",
-                    "alignment": "leading",
-                    "spacing": 8,
-                    "style": "shortcutCard",
-                    "styleWhen": [
-                      {
-                        "condition": "hasSavedHome",
-                        "style": "shortcutCardSaved"
-                      }
-                    ],
+                    "type": "hstack",
+                    "spacing": 12,
+                    "style": "quickDestCard",
                     "onTap": {
                       "type": "javascript",
-                      "id": "tap-home-shortcut",
-                      "inputs": [
-                        "$app.savedHome"
-                      ],
-                      "script": "const home = inputs['$app.savedHome'] || (state.$app && state.$app.savedHome); if (home && home.name) { return { appState: { selectedDestination: home, selectedProduct: null, rideStage: 'productSelection', drawerDetent: 'medium' }, actions: [{ type: 'navigate', presentation: 'push', destination: { type: 'screen', screenId: 'rideFlow', title: 'Taxi Ride' } }] }; } return { actions: [{ type: 'animate', animation: { type: 'spring', duration: 0.36, bounce: 0.12 }, action: { type: 'navigate', presentation: 'overlay', destination: { type: 'screen', screenId: 'locationEditor', title: 'Set Home' }, data: { static: { promptHint: 'Swipe right or long-press any place to save as Home' } } } }] };"
+                      "id": "quick-ggp",
+                      "script": "const place = { id: 'place-ggp', name: 'Golden Gate Park · de Young Museum', address: '50 Hagiwara Tea Garden Dr, San Francisco', category: 'Park', distanceText: '4.2 mi', latitude: 37.7715, longitude: -122.4687, icon: 'leaf.fill' }; return { appState: { selectedDestination: place, selectedProduct: null, rideStage: 'productSelection', drawerDetent: 'medium' }, actions: [{ type: 'navigate', presentation: 'push', destination: { type: 'screen', screenId: 'rideFlow', title: 'Taxi Ride' } }] };"
                     },
                     "children": [
                       {
-                        "type": "hstack",
-                        "spacing": 8,
+                        "type": "zstack",
+                        "style": "iconCircleLight",
                         "children": [
                           {
-                            "type": "zstack",
-                            "style": "iconCircleYellow",
+                            "type": "image",
+                            "systemName": "leaf.fill",
                             "inlineStyle": {
-                              "width": 32,
-                              "height": 32
-                            },
-                            "children": [
-                              {
-                                "type": "image",
-                                "systemName": "house.fill",
-                                "inlineStyle": {
-                                  "fontSize": 14,
-                                  "foregroundColor": "#2563EB"
-                                }
-                              }
-                            ]
-                          },
-                          {
-                            "type": "text",
-                            "text": "Home",
-                            "style": "captionInk"
+                              "fontSize": 16,
+                              "foregroundColor": "#111827"
+                            }
                           }
                         ]
                       },
                       {
-                        "type": "text",
-                        "text": "{{homeShortcutTitle}}",
-                        "style": "subheadlineInk",
-                        "lineLimit": 1
-                      },
-                      {
-                        "type": "text",
-                        "text": "{{homeShortcutSubtitle}}",
-                        "style": "caption2Muted",
-                        "lineLimit": 1
-                      }
-                    ]
-                  },
-                  {
-                    "type": "vstack",
-                    "alignment": "leading",
-                    "spacing": 8,
-                    "style": "shortcutCard",
-                    "styleWhen": [
-                      {
-                        "condition": "hasSavedWork",
-                        "style": "shortcutCardSaved"
-                      }
-                    ],
-                    "onTap": {
-                      "type": "javascript",
-                      "id": "tap-work-shortcut",
-                      "inputs": [
-                        "$app.savedWork"
-                      ],
-                      "script": "const work = inputs['$app.savedWork'] || (state.$app && state.$app.savedWork); if (work && work.name) { return { appState: { selectedDestination: work, selectedProduct: null, rideStage: 'productSelection', drawerDetent: 'medium' }, actions: [{ type: 'navigate', presentation: 'push', destination: { type: 'screen', screenId: 'rideFlow', title: 'Taxi Ride' } }] }; } return { actions: [{ type: 'animate', animation: { type: 'spring', duration: 0.36, bounce: 0.12 }, action: { type: 'navigate', presentation: 'overlay', destination: { type: 'screen', screenId: 'locationEditor', title: 'Set Work' }, data: { static: { promptHint: 'Swipe left or long-press any place to save as Work' } } } }] };"
-                    },
-                    "children": [
-                      {
-                        "type": "hstack",
-                        "spacing": 8,
+                        "type": "vstack",
+                        "alignment": "leading",
+                        "spacing": 2,
                         "children": [
                           {
-                            "type": "zstack",
-                            "style": "iconCircleYellow",
-                            "inlineStyle": {
-                              "width": 32,
-                              "height": 32
-                            },
-                            "children": [
-                              {
-                                "type": "image",
-                                "systemName": "briefcase.fill",
-                                "inlineStyle": {
-                                  "fontSize": 14,
-                                  "foregroundColor": "#D97706"
-                                }
-                              }
-                            ]
+                            "type": "text",
+                            "text": "Golden Gate Park · de Young",
+                            "style": "subheadlineInk",
+                            "lineLimit": 1
                           },
                           {
                             "type": "text",
-                            "text": "Work",
-                            "style": "captionInk"
+                            "text": "50 Hagiwara Tea Garden Dr · 4.2 mi",
+                            "style": "captionMuted",
+                            "lineLimit": 1
                           }
                         ]
                       },
                       {
-                        "type": "text",
-                        "text": "{{workShortcutTitle}}",
-                        "style": "subheadlineInk",
-                        "lineLimit": 1
+                        "type": "spacer"
                       },
                       {
-                        "type": "text",
-                        "text": "{{workShortcutSubtitle}}",
-                        "style": "caption2Muted",
-                        "lineLimit": 1
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "type": "vstack",
-            "alignment": "leading",
-            "spacing": 10,
-            "children": [
-              {
-                "type": "text",
-                "text": "RECENT & POPULAR",
-                "style": "sectionLabel"
-              },
-              {
-                "type": "hstack",
-                "spacing": 12,
-                "style": "quickDestCard",
-                "onTap": {
-                  "type": "javascript",
-                  "id": "quick-ferry",
-                  "script": "const place = { id: 'place-ferry', name: 'Ferry Building Marketplace', address: '1 Ferry Building, Embarcadero, San Francisco', category: 'Waterfront', distanceText: '0.7 mi', latitude: 37.7955, longitude: -122.3937, icon: 'ferry.fill' }; return { appState: { selectedDestination: place, selectedProduct: null, rideStage: 'productSelection', drawerDetent: 'medium' }, actions: [{ type: 'navigate', presentation: 'push', destination: { type: 'screen', screenId: 'rideFlow', title: 'Taxi Ride' } }] };"
-                },
-                "children": [
-                  {
-                    "type": "zstack",
-                    "style": "iconCircleYellow",
-                    "children": [
-                      {
                         "type": "image",
-                        "systemName": "ferry.fill",
+                        "systemName": "chevron.right",
                         "inlineStyle": {
-                          "fontSize": 16,
-                          "foregroundColor": "#111827"
+                          "fontSize": 12,
+                          "foregroundColor": "#9CA3AF"
                         }
                       }
                     ]
                   },
                   {
-                    "type": "vstack",
-                    "alignment": "leading",
-                    "spacing": 2,
+                    "type": "hstack",
+                    "spacing": 12,
+                    "style": "quickDestCard",
+                    "onTap": {
+                      "type": "javascript",
+                      "id": "quick-oracle",
+                      "script": "const place = { id: 'place-oracle', name: 'Oracle Park', address: '24 Willie Mays Plaza, South Beach, San Francisco', category: 'Stadium', distanceText: '1.4 mi', latitude: 37.7786, longitude: -122.3893, icon: 'sportscourt.fill' }; return { appState: { selectedDestination: place, selectedProduct: null, rideStage: 'productSelection', drawerDetent: 'medium' }, actions: [{ type: 'navigate', presentation: 'push', destination: { type: 'screen', screenId: 'rideFlow', title: 'Taxi Ride' } }] };"
+                    },
                     "children": [
                       {
-                        "type": "text",
-                        "text": "Ferry Building Marketplace",
-                        "style": "subheadlineInk",
-                        "lineLimit": 1
+                        "type": "zstack",
+                        "style": "iconCircleLight",
+                        "children": [
+                          {
+                            "type": "image",
+                            "systemName": "sportscourt.fill",
+                            "inlineStyle": {
+                              "fontSize": 16,
+                              "foregroundColor": "#111827"
+                            }
+                          }
+                        ]
                       },
                       {
-                        "type": "text",
-                        "text": "1 Ferry Building, Embarcadero · 0.7 mi",
-                        "style": "captionMuted",
-                        "lineLimit": 1
-                      }
-                    ]
-                  },
-                  {
-                    "type": "spacer"
-                  },
-                  {
-                    "type": "image",
-                    "systemName": "chevron.right",
-                    "inlineStyle": {
-                      "fontSize": 12,
-                      "foregroundColor": "#9CA3AF"
-                    }
-                  }
-                ]
-              },
-              {
-                "type": "hstack",
-                "spacing": 12,
-                "style": "quickDestCard",
-                "onTap": {
-                  "type": "javascript",
-                  "id": "quick-ggp",
-                  "script": "const place = { id: 'place-ggp', name: 'Golden Gate Park · de Young Museum', address: '50 Hagiwara Tea Garden Dr, San Francisco', category: 'Park', distanceText: '4.2 mi', latitude: 37.7715, longitude: -122.4687, icon: 'leaf.fill' }; return { appState: { selectedDestination: place, selectedProduct: null, rideStage: 'productSelection', drawerDetent: 'medium' }, actions: [{ type: 'navigate', presentation: 'push', destination: { type: 'screen', screenId: 'rideFlow', title: 'Taxi Ride' } }] };"
-                },
-                "children": [
-                  {
-                    "type": "zstack",
-                    "style": "iconCircleLight",
-                    "children": [
+                        "type": "vstack",
+                        "alignment": "leading",
+                        "spacing": 2,
+                        "children": [
+                          {
+                            "type": "text",
+                            "text": "Oracle Park",
+                            "style": "subheadlineInk",
+                            "lineLimit": 1
+                          },
+                          {
+                            "type": "text",
+                            "text": "24 Willie Mays Plaza, South Beach · 1.4 mi",
+                            "style": "captionMuted",
+                            "lineLimit": 1
+                          }
+                        ]
+                      },
+                      {
+                        "type": "spacer"
+                      },
                       {
                         "type": "image",
-                        "systemName": "leaf.fill",
+                        "systemName": "chevron.right",
                         "inlineStyle": {
-                          "fontSize": 16,
-                          "foregroundColor": "#111827"
+                          "fontSize": 12,
+                          "foregroundColor": "#9CA3AF"
                         }
                       }
                     ]
-                  },
-                  {
-                    "type": "vstack",
-                    "alignment": "leading",
-                    "spacing": 2,
-                    "children": [
-                      {
-                        "type": "text",
-                        "text": "Golden Gate Park · de Young",
-                        "style": "subheadlineInk",
-                        "lineLimit": 1
-                      },
-                      {
-                        "type": "text",
-                        "text": "50 Hagiwara Tea Garden Dr · 4.2 mi",
-                        "style": "captionMuted",
-                        "lineLimit": 1
-                      }
-                    ]
-                  },
-                  {
-                    "type": "spacer"
-                  },
-                  {
-                    "type": "image",
-                    "systemName": "chevron.right",
-                    "inlineStyle": {
-                      "fontSize": 12,
-                      "foregroundColor": "#9CA3AF"
-                    }
-                  }
-                ]
-              },
-              {
-                "type": "hstack",
-                "spacing": 12,
-                "style": "quickDestCard",
-                "onTap": {
-                  "type": "javascript",
-                  "id": "quick-oracle",
-                  "script": "const place = { id: 'place-oracle', name: 'Oracle Park', address: '24 Willie Mays Plaza, South Beach, San Francisco', category: 'Stadium', distanceText: '1.4 mi', latitude: 37.7786, longitude: -122.3893, icon: 'sportscourt.fill' }; return { appState: { selectedDestination: place, selectedProduct: null, rideStage: 'productSelection', drawerDetent: 'medium' }, actions: [{ type: 'navigate', presentation: 'push', destination: { type: 'screen', screenId: 'rideFlow', title: 'Taxi Ride' } }] };"
-                },
-                "children": [
-                  {
-                    "type": "zstack",
-                    "style": "iconCircleLight",
-                    "children": [
-                      {
-                        "type": "image",
-                        "systemName": "sportscourt.fill",
-                        "inlineStyle": {
-                          "fontSize": 16,
-                          "foregroundColor": "#111827"
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "type": "vstack",
-                    "alignment": "leading",
-                    "spacing": 2,
-                    "children": [
-                      {
-                        "type": "text",
-                        "text": "Oracle Park",
-                        "style": "subheadlineInk",
-                        "lineLimit": 1
-                      },
-                      {
-                        "type": "text",
-                        "text": "24 Willie Mays Plaza, South Beach · 1.4 mi",
-                        "style": "captionMuted",
-                        "lineLimit": 1
-                      }
-                    ]
-                  },
-                  {
-                    "type": "spacer"
-                  },
-                  {
-                    "type": "image",
-                    "systemName": "chevron.right",
-                    "inlineStyle": {
-                      "fontSize": 12,
-                      "foregroundColor": "#9CA3AF"
-                    }
                   }
                 ]
               }
@@ -1592,21 +1616,19 @@
         ]
       }
     ]
-      }
-    ]
   },
   "screens": {
     "locationEditor": {
       "title": "Where to?",
       "navigationBarDisplayMode": "hidden",
       "overlayOptions": {
-        "backdropDimming": 0.25,
+        "backdropDimming": 0.15,
         "dismissOnBackdropTap": false,
         "transition": "opacity",
         "animation": {
           "type": "spring",
-          "duration": 0.36,
-          "bounce": 0.12
+          "duration": 0.38,
+          "bounce": 0.08
         }
       },
       "state": {
@@ -1698,7 +1720,7 @@
           {
             "type": "vstack",
             "inlineStyle": {
-              "backgroundColor": "#FFFFFF",
+              "backgroundColor": "#F5C400",
               "maxWidth": "infinity",
               "maxHeight": "infinity",
               "ignoresSafeArea": true
@@ -1714,102 +1736,172 @@
               "maxHeight": "infinity"
             },
             "children": [
-          {
-            "type": "vstack",
-            "alignment": "leading",
-            "spacing": 12,
-            "inlineStyle": {
-              "padding": {
-                "top": 12,
-                "leading": 16,
-                "bottom": 12,
-                "trailing": 16
-              },
-              "backgroundColor": "#FFFFFF"
-            },
-            "children": [
               {
-                "type": "hstack",
-                "alignment": "center",
+                "type": "vstack",
+                "alignment": "leading",
                 "spacing": 12,
+                "inlineStyle": {
+                  "padding": {
+                    "top": 12,
+                    "leading": 16,
+                    "bottom": 12,
+                    "trailing": 16
+                  },
+                  "backgroundColor": "#F5C400"
+                },
                 "children": [
                   {
-                    "type": "zstack",
-                    "style": "iconCircleLight",
-                    "onTap": {
-                      "type": "animate",
-                      "animation": {
-                        "type": "spring",
-                        "duration": 0.34,
-                        "bounce": 0.1
-                      },
-                      "action": {
-                        "type": "dismiss"
-                      }
-                    },
+                    "type": "hstack",
+                    "alignment": "center",
+                    "spacing": 12,
                     "children": [
                       {
-                        "type": "image",
-                        "systemName": "xmark",
+                        "type": "zstack",
+                        "style": "floatingCircleBtn",
+                        "onTap": {
+                          "type": "dismiss"
+                        },
+                        "children": [
+                          {
+                            "type": "image",
+                            "systemName": "xmark",
+                            "inlineStyle": {
+                              "fontSize": 14,
+                              "fontWeight": "bold",
+                              "foregroundColor": "#111827"
+                            }
+                          }
+                        ],
                         "inlineStyle": {
-                          "fontSize": 14,
-                          "fontWeight": "bold",
-                          "foregroundColor": "#111827"
+                          "width": 36,
+                          "height": 36
                         }
+                      },
+                      {
+                        "type": "text",
+                        "text": "Plan your Taxi ride",
+                        "style": "headlineInk"
+                      },
+                      {
+                        "type": "spacer"
+                      },
+                      {
+                        "type": "progressView",
+                        "progressStyle": "circular",
+                        "tint": "#111827",
+                        "visibleWhen": "isSearching"
                       }
                     ]
                   },
                   {
-                    "type": "text",
-                    "text": "Plan your Taxi ride",
-                    "style": "headlineInk"
-                  },
-                  {
-                    "type": "spacer"
-                  },
-                  {
-                    "type": "progressView",
-                    "progressStyle": "circular",
-                    "tint": "#F5C400",
-                    "visibleWhen": "isSearching"
-                  }
-                ]
-              },
-              {
-                "type": "vstack",
-                "alignment": "leading",
-                "spacing": 10,
-                "style": "summaryCard",
-                "children": [
-                  {
-                    "type": "hstack",
+                    "type": "vstack",
+                    "alignment": "leading",
                     "spacing": 10,
                     "children": [
                       {
-                        "type": "image",
-                        "systemName": "circle.fill",
+                        "type": "hstack",
+                        "alignment": "center",
+                        "spacing": 8,
                         "inlineStyle": {
-                          "fontSize": 10,
-                          "foregroundColor": "#F5C400"
-                        }
-                      },
-                      {
-                        "type": "vstack",
-                        "alignment": "leading",
-                        "spacing": 1,
+                          "backgroundColor": "#FFFDF2",
+                          "padding": {
+                            "top": 8,
+                            "leading": 12,
+                            "bottom": 8,
+                            "trailing": 12
+                          },
+                          "cornerRadius": 12,
+                          "borderColor": "#11182728",
+                          "borderWidth": 1,
+                          "maxWidth": "infinity"
+                        },
                         "children": [
                           {
-                            "type": "text",
-                            "text": "PICKUP",
-                            "style": "caption2Muted"
+                            "type": "image",
+                            "systemName": "circle.fill",
+                            "inlineStyle": {
+                              "fontSize": 8,
+                              "foregroundColor": "#111827"
+                            }
                           },
                           {
                             "type": "text",
-                            "text": "{{pickupLabel}}",
-                            "style": "subheadlineInk",
+                            "text": "From: {{pickupLabel}}",
+                            "style": "captionInk",
                             "lineLimit": 1
+                          },
+                          {
+                            "type": "spacer"
                           }
                         ]
+                      },
+                      {
+                        "type": "hstack",
+                        "alignment": "center",
+                        "spacing": 12,
+                        "matchedGeometryId": "whereToHero",
+                        "style": "whereToHeroActive",
+                        "children": [
+                          {
+                            "type": "zstack",
+                            "style": "searchIconCircle",
+                            "children": [
+                              {
+                                "type": "image",
+                                "systemName": "magnifyingglass",
+                                "inlineStyle": {
+                                  "fontSize": 15,
+                                  "fontWeight": "bold",
+                                  "foregroundColor": "#111827"
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "type": "textField",
+                            "bind": "searchQuery",
+                            "placeholder": "Where to?",
+                            "textFieldStyle": "plain",
+                            "autoFocus": true,
+                            "clearButton": true,
+                            "autocorrectionDisabled": true,
+                            "submitLabel": "search",
+                            "inlineStyle": {
+                              "font": "body",
+                              "fontWeight": "semibold",
+                              "foregroundColor": "#111827",
+                              "maxWidth": "infinity"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "hstack",
+                    "spacing": 8,
+                    "style": "noticeBanner",
+                    "visibleWhen": "showShortcutNotice",
+                    "transition": "opacity",
+                    "children": [
+                      {
+                        "type": "image",
+                        "systemName": "checkmark.circle.fill",
+                        "inlineStyle": {
+                          "fontSize": 15,
+                          "foregroundColor": "#FFD400"
+                        }
+                      },
+                      {
+                        "type": "text",
+                        "text": "{{shortcutNotice}}",
+                        "style": "captionInk",
+                        "lineLimit": 1,
+                        "inlineStyle": {
+                          "font": "caption",
+                          "fontWeight": "semibold",
+                          "foregroundColor": "#FFFFFF"
+                        }
                       },
                       {
                         "type": "spacer"
@@ -1817,277 +1909,213 @@
                     ]
                   },
                   {
-                    "type": "divider"
-                  },
-                  {
-                    "type": "hstack",
-                    "alignment": "center",
-                    "spacing": 10,
-                    "matchedGeometryId": "whereToHero",
-                    "style": "whereToHeroActive",
-                    "children": [
-                      {
-                        "type": "image",
-                        "systemName": "mappin.circle.fill",
-                        "inlineStyle": {
-                          "fontSize": 18,
-                          "foregroundColor": "#111827"
-                        }
-                      },
-                      {
-                        "type": "textField",
-                        "bind": "searchQuery",
-                        "placeholder": "Where to?",
-                        "textFieldStyle": "plain",
-                        "autoFocus": true,
-                        "clearButton": true,
-                        "autocorrectionDisabled": true,
-                        "submitLabel": "search",
-                        "inlineStyle": {
-                          "font": "body",
-                          "fontWeight": "medium",
-                          "foregroundColor": "#111827",
-                          "maxWidth": "infinity"
-                        }
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "type": "hstack",
-                "spacing": 8,
-                "style": "noticeBanner",
-                "visibleWhen": "showShortcutNotice",
-                "transition": "opacity",
-                "children": [
-                  {
-                    "type": "image",
-                    "systemName": "checkmark.circle.fill",
-                    "inlineStyle": {
-                      "fontSize": 15,
-                      "foregroundColor": "#D97706"
-                    }
-                  },
-                  {
                     "type": "text",
-                    "text": "{{shortcutNotice}}",
+                    "text": "{{helperHint}}",
                     "style": "captionInk",
-                    "lineLimit": 1
-                  },
-                  {
-                    "type": "spacer"
+                    "visibleWhen": "!showShortcutNotice"
                   }
                 ]
               },
               {
-                "type": "text",
-                "text": "{{helperHint}}",
-                "style": "caption2Muted",
-                "visibleWhen": "!showShortcutNotice"
-              }
-            ]
-          },
-          {
-            "type": "divider"
-          },
-          {
-            "type": "list",
-            "itemIdKey": "id",
-            "listStyle": "plain",
-            "rowSeparator": "visible",
-            "rowInsets": {
-              "top": 8,
-              "leading": 16,
-              "bottom": 8,
-              "trailing": 16
-            },
-            "rowBackground": "#FFFFFF",
-            "inlineStyle": {
-              "maxHeight": "infinity"
-            },
-            "dataSource": {
-              "cacheKey": "placesCache",
-              "idKey": "id",
-              "queryBind": "searchQuery",
-              "filterFields": [
-                "name",
-                "address",
-                "category"
-              ],
-              "showAllWhenEmpty": true,
-              "displayedItemsKey": "filteredPlaces",
-              "remote": {
-                "url": "https://api.taxi.local/places/search",
-                "method": "GET",
-                "queryParam": "q",
-                "debounceMs": 200,
-                "minQueryLength": 1,
-                "resultsPath": "items",
-                "mergeStrategy": "upsert",
-                "loadingKey": "isSearching",
-                "errorKey": "searchError"
-              }
-            },
-            "onItemTap": {
-              "type": "javascript",
-              "id": "pick-destination",
-              "inputs": [
-                "$item"
-              ],
-              "script": "const place = inputs.$item; if (!place) return {}; return { appState: { selectedDestination: { id: place.id, name: place.name, address: place.address, category: place.category, distanceText: place.distanceText, latitude: place.latitude, longitude: place.longitude, icon: place.icon || 'mappin.circle.fill' }, selectedProduct: null, rideStage: 'productSelection', drawerDetent: 'medium' }, actions: [{ type: 'navigate', presentation: 'push', destination: { type: 'screen', screenId: 'rideFlow', title: 'Taxi Ride' } }] };"
-            },
-            "leadingSwipeActions": [
-              {
-                "label": "Save Home",
-                "systemImage": "house.fill",
-                "tint": "#2563EB",
-                "allowsFullSwipe": true,
-                "action": {
-                  "type": "javascript",
-                  "id": "swipe-save-home",
-                  "inputs": [
-                    "$item"
-                  ],
-                  "script": "const place = inputs.$item; if (!place) return {}; return { appState: { savedHome: { id: place.id, name: place.name, address: place.address, category: place.category, distanceText: place.distanceText, latitude: place.latitude, longitude: place.longitude, icon: place.icon || 'house.fill' } }, state: { shortcutNotice: 'Saved \"' + place.name + '\" as Home', showShortcutNotice: true }, actions: [{ type: 'startTimer', id: 'hide-shortcut-notice', delay: 2.5, repeats: false, action: { type: 'setState', key: 'showShortcutNotice', value: false } }] };"
-                }
-              }
-            ],
-            "trailingSwipeActions": [
-              {
-                "label": "Save Work",
-                "systemImage": "briefcase.fill",
-                "tint": "#D97706",
-                "allowsFullSwipe": true,
-                "action": {
-                  "type": "javascript",
-                  "id": "swipe-save-work",
-                  "inputs": [
-                    "$item"
-                  ],
-                  "script": "const place = inputs.$item; if (!place) return {}; return { appState: { savedWork: { id: place.id, name: place.name, address: place.address, category: place.category, distanceText: place.distanceText, latitude: place.latitude, longitude: place.longitude, icon: place.icon || 'briefcase.fill' } }, state: { shortcutNotice: 'Saved \"' + place.name + '\" as Work', showShortcutNotice: true }, actions: [{ type: 'startTimer', id: 'hide-shortcut-notice', delay: 2.5, repeats: false, action: { type: 'setState', key: 'showShortcutNotice', value: false } }] };"
-                }
-              }
-            ],
-            "emptyState": {
-              "type": "vstack",
-              "spacing": 8,
-              "inlineStyle": {
-                "padding": 32
+                "type": "divider"
               },
-              "children": [
-                {
-                  "type": "image",
-                  "systemName": "magnifyingglass",
-                  "inlineStyle": {
-                    "fontSize": 28,
-                    "foregroundColor": "#9CA3AF"
+              {
+                "type": "list",
+                "itemIdKey": "id",
+                "listStyle": "plain",
+                "rowSeparator": "visible",
+                "rowInsets": {
+                  "top": 8,
+                  "leading": 16,
+                  "bottom": 8,
+                  "trailing": 16
+                },
+                "rowBackground": "#FFFFFF",
+                "inlineStyle": {
+                  "maxHeight": "infinity"
+                },
+                "dataSource": {
+                  "cacheKey": "placesCache",
+                  "idKey": "id",
+                  "queryBind": "searchQuery",
+                  "filterFields": [
+                    "name",
+                    "address",
+                    "category"
+                  ],
+                  "showAllWhenEmpty": true,
+                  "displayedItemsKey": "filteredPlaces",
+                  "remote": {
+                    "url": "https://api.taxi.local/places/search",
+                    "method": "GET",
+                    "queryParam": "q",
+                    "debounceMs": 200,
+                    "minQueryLength": 1,
+                    "resultsPath": "items",
+                    "mergeStrategy": "upsert",
+                    "loadingKey": "isSearching",
+                    "errorKey": "searchError"
                   }
                 },
-                {
-                  "type": "text",
-                  "text": "No matching destinations",
-                  "style": "headlineInk"
+                "onItemTap": {
+                  "type": "javascript",
+                  "id": "pick-destination",
+                  "inputs": [
+                    "$item"
+                  ],
+                  "script": "const place = inputs.$item; if (!place) return {}; return { appState: { selectedDestination: { id: place.id, name: place.name, address: place.address, category: place.category, distanceText: place.distanceText, latitude: place.latitude, longitude: place.longitude, icon: place.icon || 'mappin.circle.fill' }, selectedProduct: null, rideStage: 'productSelection', drawerDetent: 'medium' }, actions: [{ type: 'navigate', presentation: 'push', destination: { type: 'screen', screenId: 'rideFlow', title: 'Taxi Ride' } }] };"
                 },
-                {
-                  "type": "text",
-                  "text": "Try searching Airport, Park, Caltrain, UCSF, or Waterfront.",
-                  "style": "captionMuted",
-                  "multilineAlignment": "center"
-                }
-              ]
-            },
-            "itemTemplate": {
-              "type": "hstack",
-              "alignment": "center",
-              "spacing": 12,
-              "longPressTooltip": {
-                "title": "Save Shortcut",
-                "actions": [
+                "leadingSwipeActions": [
                   {
-                    "label": "Save as Home",
+                    "label": "Save Home",
                     "systemImage": "house.fill",
+                    "tint": "#2563EB",
+                    "allowsFullSwipe": true,
                     "action": {
                       "type": "javascript",
-                      "id": "tooltip-save-home",
+                      "id": "swipe-save-home",
                       "inputs": [
                         "$item"
                       ],
                       "script": "const place = inputs.$item; if (!place) return {}; return { appState: { savedHome: { id: place.id, name: place.name, address: place.address, category: place.category, distanceText: place.distanceText, latitude: place.latitude, longitude: place.longitude, icon: place.icon || 'house.fill' } }, state: { shortcutNotice: 'Saved \"' + place.name + '\" as Home', showShortcutNotice: true }, actions: [{ type: 'startTimer', id: 'hide-shortcut-notice', delay: 2.5, repeats: false, action: { type: 'setState', key: 'showShortcutNotice', value: false } }] };"
                     }
-                  },
+                  }
+                ],
+                "trailingSwipeActions": [
                   {
-                    "label": "Save as Work",
+                    "label": "Save Work",
                     "systemImage": "briefcase.fill",
+                    "tint": "#D97706",
+                    "allowsFullSwipe": true,
                     "action": {
                       "type": "javascript",
-                      "id": "tooltip-save-work",
+                      "id": "swipe-save-work",
                       "inputs": [
                         "$item"
                       ],
                       "script": "const place = inputs.$item; if (!place) return {}; return { appState: { savedWork: { id: place.id, name: place.name, address: place.address, category: place.category, distanceText: place.distanceText, latitude: place.latitude, longitude: place.longitude, icon: place.icon || 'briefcase.fill' } }, state: { shortcutNotice: 'Saved \"' + place.name + '\" as Work', showShortcutNotice: true }, actions: [{ type: 'startTimer', id: 'hide-shortcut-notice', delay: 2.5, repeats: false, action: { type: 'setState', key: 'showShortcutNotice', value: false } }] };"
                     }
                   }
-                ]
-              },
-              "children": [
-                {
-                  "type": "zstack",
-                  "style": "iconCircleYellow",
+                ],
+                "emptyState": {
+                  "type": "vstack",
+                  "spacing": 8,
+                  "inlineStyle": {
+                    "padding": 32
+                  },
                   "children": [
                     {
                       "type": "image",
-                      "systemName": "{{$item.icon}}",
+                      "systemName": "magnifyingglass",
                       "inlineStyle": {
-                        "fontSize": 15,
-                        "foregroundColor": "#111827"
+                        "fontSize": 28,
+                        "foregroundColor": "#9CA3AF"
                       }
-                    }
-                  ]
-                },
-                {
-                  "type": "vstack",
-                  "alignment": "leading",
-                  "spacing": 2,
-                  "children": [
-                    {
-                      "type": "text",
-                      "text": "{{$item.name}}",
-                      "style": "subheadlineInk",
-                      "lineLimit": 1
                     },
                     {
                       "type": "text",
-                      "text": "{{$item.address}}",
+                      "text": "No matching destinations",
+                      "style": "headlineInk"
+                    },
+                    {
+                      "type": "text",
+                      "text": "Try searching Airport, Park, Caltrain, UCSF, or Waterfront.",
                       "style": "captionMuted",
-                      "lineLimit": 1
+                      "multilineAlignment": "center"
                     }
                   ]
                 },
-                {
-                  "type": "spacer"
-                },
-                {
-                  "type": "vstack",
-                  "alignment": "trailing",
-                  "spacing": 2,
+                "itemTemplate": {
+                  "type": "hstack",
+                  "alignment": "center",
+                  "spacing": 12,
+                  "longPressTooltip": {
+                    "title": "Save Shortcut",
+                    "actions": [
+                      {
+                        "label": "Save as Home",
+                        "systemImage": "house.fill",
+                        "action": {
+                          "type": "javascript",
+                          "id": "tooltip-save-home",
+                          "inputs": [
+                            "$item"
+                          ],
+                          "script": "const place = inputs.$item; if (!place) return {}; return { appState: { savedHome: { id: place.id, name: place.name, address: place.address, category: place.category, distanceText: place.distanceText, latitude: place.latitude, longitude: place.longitude, icon: place.icon || 'house.fill' } }, state: { shortcutNotice: 'Saved \"' + place.name + '\" as Home', showShortcutNotice: true }, actions: [{ type: 'startTimer', id: 'hide-shortcut-notice', delay: 2.5, repeats: false, action: { type: 'setState', key: 'showShortcutNotice', value: false } }] };"
+                        }
+                      },
+                      {
+                        "label": "Save as Work",
+                        "systemImage": "briefcase.fill",
+                        "action": {
+                          "type": "javascript",
+                          "id": "tooltip-save-work",
+                          "inputs": [
+                            "$item"
+                          ],
+                          "script": "const place = inputs.$item; if (!place) return {}; return { appState: { savedWork: { id: place.id, name: place.name, address: place.address, category: place.category, distanceText: place.distanceText, latitude: place.latitude, longitude: place.longitude, icon: place.icon || 'briefcase.fill' } }, state: { shortcutNotice: 'Saved \"' + place.name + '\" as Work', showShortcutNotice: true }, actions: [{ type: 'startTimer', id: 'hide-shortcut-notice', delay: 2.5, repeats: false, action: { type: 'setState', key: 'showShortcutNotice', value: false } }] };"
+                        }
+                      }
+                    ]
+                  },
                   "children": [
                     {
-                      "type": "text",
-                      "text": "{{$item.distanceText}}",
-                      "style": "captionInk"
+                      "type": "zstack",
+                      "style": "iconCircleYellow",
+                      "children": [
+                        {
+                          "type": "image",
+                          "systemName": "{{$item.icon}}",
+                          "inlineStyle": {
+                            "fontSize": 15,
+                            "foregroundColor": "#111827"
+                          }
+                        }
+                      ]
                     },
                     {
-                      "type": "text",
-                      "text": "{{$item.category}}",
-                      "style": "caption2Muted"
+                      "type": "vstack",
+                      "alignment": "leading",
+                      "spacing": 2,
+                      "children": [
+                        {
+                          "type": "text",
+                          "text": "{{$item.name}}",
+                          "style": "subheadlineInk",
+                          "lineLimit": 1
+                        },
+                        {
+                          "type": "text",
+                          "text": "{{$item.address}}",
+                          "style": "captionMuted",
+                          "lineLimit": 1
+                        }
+                      ]
+                    },
+                    {
+                      "type": "spacer"
+                    },
+                    {
+                      "type": "vstack",
+                      "alignment": "trailing",
+                      "spacing": 2,
+                      "children": [
+                        {
+                          "type": "text",
+                          "text": "{{$item.distanceText}}",
+                          "style": "captionInk"
+                        },
+                        {
+                          "type": "text",
+                          "text": "{{$item.category}}",
+                          "style": "caption2Muted"
+                        }
+                      ]
                     }
                   ]
                 }
-              ]
-            }
-          }
-        ]
+              }
+            ]
           }
         ]
       }
@@ -2134,7 +2162,7 @@
         "interactiveBackground": true,
         "dismissible": false,
         "cornerRadius": 26,
-        "backgroundColor": "#FFFFFF",
+        "backgroundColor": "#F5C400",
         "background": {
           "type": "zstack",
           "alignment": "topLeading",
@@ -2346,7 +2374,7 @@
                   {
                     "type": "text",
                     "text": "{{routeSummaryText}}",
-                    "style": "captionMuted"
+                    "style": "captionInk"
                   }
                 ]
               },
@@ -2376,12 +2404,12 @@
               {
                 "type": "progressView",
                 "progressStyle": "circular",
-                "tint": "#F5C400"
+                "tint": "#111827"
               },
               {
                 "type": "text",
                 "text": "Finding available Yellow Cabs...",
-                "style": "captionMuted"
+                "style": "captionInk"
               }
             ]
           },
@@ -2425,7 +2453,7 @@
             "itemTemplate": {
               "type": "vstack",
               "alignment": "leading",
-              "spacing": 8,
+              "spacing": 10,
               "style": "productCard",
               "styleWhen": [
                 {
@@ -2441,11 +2469,11 @@
                   "children": [
                     {
                       "type": "zstack",
-                      "style": "iconCircleLight",
+                      "style": "iconCircleYellow",
                       "styleWhen": [
                         {
                           "condition": "$item.isSelected",
-                          "style": "iconCircleStrongYellow"
+                          "style": "iconCircleDark"
                         }
                       ],
                       "children": [
@@ -2455,7 +2483,15 @@
                           "inlineStyle": {
                             "fontSize": 17,
                             "foregroundColor": "#111827"
-                          }
+                          },
+                          "styleWhen": [
+                            {
+                              "condition": "$item.isSelected",
+                              "inlineStyle": {
+                                "foregroundColor": "#FFD400"
+                              }
+                            }
+                          ]
                         }
                       ]
                     },
@@ -2465,26 +2501,16 @@
                       "spacing": 3,
                       "children": [
                         {
-                          "type": "hstack",
-                          "alignment": "center",
-                          "spacing": 6,
-                          "children": [
-                            {
-                              "type": "text",
-                              "text": "{{$item.name}}",
-                              "style": "headlineInk"
-                            },
-                            {
-                              "type": "text",
-                              "text": "{{$item.badge}}",
-                              "style": "cabTagPill"
-                            }
-                          ]
+                          "type": "text",
+                          "text": "{{$item.name}}",
+                          "style": "headlineInk",
+                          "lineLimit": 1
                         },
                         {
                           "type": "text",
                           "text": "{{$item.etaText}} · {{$item.capacity}}",
-                          "style": "captionMuted"
+                          "style": "captionMuted",
+                          "lineLimit": 1
                         }
                       ]
                     },
@@ -2492,16 +2518,30 @@
                       "type": "spacer"
                     },
                     {
-                      "type": "text",
-                      "text": "{{$item.priceText}}",
-                      "style": "headlineInk"
+                      "type": "vstack",
+                      "alignment": "trailing",
+                      "spacing": 4,
+                      "children": [
+                        {
+                          "type": "text",
+                          "text": "{{$item.priceText}}",
+                          "style": "headlineInk",
+                          "lineLimit": 1
+                        },
+                        {
+                          "type": "text",
+                          "text": "{{$item.badge}}",
+                          "style": "cabTagPill",
+                          "lineLimit": 1
+                        }
+                      ]
                     }
                   ]
                 },
                 {
                   "type": "vstack",
                   "alignment": "leading",
-                  "spacing": 6,
+                  "spacing": 8,
                   "visibleWhen": "$item.isSelected",
                   "transition": "opacity",
                   "children": [
@@ -2524,7 +2564,7 @@
                       "children": [
                         {
                           "type": "hstack",
-                          "spacing": 4,
+                          "spacing": 5,
                           "style": "detailChip",
                           "children": [
                             {
@@ -2532,39 +2572,24 @@
                               "systemName": "suitcase.fill",
                               "inlineStyle": {
                                 "fontSize": 10,
-                                "foregroundColor": "#92400E"
+                                "foregroundColor": "#111827"
                               }
                             },
                             {
                               "type": "text",
                               "text": "{{$item.luggage}}",
-                              "style": "caption2Muted"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "hstack",
-                          "spacing": 4,
-                          "style": "detailChip",
-                          "children": [
-                            {
-                              "type": "image",
-                              "systemName": "clock.fill",
                               "inlineStyle": {
-                                "fontSize": 10,
-                                "foregroundColor": "#92400E"
-                              }
-                            },
-                            {
-                              "type": "text",
-                              "text": "{{$item.etaText}}",
-                              "style": "caption2Muted"
+                                "font": "caption2",
+                                "fontWeight": "bold",
+                                "foregroundColor": "#111827"
+                              },
+                              "lineLimit": 1
                             }
                           ]
                         },
                         {
                           "type": "hstack",
-                          "spacing": 4,
+                          "spacing": 5,
                           "style": "detailChip",
                           "children": [
                             {
@@ -2572,15 +2597,23 @@
                               "systemName": "person.2.fill",
                               "inlineStyle": {
                                 "fontSize": 10,
-                                "foregroundColor": "#92400E"
+                                "foregroundColor": "#111827"
                               }
                             },
                             {
                               "type": "text",
                               "text": "{{$item.capacity}}",
-                              "style": "caption2Muted"
+                              "inlineStyle": {
+                                "font": "caption2",
+                                "fontWeight": "bold",
+                                "foregroundColor": "#111827"
+                              },
+                              "lineLimit": 1
                             }
                           ]
+                        },
+                        {
+                          "type": "spacer"
                         }
                       ]
                     }
@@ -2647,291 +2680,325 @@
         }
       ],
       "root": {
-        "type": "scroll",
-        "axis": "vertical",
-        "showsIndicators": false,
+        "type": "vstack",
+        "alignment": "leading",
+        "spacing": 0,
+        "inlineStyle": {
+          "maxWidth": "infinity",
+          "maxHeight": "infinity"
+        },
         "children": [
           {
-            "type": "vstack",
-            "alignment": "leading",
-            "spacing": 14,
+            "type": "scroll",
+            "axis": "vertical",
+            "showsIndicators": false,
             "inlineStyle": {
-              "padding": {
-                "top": 4,
-                "leading": 16,
-                "bottom": 18,
-                "trailing": 16
-              }
+              "maxHeight": "infinity"
             },
             "children": [
               {
-                "type": "hstack",
-                "alignment": "center",
-                "children": [
-                  {
-                    "type": "button",
-                    "label": "Change Taxi",
-                    "systemImage": "chevron.left",
-                    "style": "secondaryPillButton",
-                    "action": {
-                      "type": "animate",
-                      "animation": "snappy",
-                      "action": {
-                        "type": "setAppState",
-                        "key": "rideStage",
-                        "value": "productSelection"
-                      }
-                    }
-                  },
-                  {
-                    "type": "spacer"
-                  },
-                  {
-                    "type": "text",
-                    "text": "Confirm Ride",
-                    "style": "headlineInk"
-                  },
-                  {
-                    "type": "spacer"
-                  },
-                  {
-                    "type": "text",
-                    "text": "READY",
-                    "style": "upfrontPill"
-                  }
-                ]
-              },
-              {
                 "type": "vstack",
                 "alignment": "leading",
-                "spacing": 10,
-                "style": "summaryCard",
-                "children": [
-                  {
-                    "type": "hstack",
-                    "spacing": 10,
-                    "children": [
-                      {
-                        "type": "image",
-                        "systemName": "circle.fill",
-                        "inlineStyle": {
-                          "fontSize": 10,
-                          "foregroundColor": "#F5C400"
-                        }
-                      },
-                      {
-                        "type": "vstack",
-                        "alignment": "leading",
-                        "spacing": 2,
-                        "children": [
-                          {
-                            "type": "text",
-                            "text": "PICKUP",
-                            "style": "caption2Muted"
-                          },
-                          {
-                            "type": "text",
-                            "text": "{{pickupName}}",
-                            "style": "subheadlineInk",
-                            "lineLimit": 1
-                          },
-                          {
-                            "type": "text",
-                            "text": "{{pickupAddress}}",
-                            "style": "captionMuted",
-                            "lineLimit": 1
-                          }
-                        ]
-                      },
-                      {
-                        "type": "spacer"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "divider"
-                  },
-                  {
-                    "type": "hstack",
-                    "spacing": 10,
-                    "children": [
-                      {
-                        "type": "image",
-                        "systemName": "mappin.circle.fill",
-                        "inlineStyle": {
-                          "fontSize": 16,
-                          "foregroundColor": "#111827"
-                        }
-                      },
-                      {
-                        "type": "vstack",
-                        "alignment": "leading",
-                        "spacing": 2,
-                        "children": [
-                          {
-                            "type": "text",
-                            "text": "DROPOFF",
-                            "style": "caption2Muted"
-                          },
-                          {
-                            "type": "text",
-                            "text": "{{dropoffName}}",
-                            "style": "subheadlineInk",
-                            "lineLimit": 1
-                          },
-                          {
-                            "type": "text",
-                            "text": "{{dropoffAddress}}",
-                            "style": "captionMuted",
-                            "lineLimit": 1
-                          }
-                        ]
-                      },
-                      {
-                        "type": "spacer"
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "type": "hstack",
-                "alignment": "center",
                 "spacing": 12,
-                "style": "highlightCard",
+                "inlineStyle": {
+                  "padding": {
+                    "top": 4,
+                    "leading": 16,
+                    "bottom": 14,
+                    "trailing": 16
+                  }
+                },
                 "children": [
                   {
-                    "type": "zstack",
-                    "style": "iconCircleStrongYellow",
+                    "type": "hstack",
+                    "alignment": "center",
                     "children": [
                       {
-                        "type": "image",
-                        "systemName": "{{productIcon}}",
-                        "inlineStyle": {
-                          "fontSize": 18,
-                          "foregroundColor": "#111827"
+                        "type": "button",
+                        "label": "Change Taxi",
+                        "systemImage": "chevron.left",
+                        "style": "secondaryPillButton",
+                        "action": {
+                          "type": "animate",
+                          "animation": "snappy",
+                          "action": {
+                            "type": "setAppState",
+                            "key": "rideStage",
+                            "value": "productSelection"
+                          }
                         }
-                      }
-                    ]
-                  },
-                  {
-                    "type": "vstack",
-                    "alignment": "leading",
-                    "spacing": 2,
-                    "children": [
+                      },
+                      {
+                        "type": "spacer"
+                      },
                       {
                         "type": "text",
-                        "text": "{{productName}}",
+                        "text": "Confirm Ride",
                         "style": "headlineInk"
                       },
                       {
-                        "type": "text",
-                        "text": "{{productTagline}}",
-                        "style": "captionMuted",
-                        "lineLimit": 1
+                        "type": "spacer"
                       },
                       {
                         "type": "text",
-                        "text": "Pickup in {{productEta}}",
-                        "style": "caption2Amber"
+                        "text": "READY",
+                        "style": "upfrontPill"
                       }
                     ]
-                  },
-                  {
-                    "type": "spacer"
-                  },
-                  {
-                    "type": "vstack",
-                    "alignment": "trailing",
-                    "spacing": 2,
-                    "children": [
-                      {
-                        "type": "text",
-                        "text": "{{productPriceText}}",
-                        "style": "title3Ink"
-                      },
-                      {
-                        "type": "text",
-                        "text": "Est. fare",
-                        "style": "caption2Muted"
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "type": "hstack",
-                "alignment": "center",
-                "spacing": 10,
-                "style": "summaryCard",
-                "children": [
-                  {
-                    "type": "image",
-                    "systemName": "creditcard.fill",
-                    "inlineStyle": {
-                      "fontSize": 17,
-                      "foregroundColor": "#111827"
-                    }
                   },
                   {
                     "type": "vstack",
                     "alignment": "leading",
-                    "spacing": 1,
+                    "spacing": 10,
+                    "style": "summaryCard",
                     "children": [
                       {
-                        "type": "text",
-                        "text": "PAYMENT METHOD",
-                        "style": "caption2Muted"
+                        "type": "hstack",
+                        "spacing": 10,
+                        "children": [
+                          {
+                            "type": "image",
+                            "systemName": "circle.fill",
+                            "inlineStyle": {
+                              "fontSize": 10,
+                              "foregroundColor": "#F5C400"
+                            }
+                          },
+                          {
+                            "type": "vstack",
+                            "alignment": "leading",
+                            "spacing": 2,
+                            "children": [
+                              {
+                                "type": "text",
+                                "text": "PICKUP",
+                                "style": "caption2Muted"
+                              },
+                              {
+                                "type": "text",
+                                "text": "{{pickupName}}",
+                                "style": "subheadlineInk",
+                                "lineLimit": 1
+                              },
+                              {
+                                "type": "text",
+                                "text": "{{pickupAddress}}",
+                                "style": "captionMuted",
+                                "lineLimit": 1
+                              }
+                            ]
+                          },
+                          {
+                            "type": "spacer"
+                          }
+                        ]
                       },
                       {
-                        "type": "text",
-                        "text": "{{paymentMethod}}",
-                        "style": "subheadlineInk"
+                        "type": "divider"
+                      },
+                      {
+                        "type": "hstack",
+                        "spacing": 10,
+                        "children": [
+                          {
+                            "type": "image",
+                            "systemName": "mappin.circle.fill",
+                            "inlineStyle": {
+                              "fontSize": 16,
+                              "foregroundColor": "#111827"
+                            }
+                          },
+                          {
+                            "type": "vstack",
+                            "alignment": "leading",
+                            "spacing": 2,
+                            "children": [
+                              {
+                                "type": "text",
+                                "text": "DROPOFF",
+                                "style": "caption2Muted"
+                              },
+                              {
+                                "type": "text",
+                                "text": "{{dropoffName}}",
+                                "style": "subheadlineInk",
+                                "lineLimit": 1
+                              },
+                              {
+                                "type": "text",
+                                "text": "{{dropoffAddress}}",
+                                "style": "captionMuted",
+                                "lineLimit": 1
+                              }
+                            ]
+                          },
+                          {
+                            "type": "spacer"
+                          }
+                        ]
                       }
                     ]
                   },
                   {
-                    "type": "spacer"
+                    "type": "hstack",
+                    "alignment": "center",
+                    "spacing": 12,
+                    "style": "highlightCard",
+                    "children": [
+                      {
+                        "type": "zstack",
+                        "style": "iconCircleStrongYellow",
+                        "children": [
+                          {
+                            "type": "image",
+                            "systemName": "{{productIcon}}",
+                            "inlineStyle": {
+                              "fontSize": 18,
+                              "foregroundColor": "#111827"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "type": "vstack",
+                        "alignment": "leading",
+                        "spacing": 2,
+                        "children": [
+                          {
+                            "type": "text",
+                            "text": "{{productName}}",
+                            "style": "headlineInk"
+                          },
+                          {
+                            "type": "text",
+                            "text": "{{productTagline}}",
+                            "style": "captionMuted",
+                            "lineLimit": 1
+                          },
+                          {
+                            "type": "text",
+                            "text": "Pickup in {{productEta}}",
+                            "style": "caption2Amber"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "spacer"
+                      },
+                      {
+                        "type": "vstack",
+                        "alignment": "trailing",
+                        "spacing": 2,
+                        "children": [
+                          {
+                            "type": "text",
+                            "text": "{{productPriceText}}",
+                            "style": "title3Ink"
+                          },
+                          {
+                            "type": "text",
+                            "text": "Est. fare",
+                            "style": "caption2Muted"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "hstack",
+                    "alignment": "center",
+                    "spacing": 10,
+                    "style": "summaryCard",
+                    "children": [
+                      {
+                        "type": "image",
+                        "systemName": "creditcard.fill",
+                        "inlineStyle": {
+                          "fontSize": 17,
+                          "foregroundColor": "#111827"
+                        }
+                      },
+                      {
+                        "type": "vstack",
+                        "alignment": "leading",
+                        "spacing": 1,
+                        "children": [
+                          {
+                            "type": "text",
+                            "text": "PAYMENT METHOD",
+                            "style": "caption2Muted"
+                          },
+                          {
+                            "type": "text",
+                            "text": "{{paymentMethod}}",
+                            "style": "subheadlineInk"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "spacer"
+                      },
+                      {
+                        "type": "text",
+                        "text": "Personal",
+                        "style": "nowChip",
+                        "inlineStyle": {
+                          "font": "caption2",
+                          "fontWeight": "bold",
+                          "foregroundColor": "#FFD400"
+                        }
+                      }
+                    ]
                   },
                   {
                     "type": "text",
-                    "text": "Personal",
-                    "style": "nowChip",
-                    "inlineStyle": {
-                      "font": "caption2",
-                      "fontWeight": "semibold"
-                    }
-                  }
-                ]
-              },
-              {
-                "type": "text",
-                "text": "{{dispatchError}}",
-                "style": "errorBanner",
-                "visibleWhen": "dispatchError"
-              },
-              {
-                "type": "hstack",
-                "spacing": 8,
-                "visibleWhen": "isDispatching",
-                "children": [
-                  {
-                    "type": "progressView",
-                    "progressStyle": "circular",
-                    "tint": "#F5C400"
+                    "text": "{{dispatchError}}",
+                    "style": "errorBanner",
+                    "visibleWhen": "dispatchError"
                   },
                   {
-                    "type": "text",
-                    "text": "Contacting Taxi dispatch...",
-                    "style": "captionMuted"
+                    "type": "hstack",
+                    "spacing": 8,
+                    "visibleWhen": "isDispatching",
+                    "children": [
+                      {
+                        "type": "progressView",
+                        "progressStyle": "circular",
+                        "tint": "#111827"
+                      },
+                      {
+                        "type": "text",
+                        "text": "Contacting Taxi dispatch...",
+                        "style": "captionInk"
+                      }
+                    ]
                   }
                 ]
+              }
+            ]
+          },
+          {
+            "type": "divider"
+          },
+          {
+            "type": "vstack",
+            "spacing": 0,
+            "inlineStyle": {
+              "backgroundColor": "#F5C400",
+              "padding": {
+                "top": 12,
+                "leading": 16,
+                "bottom": 16,
+                "trailing": 16
               },
+              "maxWidth": "infinity"
+            },
+            "children": [
               {
                 "type": "button",
                 "label": "Confirm & Dispatch Taxi",
                 "systemImage": "car.fill",
-                "style": "primaryYellowButton",
+                "style": "primaryDarkButton",
                 "disabledWhen": "isDispatching",
                 "action": {
                   "type": "httpRequest",
@@ -3137,7 +3204,7 @@
                   {
                     "type": "progressView",
                     "progressStyle": "circular",
-                    "tint": "#F5C400"
+                    "tint": "#111827"
                   },
                   {
                     "type": "vstack",
@@ -3357,8 +3424,16 @@
                     "visibleWhen": "!completionPresented",
                     "inlineStyle": {
                       "font": "caption",
-                      "fontWeight": "semibold",
-                      "foregroundColor": "#DC2626",
+                      "fontWeight": "bold",
+                      "foregroundColor": "#991B1B",
+                      "backgroundColor": "#FEE2E2",
+                      "padding": {
+                        "top": 8,
+                        "leading": 14,
+                        "bottom": 8,
+                        "trailing": 14
+                      },
+                      "clipShape": "capsule",
                       "buttonStyle": "plain"
                     },
                     "actions": [
@@ -3414,7 +3489,13 @@
         "tip10Selected": false,
         "isSubmitting": false,
         "submitError": "",
-        "feedbackResponse": null
+        "feedbackResponse": null,
+        "star1Icon": "star.fill",
+        "star2Icon": "star.fill",
+        "star3Icon": "star.fill",
+        "star4Icon": "star.fill",
+        "star5Icon": "star.fill",
+        "ratingSummaryText": "5 / 5 · Outstanding Taxi!"
       },
       "bindings": [
         {
@@ -3435,7 +3516,7 @@
             "tipAmount",
             "baseFare"
           ],
-          "script": "const r = Math.max(1, Math.min(5, Number(inputs.rating || 5))); const tip = Number(inputs.tipAmount || 0); const base = Number(inputs.baseFare || 0); const labels = ['', 'Needs improvement', 'Fair ride', 'Good ride', 'Great ride!', 'Outstanding Taxi!']; return { state: { star1Filled: r >= 1, star2Filled: r >= 2, star3Filled: r >= 3, star4Filled: r >= 4, star5Filled: r >= 5, ratingLabel: labels[r] || 'Great ride!', tip0Selected: tip === 0, tip2Selected: tip === 2, tip5Selected: tip === 5, tip10Selected: tip === 10, totalFareText: '$' + (base + tip).toFixed(2) } };"
+          "script": "const r = Math.max(1, Math.min(5, Number(inputs.rating || 5))); const tip = Number(inputs.tipAmount || 0); const base = Number(inputs.baseFare || 0); const labels = ['', 'Needs improvement', 'Fair ride', 'Good ride', 'Great ride!', 'Outstanding Taxi!']; return { state: { star1Filled: r >= 1, star2Filled: r >= 2, star3Filled: r >= 3, star4Filled: r >= 4, star5Filled: r >= 5, star1Icon: r >= 1 ? 'star.fill' : 'star', star2Icon: r >= 2 ? 'star.fill' : 'star', star3Icon: r >= 3 ? 'star.fill' : 'star', star4Icon: r >= 4 ? 'star.fill' : 'star', star5Icon: r >= 5 ? 'star.fill' : 'star', ratingLabel: labels[r] || 'Great ride!', ratingSummaryText: r + ' / 5 · ' + (labels[r] || 'Great ride!'), tip0Selected: tip === 0, tip2Selected: tip === 2, tip5Selected: tip === 5, tip10Selected: tip === 10, totalFareText: '$' + (base + tip).toFixed(2) } };"
         }
       ],
       "root": {
@@ -3468,7 +3549,7 @@
                         "inlineStyle": {
                           "fontSize": 26,
                           "fontWeight": "heavy",
-                          "foregroundColor": "#111827"
+                          "foregroundColor": "#FFD400"
                         }
                       }
                     ]
@@ -3481,7 +3562,7 @@
                   {
                     "type": "text",
                     "text": "{{destinationName}}",
-                    "style": "subheadlineMuted",
+                    "style": "captionInk",
                     "lineLimit": 2,
                     "multilineAlignment": "center"
                   }
@@ -3554,7 +3635,7 @@
               {
                 "type": "vstack",
                 "alignment": "center",
-                "spacing": 6,
+                "spacing": 8,
                 "children": [
                   {
                     "type": "text",
@@ -3563,16 +3644,15 @@
                   },
                   {
                     "type": "hstack",
-                    "spacing": 6,
+                    "spacing": 8,
                     "children": [
                       {
-                        "type": "image",
-                        "systemName": "star.fill",
-                        "style": "starUnselected",
+                        "type": "zstack",
+                        "style": "starSlotUnselected",
                         "styleWhen": [
                           {
                             "condition": "star1Filled",
-                            "style": "starSelected"
+                            "style": "starSlotSelected"
                           }
                         ],
                         "onTap": {
@@ -3583,16 +3663,28 @@
                             "key": "rating",
                             "value": 1
                           }
-                        }
+                        },
+                        "children": [
+                          {
+                            "type": "image",
+                            "systemName": "{{star1Icon}}",
+                            "style": "starUnselected",
+                            "styleWhen": [
+                              {
+                                "condition": "star1Filled",
+                                "style": "starSelected"
+                              }
+                            ]
+                          }
+                        ]
                       },
                       {
-                        "type": "image",
-                        "systemName": "star.fill",
-                        "style": "starUnselected",
+                        "type": "zstack",
+                        "style": "starSlotUnselected",
                         "styleWhen": [
                           {
                             "condition": "star2Filled",
-                            "style": "starSelected"
+                            "style": "starSlotSelected"
                           }
                         ],
                         "onTap": {
@@ -3603,16 +3695,28 @@
                             "key": "rating",
                             "value": 2
                           }
-                        }
+                        },
+                        "children": [
+                          {
+                            "type": "image",
+                            "systemName": "{{star2Icon}}",
+                            "style": "starUnselected",
+                            "styleWhen": [
+                              {
+                                "condition": "star2Filled",
+                                "style": "starSelected"
+                              }
+                            ]
+                          }
+                        ]
                       },
                       {
-                        "type": "image",
-                        "systemName": "star.fill",
-                        "style": "starUnselected",
+                        "type": "zstack",
+                        "style": "starSlotUnselected",
                         "styleWhen": [
                           {
                             "condition": "star3Filled",
-                            "style": "starSelected"
+                            "style": "starSlotSelected"
                           }
                         ],
                         "onTap": {
@@ -3623,16 +3727,28 @@
                             "key": "rating",
                             "value": 3
                           }
-                        }
+                        },
+                        "children": [
+                          {
+                            "type": "image",
+                            "systemName": "{{star3Icon}}",
+                            "style": "starUnselected",
+                            "styleWhen": [
+                              {
+                                "condition": "star3Filled",
+                                "style": "starSelected"
+                              }
+                            ]
+                          }
+                        ]
                       },
                       {
-                        "type": "image",
-                        "systemName": "star.fill",
-                        "style": "starUnselected",
+                        "type": "zstack",
+                        "style": "starSlotUnselected",
                         "styleWhen": [
                           {
                             "condition": "star4Filled",
-                            "style": "starSelected"
+                            "style": "starSlotSelected"
                           }
                         ],
                         "onTap": {
@@ -3643,16 +3759,28 @@
                             "key": "rating",
                             "value": 4
                           }
-                        }
+                        },
+                        "children": [
+                          {
+                            "type": "image",
+                            "systemName": "{{star4Icon}}",
+                            "style": "starUnselected",
+                            "styleWhen": [
+                              {
+                                "condition": "star4Filled",
+                                "style": "starSelected"
+                              }
+                            ]
+                          }
+                        ]
                       },
                       {
-                        "type": "image",
-                        "systemName": "star.fill",
-                        "style": "starUnselected",
+                        "type": "zstack",
+                        "style": "starSlotUnselected",
                         "styleWhen": [
                           {
                             "condition": "star5Filled",
-                            "style": "starSelected"
+                            "style": "starSlotSelected"
                           }
                         ],
                         "onTap": {
@@ -3663,14 +3791,27 @@
                             "key": "rating",
                             "value": 5
                           }
-                        }
+                        },
+                        "children": [
+                          {
+                            "type": "image",
+                            "systemName": "{{star5Icon}}",
+                            "style": "starUnselected",
+                            "styleWhen": [
+                              {
+                                "condition": "star5Filled",
+                                "style": "starSelected"
+                              }
+                            ]
+                          }
+                        ]
                       }
                     ]
                   },
                   {
                     "type": "text",
-                    "text": "{{ratingLabel}}",
-                    "style": "caption2Amber"
+                    "text": "{{ratingSummaryText}}",
+                    "style": "captionInk"
                   }
                 ]
               },
@@ -3690,7 +3831,8 @@
                     "children": [
                       {
                         "type": "text",
-                        "text": "No tip",
+                        "text": "None",
+                        "lineLimit": 1,
                         "style": "tipChip",
                         "styleWhen": [
                           {
@@ -3711,6 +3853,7 @@
                       {
                         "type": "text",
                         "text": "$2",
+                        "lineLimit": 1,
                         "style": "tipChip",
                         "styleWhen": [
                           {
@@ -3731,6 +3874,7 @@
                       {
                         "type": "text",
                         "text": "$5",
+                        "lineLimit": 1,
                         "style": "tipChip",
                         "styleWhen": [
                           {
@@ -3751,6 +3895,7 @@
                       {
                         "type": "text",
                         "text": "$10",
+                        "lineLimit": 1,
                         "style": "tipChip",
                         "styleWhen": [
                           {
@@ -3782,7 +3927,7 @@
                   {
                     "type": "text",
                     "text": "Total Paid",
-                    "style": "subheadlineMuted"
+                    "style": "subheadlineInk"
                   },
                   {
                     "type": "spacer"
@@ -3808,7 +3953,7 @@
                     "type": "button",
                     "label": "Submit Rating & Tip",
                     "systemImage": "checkmark.circle.fill",
-                    "style": "primaryYellowButton",
+                    "style": "primaryDarkButton",
                     "disabledWhen": "isSubmitting",
                     "action": {
                       "type": "httpRequest",
