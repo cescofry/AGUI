@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 
 /// Resolved runtime destination managed by `AGUINavigationController`.
 public enum AGUIRouteDestination: Equatable, Sendable {
@@ -77,6 +78,7 @@ public struct AGUIActionExecutionContext {
 public final class AGUINavigationController {
     public var path: [AGUINavigationRoute] = []
     public var presentedModal: AGUINavigationRoute?
+    public var overlayStack: [AGUINavigationRoute] = []
 
     public weak var parent: AGUINavigationController?
     public let onRootDismiss: (() -> Void)?
@@ -90,6 +92,11 @@ public final class AGUINavigationController {
     }
 
     public func push(_ route: AGUINavigationRoute) {
+        if !overlayStack.isEmpty {
+            withAnimation(.easeOut(duration: 0.22)) {
+                overlayStack.removeAll()
+            }
+        }
         path.append(route)
     }
 
@@ -97,8 +104,25 @@ public final class AGUINavigationController {
         presentedModal = route
     }
 
+    public func presentOverlay(_ route: AGUINavigationRoute) {
+        let animation = Self.overlayAnimation(for: route)
+        withAnimation(animation) {
+            overlayStack.append(route)
+        }
+    }
+
+    public func dismissOverlay() {
+        guard let top = overlayStack.last else { return }
+        let animation = Self.overlayAnimation(for: top)
+        withAnimation(animation) {
+            _ = overlayStack.removeLast()
+        }
+    }
+
     public func pop() {
-        if !path.isEmpty {
+        if !overlayStack.isEmpty {
+            dismissOverlay()
+        } else if !path.isEmpty {
             path.removeLast()
         } else if let parent {
             parent.dismissModal()
@@ -106,6 +130,13 @@ public final class AGUINavigationController {
     }
 
     public func popToRoot() {
+        if !overlayStack.isEmpty {
+            let animation = overlayStack.last.map(Self.overlayAnimation(for:)) ?? AGUIAnimation(type: .spring).swiftUIAnimation
+            withAnimation(animation) {
+                overlayStack.removeAll()
+            }
+        }
+        presentedModal = nil
         path.removeAll()
     }
 
@@ -114,7 +145,9 @@ public final class AGUINavigationController {
     }
 
     public func dismiss() {
-        if presentedModal != nil {
+        if !overlayStack.isEmpty {
+            dismissOverlay()
+        } else if presentedModal != nil {
             presentedModal = nil
         } else if let parent {
             parent.dismissModal()
@@ -123,6 +156,14 @@ public final class AGUINavigationController {
         } else {
             onRootDismiss?()
         }
+    }
+
+    private static func overlayAnimation(for route: AGUINavigationRoute) -> Animation {
+        if case .document(let doc) = route.destination,
+           let anim = doc.overlayOptions?.animation {
+            return anim.swiftUIAnimation
+        }
+        return AGUIAnimation(type: .spring).swiftUIAnimation
     }
 
     /// Resolves a declarative navigation action against the current document and state store and performs it immediately.
@@ -151,6 +192,8 @@ public final class AGUINavigationController {
             push(route)
         case .modal:
             presentModal(route)
+        case .overlay:
+            presentOverlay(route)
         }
         return route
     }

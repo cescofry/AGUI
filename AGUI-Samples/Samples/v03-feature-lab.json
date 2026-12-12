@@ -1,0 +1,661 @@
+{
+  "schemaVersion": "0.3",
+  "id": "agui-v0.3-feature-lab",
+  "title": "AGUI v0.3 Feature Lab",
+  "description": "Interactive lab for $app persistence, cache-filtered lists with swipe/long-press tooltips, per-mini-app location, live maps, draggable drawers, and hero transitions.",
+  "icon": "wand.and.stars",
+  "navigationBarDisplayMode": "inline",
+  "permissions": [
+    {
+      "type": "locationWhenInUse",
+      "purpose": "Display your live position on the Feature Lab map (scoped strictly to this mini-app)."
+    }
+  ],
+  "appState": {
+    "primaryPin": { "id": "p-home", "name": "Not set", "address": "Swipe right or long-press a place to save" },
+    "secondaryPin": { "id": "p-work", "name": "Not set", "address": "Swipe left or long-press a place to save" },
+    "selectedPlace": { "id": "p-ferry", "name": "Ferry Building", "address": "1 Ferry Building, San Francisco", "lat": 37.7955, "lng": -122.3937 },
+    "drawerStep": "drawerOptions",
+    "drawerDetent": "medium",
+    "selectedTier": "Standard",
+    "mapMarkers": [
+      { "id": "origin", "title": "Origin", "latitude": 37.7749, "longitude": -122.4194, "style": "pin", "tint": "#05944F" },
+      { "id": "dest", "title": "Ferry Building", "subtitle": "8 min", "latitude": 37.7955, "longitude": -122.3937, "style": "pill", "tint": "#111111" }
+    ],
+    "mapRoutes": [
+      {
+        "id": "mainRoute",
+        "color": "#276EF1",
+        "lineWidth": 4,
+        "coordinates": [
+          { "latitude": 37.7749, "longitude": -122.4194 },
+          { "latitude": 37.7852, "longitude": -122.4065 },
+          { "latitude": 37.7955, "longitude": -122.3937 }
+        ]
+      }
+    ]
+  },
+  "persistedAppStateKeys": ["primaryPin", "secondaryPin"],
+  "mockServerState": { "pollStep": 0 },
+  "mockServices": [
+    {
+      "id": "searchPlaces",
+      "method": "GET",
+      "host": "mock.lab.local",
+      "pathPattern": "/places",
+      "delayMs": 220,
+      "script": "const q = (request.query.q || '').toLowerCase(); const catalog = [ { id: 'p-ferry', name: 'Ferry Building', address: '1 Ferry Building, San Francisco', lat: 37.7955, lng: -122.3937 }, { id: 'p-sfo', name: 'San Francisco Airport', address: 'SFO Terminal 2, San Francisco', lat: 37.6213, lng: -122.3790 }, { id: 'p-park', name: 'Golden Gate Park', address: '501 Stanyan St, San Francisco', lat: 37.7694, lng: -122.4862 }, { id: 'p-caltrain', name: 'San Francisco Caltrain', address: '700 4th St, San Francisco', lat: 37.7764, lng: -122.3943 }, { id: 'p-union', name: 'Union Square', address: '333 Post St, San Francisco', lat: 37.7879, lng: -122.4075 }, { id: 'p-dolores', name: 'Mission Dolores Park', address: '19th & Dolores St, San Francisco', lat: 37.7596, lng: -122.4269 } ]; const matched = catalog.filter(p => !q || p.name.toLowerCase().indexOf(q) >= 0 || p.address.toLowerCase().indexOf(q) >= 0); return { places: matched };"
+    },
+    {
+      "id": "resetTracker",
+      "method": "POST",
+      "host": "mock.lab.local",
+      "pathPattern": "/tracker/start",
+      "delayMs": 120,
+      "script": "serverState.pollStep = 0; return { status: 201, body: { trackerId: 'trk-101', phase: 'matching' }, serverState: serverState };"
+    },
+    {
+      "id": "pollTracker",
+      "method": "GET",
+      "host": "mock.lab.local",
+      "pathPattern": "/tracker/status",
+      "delayMs": 100,
+      "script": "const step = (serverState.pollStep || 0) + 1; serverState.pollStep = step; const points = [ { lat: 37.7749, lng: -122.4194, heading: 42, eta: 6, phase: 'en_route', progress: 0.25 }, { lat: 37.7815, lng: -122.4110, heading: 44, eta: 4, phase: 'en_route', progress: 0.55 }, { lat: 37.7890, lng: -122.4015, heading: 45, eta: 2, phase: 'in_progress', progress: 0.85 }, { lat: 37.7955, lng: -122.3937, heading: 45, eta: 0, phase: 'completed', progress: 1.0 } ]; const idx = Math.min(step - 1, points.length - 1); const pt = points[idx]; return { step: step, phase: pt.phase, etaMinutes: pt.eta, progress: pt.progress, lat: pt.lat, lng: pt.lng, heading: pt.heading };"
+    }
+  ],
+  "styles": {
+    "heroSearchPill": {
+      "backgroundColor": "secondarySystemBackground",
+      "padding": { "top": 14, "leading": 16, "bottom": 14, "trailing": 16 },
+      "cornerRadius": 26,
+      "maxWidth": "infinity",
+      "frameAlignment": "leading"
+    },
+    "card": {
+      "backgroundColor": "secondarySystemBackground",
+      "padding": 14,
+      "cornerRadius": 14,
+      "maxWidth": "infinity",
+      "frameAlignment": "leading"
+    },
+    "sectionTitle": {
+      "font": "headline",
+      "fontWeight": "bold",
+      "maxWidth": "infinity",
+      "frameAlignment": "leading"
+    },
+    "subtitle": {
+      "font": "caption",
+      "foregroundColor": "secondary"
+    },
+    "primaryCTA": {
+      "backgroundColor": "#111111",
+      "foregroundColor": "#FFFFFF",
+      "font": "headline",
+      "fontWeight": "semibold",
+      "padding": { "top": 14, "leading": 16, "bottom": 14, "trailing": 16 },
+      "cornerRadius": 12,
+      "maxWidth": "infinity"
+    },
+    "optionRow": {
+      "backgroundColor": "systemBackground",
+      "padding": 12,
+      "cornerRadius": 12,
+      "borderColor": "#DDDDDD",
+      "borderWidth": 1,
+      "maxWidth": "infinity",
+      "frameAlignment": "leading"
+    },
+    "optionRowSelected": {
+      "borderColor": "#111111",
+      "borderWidth": 2,
+      "backgroundColor": "secondarySystemBackground"
+    },
+    "starInactive": {
+      "fontSize": 30,
+      "foregroundColor": "gray"
+    },
+    "starActive": {
+      "fontSize": 30,
+      "foregroundColor": "#F7C600"
+    }
+  },
+  "state": {
+    "permissionStatus": ""
+  },
+  "screens": {
+    "searchOverlay": {
+      "title": "Search Places",
+      "navigationBarDisplayMode": "hidden",
+      "overlayOptions": {
+        "backdropDimming": 0,
+        "dismissOnBackdropTap": false,
+        "transition": "opacity",
+        "animation": { "type": "spring", "duration": 0.36, "bounce": 0.1 }
+      },
+      "state": {
+        "query": "",
+        "isSearching": false,
+        "savedToast": "",
+        "placeCache": [
+          { "id": "p-ferry", "name": "Ferry Building", "address": "1 Ferry Building, San Francisco", "lat": 37.7955, "lng": -122.3937 },
+          { "id": "p-union", "name": "Union Square", "address": "333 Post St, San Francisco", "lat": 37.7879, "lng": -122.4075 }
+        ]
+      },
+      "root": {
+        "type": "vstack",
+        "spacing": 12,
+        "inlineStyle": {
+          "backgroundColor": "systemBackground",
+          "maxWidth": "infinity",
+          "maxHeight": "infinity",
+          "frameAlignment": "top"
+        },
+        "children": [
+          {
+            "type": "hstack",
+            "spacing": 10,
+            "inlineStyle": { "padding": { "top": 12, "leading": 16, "bottom": 4, "trailing": 16 } },
+            "children": [
+              {
+                "type": "hstack",
+                "spacing": 10,
+                "style": "heroSearchPill",
+                "matchedGeometryId": "searchBarHero",
+                "children": [
+                  { "type": "image", "systemName": "magnifyingglass", "inlineStyle": { "foregroundColor": "secondary" } },
+                  {
+                    "type": "textField",
+                    "placeholder": "Search places…",
+                    "bind": "query",
+                    "autoFocus": true,
+                    "clearButton": true,
+                    "textFieldStyle": "plain"
+                  }
+                ]
+              },
+              {
+                "type": "button",
+                "label": "Cancel",
+                "action": { "type": "dismiss" }
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": "Swipe right (Primary), swipe left (Secondary), or long-press for tooltip.",
+            "style": "subtitle",
+            "inlineStyle": { "padding": { "leading": 16, "trailing": 16 }, "maxWidth": "infinity", "frameAlignment": "leading" }
+          },
+          {
+            "type": "text",
+            "text": "{{savedToast}}",
+            "visibleWhen": "savedToast",
+            "inlineStyle": {
+              "font": "caption",
+              "fontWeight": "semibold",
+              "foregroundColor": "#05944F",
+              "padding": { "leading": 16, "trailing": 16 },
+              "maxWidth": "infinity",
+              "frameAlignment": "leading"
+            }
+          },
+          {
+            "type": "progressView",
+            "progressStyle": "linear",
+            "visibleWhen": "isSearching",
+            "inlineStyle": { "padding": { "leading": 16, "trailing": 16 } }
+          },
+          {
+            "type": "list",
+            "listStyle": "plain",
+            "dataSource": {
+              "cacheKey": "placeCache",
+              "idKey": "id",
+              "queryBind": "query",
+              "filterFields": ["name", "address"],
+              "showAllWhenEmpty": true,
+              "remote": {
+                "url": "https://mock.lab.local/places",
+                "method": "GET",
+                "queryParam": "q",
+                "debounceMs": 200,
+                "minQueryLength": 1,
+                "resultsPath": "places",
+                "mergeStrategy": "upsert",
+                "loadingKey": "isSearching"
+              }
+            },
+            "onItemTap": {
+              "type": "javascript",
+              "script": "const p = state.$item; return { appState: { selectedPlace: p, drawerStep: 'drawerOptions', drawerDetent: 'medium', mapMarkers: [ { id: 'origin', title: 'Origin', latitude: 37.7749, longitude: -122.4194, style: 'pin', tint: '#05944F' }, { id: 'dest', title: p.name, subtitle: 'Selected', latitude: p.lat, longitude: p.lng, style: 'pill', tint: '#111111' } ], mapRoutes: [{ id: 'r1', color: '#276EF1', lineWidth: 4, coordinates: [{ latitude: 37.7749, longitude: -122.4194 }, { latitude: p.lat, longitude: p.lng }] }] }, actions: [{ type: 'navigate', presentation: 'push', destination: { type: 'screen', screenId: 'mapDrawerDemo' } }] };"
+            },
+            "leadingSwipeActions": [
+              {
+                "label": "Primary",
+                "systemImage": "house.fill",
+                "tint": "#276EF1",
+                "action": {
+                  "type": "javascript",
+                  "script": "return { state: { savedToast: 'Saved Primary: ' + state.$item.name }, appState: { primaryPin: state.$item } };"
+                }
+              }
+            ],
+            "trailingSwipeActions": [
+              {
+                "label": "Secondary",
+                "systemImage": "briefcase.fill",
+                "tint": "#111111",
+                "action": {
+                  "type": "javascript",
+                  "script": "return { state: { savedToast: 'Saved Secondary: ' + state.$item.name }, appState: { secondaryPin: state.$item } };"
+                }
+              }
+            ],
+            "emptyState": {
+              "type": "text",
+              "text": "No cached places match your query yet.",
+              "style": "subtitle",
+              "inlineStyle": { "padding": 24 }
+            },
+            "itemTemplate": {
+              "type": "hstack",
+              "spacing": 12,
+              "longPressTooltip": {
+                "title": "Save {{$item.name}}",
+                "actions": [
+                  {
+                    "label": "Save as Primary",
+                    "systemImage": "house.fill",
+                    "action": {
+                      "type": "javascript",
+                      "script": "return { state: { savedToast: 'Tooltip saved Primary: ' + state.$item.name }, appState: { primaryPin: state.$item } };"
+                    }
+                  },
+                  {
+                    "label": "Save as Secondary",
+                    "systemImage": "briefcase.fill",
+                    "action": {
+                      "type": "javascript",
+                      "script": "return { state: { savedToast: 'Tooltip saved Secondary: ' + state.$item.name }, appState: { secondaryPin: state.$item } };"
+                    }
+                  }
+                ]
+              },
+              "children": [
+                {
+                  "type": "image",
+                  "systemName": "mappin.circle.fill",
+                  "inlineStyle": { "fontSize": 22, "foregroundColor": "#276EF1" }
+                },
+                {
+                  "type": "vstack",
+                  "alignment": "leading",
+                  "spacing": 2,
+                  "children": [
+                    { "type": "text", "text": "{{$item.name}}", "inlineStyle": { "font": "body", "fontWeight": "semibold" } },
+                    { "type": "text", "text": "{{$item.address}}", "style": "subtitle" }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "mapDrawerDemo": {
+      "title": "Map & Drawer Lab",
+      "navigationBarDisplayMode": "inline",
+      "root": {
+        "type": "drawer",
+        "detents": ["small", "medium", "large"],
+        "detentBind": "$app.drawerDetent",
+        "dragIndicator": true,
+        "interactiveBackground": true,
+        "cornerRadius": 22,
+        "background": {
+          "type": "map",
+          "latitude": 37.785,
+          "longitude": -122.406,
+          "markersBind": "$app.mapMarkers",
+          "polylinesBind": "$app.mapRoutes",
+          "cameraMode": "fitMarkers",
+          "showsUserLocation": true,
+          "showsUserLocationButton": true,
+          "showsCompass": true,
+          "inlineStyle": { "ignoresSafeArea": ["top", "bottom"] }
+        },
+        "children": [
+          {
+            "type": "screenSlot",
+            "screenIdBind": "$app.drawerStep"
+          }
+        ]
+      }
+    },
+    "drawerOptions": {
+      "title": "Options",
+      "state": {
+        "selectedId": "tier-1",
+        "tiers": [
+          { "id": "tier-1", "name": "Standard", "price": "$14.50", "eta": "3 min", "details": "Compact 4-seat option with standard pickup.", "isExpanded": true },
+          { "id": "tier-2", "name": "Comfort", "price": "$19.00", "eta": "4 min", "details": "Extra legroom, newer vehicles, quiet preference.", "isExpanded": false },
+          { "id": "tier-3", "name": "Group XL", "price": "$26.00", "eta": "6 min", "details": "Seats up to 6 passengers with extra luggage space.", "isExpanded": false }
+        ]
+      },
+      "root": {
+        "type": "vstack",
+        "spacing": 10,
+        "inlineStyle": { "padding": { "leading": 16, "trailing": 16, "bottom": 12 } },
+        "children": [
+          { "type": "text", "text": "To {{$app.selectedPlace.name}}", "style": "sectionTitle" },
+          { "type": "text", "text": "Tap a row to expand its details. Drag the handle to resize the drawer.", "style": "subtitle", "inlineStyle": { "maxWidth": "infinity", "frameAlignment": "leading" } },
+          {
+            "type": "list",
+            "itemsBind": "tiers",
+            "itemIdKey": "id",
+            "listStyle": "plain",
+            "rowSeparator": "hidden",
+            "rowInsets": { "top": 4, "leading": 0, "bottom": 4, "trailing": 0 },
+            "onItemTap": {
+              "type": "animate",
+              "animation": "spring",
+              "action": {
+                "type": "javascript",
+                "script": "const tappedId = state.$item.id; const next = (state.tiers || []).map(t => Object.assign({}, t, { isExpanded: t.id === tappedId })); return { state: { selectedId: tappedId, tiers: next }, appState: { selectedTier: state.$item.name } };"
+              }
+            },
+            "itemTemplate": {
+              "type": "vstack",
+              "alignment": "leading",
+              "spacing": 6,
+              "style": "optionRow",
+              "styleWhen": [{ "condition": "$item.isExpanded", "style": "optionRowSelected" }],
+              "animation": "spring",
+              "children": [
+                {
+                  "type": "hstack",
+                  "children": [
+                    { "type": "text", "text": "{{$item.name}}", "inlineStyle": { "font": "headline", "fontWeight": "semibold" } },
+                    { "type": "spacer" },
+                    { "type": "text", "text": "{{$item.price}}", "inlineStyle": { "font": "headline", "fontWeight": "bold" } }
+                  ]
+                },
+                { "type": "text", "text": "ETA: {{$item.eta}}", "style": "subtitle" },
+                {
+                  "type": "text",
+                  "text": "{{$item.details}}",
+                  "visibleWhen": "$item.isExpanded",
+                  "transition": "opacity",
+                  "animation": "spring",
+                  "inlineStyle": { "font": "footnote", "foregroundColor": "primary", "padding": { "top": 4 } }
+                }
+              ]
+            }
+          },
+          {
+            "type": "vstack",
+            "style": "primaryCTA",
+            "onTap": {
+              "type": "httpRequest",
+              "id": "startTracker",
+              "url": "https://mock.lab.local/tracker/start",
+              "method": "POST",
+              "onSuccess": [
+                { "type": "setAppState", "key": "drawerStep", "value": "drawerTracking" },
+                { "type": "setAppState", "key": "drawerDetent", "value": "small" }
+              ]
+            },
+            "children": [
+              { "type": "text", "text": "Start 4s Live Poll ({{$app.selectedTier}})" }
+            ]
+          }
+        ]
+      }
+    },
+    "drawerTracking": {
+      "title": "Tracking",
+      "state": {
+        "phaseLabel": "Connecting…",
+        "etaText": "—",
+        "progress": 0.1,
+        "latestPoll": null
+      },
+      "lifecycle": {
+        "willActivate": [
+          {
+            "type": "httpRequest",
+            "id": "pollStatus",
+            "url": "https://mock.lab.local/tracker/status",
+            "method": "GET",
+            "responseKey": "latestPoll"
+          },
+          {
+            "type": "startTimer",
+            "id": "livePollTimer",
+            "interval": 4.0,
+            "repeats": true,
+            "action": {
+              "type": "httpRequest",
+              "id": "pollStatus",
+              "url": "https://mock.lab.local/tracker/status",
+              "method": "GET",
+              "responseKey": "latestPoll"
+            }
+          }
+        ],
+        "willDeactivate": [
+          { "type": "cancelTimer", "id": "livePollTimer" },
+          { "type": "cancelRequest", "id": "pollStatus" }
+        ]
+      },
+      "bindings": [
+        {
+          "id": "applyPoll",
+          "type": "javascript",
+          "inputs": ["latestPoll"],
+          "script": "const p = inputs.latestPoll; if (!p) { return; } const dest = (state.$app && state.$app.selectedPlace) || { name: 'Destination', lat: 37.7955, lng: -122.3937 }; const markers = [ { id: 'liveUnit', title: 'Live Unit', latitude: p.lat, longitude: p.lng, style: 'icon', systemImage: 'location.north.fill', heading: p.heading, tint: '#111111' }, { id: 'dest', title: dest.name, subtitle: p.etaMinutes + ' min', latitude: dest.lat, longitude: dest.lng, style: 'pill', tint: '#05944F' } ]; const actions = []; if (p.phase === 'completed') { actions.push({ type: 'cancelTimer', id: 'livePollTimer' }); actions.push({ type: 'navigate', presentation: 'overlay', destination: { type: 'screen', screenId: 'completionOverlay' } }); } return { state: { phaseLabel: 'Phase: ' + p.phase, etaText: p.etaMinutes + ' min', progress: p.progress }, appState: { mapMarkers: markers }, actions: actions };"
+        }
+      ],
+      "root": {
+        "type": "vstack",
+        "alignment": "leading",
+        "spacing": 10,
+        "inlineStyle": { "padding": { "leading": 16, "trailing": 16, "bottom": 12 } },
+        "children": [
+          {
+            "type": "hstack",
+            "children": [
+              { "type": "text", "text": "{{phaseLabel}}", "inlineStyle": { "font": "headline", "fontWeight": "bold" } },
+              { "type": "spacer" },
+              { "type": "text", "text": "{{etaText}}", "inlineStyle": { "font": "subheadline", "fontWeight": "bold", "foregroundColor": "#276EF1" } }
+            ]
+          },
+          { "type": "progressView", "valueBind": "progress", "total": 1.0, "progressStyle": "linear", "tint": "#111111" },
+          {
+            "type": "button",
+            "label": "Stop & Back to Options",
+            "action": {
+              "type": "sequence",
+              "actions": [
+                { "type": "cancelTimer", "id": "livePollTimer" },
+                { "type": "setAppState", "key": "drawerStep", "value": "drawerOptions" },
+                { "type": "setAppState", "key": "drawerDetent", "value": "medium" }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "completionOverlay": {
+      "title": "Completed",
+      "overlayOptions": {
+        "backdropDimming": 0.45,
+        "dismissOnBackdropTap": false,
+        "transition": "scale",
+        "animation": "spring"
+      },
+      "state": {
+        "rating": 5,
+        "r1": true,
+        "r2": true,
+        "r3": true,
+        "r4": true,
+        "r5": true
+      },
+      "bindings": [
+        {
+          "id": "syncStars",
+          "type": "javascript",
+          "inputs": ["rating"],
+          "script": "const r = inputs.rating || 0; return { state: { r1: r >= 1, r2: r >= 2, r3: r >= 3, r4: r >= 4, r5: r >= 5 } };"
+        }
+      ],
+      "root": {
+        "type": "vstack",
+        "spacing": 16,
+        "inlineStyle": {
+          "backgroundColor": "systemBackground",
+          "padding": 22,
+          "cornerRadius": 20,
+          "shadow": { "color": "#00000033", "radius": 20, "x": 0, "y": 8 },
+          "maxWidth": 340
+        },
+        "children": [
+          { "type": "text", "text": "Arrived at {{$app.selectedPlace.name}}", "inlineStyle": { "font": "title3", "fontWeight": "bold" } },
+          { "type": "text", "text": "Rate your experience ({{rating}}/5)", "style": "subtitle" },
+          {
+            "type": "hstack",
+            "spacing": 10,
+            "children": [
+              { "type": "image", "systemName": "star.fill", "style": "starInactive", "styleWhen": [{ "condition": "r1", "style": "starActive" }], "onTap": { "type": "setState", "key": "rating", "value": 1 } },
+              { "type": "image", "systemName": "star.fill", "style": "starInactive", "styleWhen": [{ "condition": "r2", "style": "starActive" }], "onTap": { "type": "setState", "key": "rating", "value": 2 } },
+              { "type": "image", "systemName": "star.fill", "style": "starInactive", "styleWhen": [{ "condition": "r3", "style": "starActive" }], "onTap": { "type": "setState", "key": "rating", "value": 3 } },
+              { "type": "image", "systemName": "star.fill", "style": "starInactive", "styleWhen": [{ "condition": "r4", "style": "starActive" }], "onTap": { "type": "setState", "key": "rating", "value": 4 } },
+              { "type": "image", "systemName": "star.fill", "style": "starInactive", "styleWhen": [{ "condition": "r5", "style": "starActive" }], "onTap": { "type": "setState", "key": "rating", "value": 5 } }
+            ]
+          },
+          {
+            "type": "vstack",
+            "style": "primaryCTA",
+            "onTap": {
+              "type": "sequence",
+              "actions": [
+                { "type": "setAppState", "key": "drawerStep", "value": "drawerOptions" },
+                { "type": "popToRoot" }
+              ]
+            },
+            "children": [
+              { "type": "text", "text": "Submit & Return Home" }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "root": {
+    "type": "scroll",
+    "children": [
+      {
+        "type": "vstack",
+        "spacing": 16,
+        "inlineStyle": { "padding": 16 },
+        "children": [
+          {
+            "type": "hstack",
+            "spacing": 10,
+            "style": "heroSearchPill",
+            "matchedGeometryId": "searchBarHero",
+            "onTap": {
+              "type": "navigate",
+              "presentation": "overlay",
+              "destination": { "type": "screen", "screenId": "searchOverlay" }
+            },
+            "children": [
+              { "type": "image", "systemName": "magnifyingglass", "inlineStyle": { "foregroundColor": "secondary" } },
+              { "type": "text", "text": "Search places…", "inlineStyle": { "font": "body", "foregroundColor": "secondary" } },
+              { "type": "spacer" },
+              { "type": "text", "text": "Hero Morph", "inlineStyle": { "font": "caption2", "fontWeight": "semibold", "foregroundColor": "secondary" } }
+            ]
+          },
+          { "type": "text", "text": "Persisted $app Shortcuts", "style": "sectionTitle" },
+          {
+            "type": "vstack",
+            "spacing": 10,
+            "children": [
+              {
+                "type": "hstack",
+                "spacing": 12,
+                "style": "card",
+                "children": [
+                  { "type": "image", "systemName": "house.fill", "inlineStyle": { "foregroundColor": "#276EF1", "fontSize": 20 } },
+                  {
+                    "type": "vstack",
+                    "alignment": "leading",
+                    "spacing": 2,
+                    "children": [
+                      { "type": "text", "text": "Primary: {{$app.primaryPin.name}}", "inlineStyle": { "font": "subheadline", "fontWeight": "semibold" } },
+                      { "type": "text", "text": "{{$app.primaryPin.address}}", "style": "subtitle" }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "hstack",
+                "spacing": 12,
+                "style": "card",
+                "children": [
+                  { "type": "image", "systemName": "briefcase.fill", "inlineStyle": { "foregroundColor": "primary", "fontSize": 20 } },
+                  {
+                    "type": "vstack",
+                    "alignment": "leading",
+                    "spacing": 2,
+                    "children": [
+                      { "type": "text", "text": "Secondary: {{$app.secondaryPin.name}}", "inlineStyle": { "font": "subheadline", "fontWeight": "semibold" } },
+                      { "type": "text", "text": "{{$app.secondaryPin.address}}", "style": "subtitle" }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          { "type": "text", "text": "Per-Mini-App Location Permission", "style": "sectionTitle" },
+          {
+            "type": "vstack",
+            "alignment": "leading",
+            "spacing": 8,
+            "style": "card",
+            "children": [
+              { "type": "text", "text": "Status: {{$location.status}}", "inlineStyle": { "font": "subheadline", "fontWeight": "semibold" } },
+              { "type": "text", "text": "Coords: {{$location.latitude}}, {{$location.longitude}}", "style": "subtitle", "visibleWhen": "$location.authorized" },
+              {
+                "type": "button",
+                "label": "Request Mini-App Location",
+                "systemImage": "location.fill",
+                "inlineStyle": { "buttonStyle": "borderedProminent" },
+                "action": {
+                  "type": "requestPermission",
+                  "permission": "locationWhenInUse",
+                  "statusKey": "permissionStatus",
+                  "onGranted": { "type": "startLocationUpdates" }
+                }
+              }
+            ]
+          },
+          {
+            "type": "vstack",
+            "style": "primaryCTA",
+            "onTap": {
+              "type": "navigate",
+              "presentation": "push",
+              "destination": { "type": "screen", "screenId": "mapDrawerDemo" }
+            },
+            "children": [
+              { "type": "text", "text": "Open Interactive Map & Drawer" }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

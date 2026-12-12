@@ -17,6 +17,7 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
     @State private var navigationController: AGUINavigationController
     @State private var appStateStore: AGUIAppStateStore
     @State private var effectiveNetworkController: any AGUINetworkControlling
+    @Namespace private var matchedNamespace
 
     public init(
         document: AGUIDocument,
@@ -67,36 +68,22 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
         return prompt
     }
 
+    private var claimedMatchedIDs: Set<String> {
+        guard let topOverlay = navigationController.overlayStack.last,
+              case .document(let doc) = topOverlay.destination else {
+            return []
+        }
+        return doc.root.collectMatchedGeometryIDs()
+    }
+
     public var body: some View {
-        NavigationStack(path: $navigationController.path) {
-            AGUIScreenView(
-                document: document,
-                titleOverride: nil,
-                sourceURL: sourceURL,
-                activationInput: activationInput,
-                appState: appStateStore,
-                navigationController: navigationController,
-                networkController: effectiveNetworkController,
-                permissionManager: permissionManager,
-                actionRegistry: actionRegistry,
-                onJavaScriptLog: onJavaScriptLog,
-                resourceBundle: resourceBundle
-            )
-            .toolbar {
-                if let onDismiss {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Close") {
-                            onDismiss()
-                        }
-                    }
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    rootAccessory()
-                }
-            }
-            .navigationDestination(for: AGUINavigationRoute.self) { route in
-                AGUIRouteDestinationView(
-                    route: route,
+        ZStack {
+            NavigationStack(path: $navigationController.path) {
+                AGUIScreenView(
+                    document: document,
+                    titleOverride: nil,
+                    sourceURL: sourceURL,
+                    activationInput: activationInput,
                     appState: appStateStore,
                     navigationController: navigationController,
                     networkController: effectiveNetworkController,
@@ -105,6 +92,66 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
                     onJavaScriptLog: onJavaScriptLog,
                     resourceBundle: resourceBundle
                 )
+                .toolbar {
+                    if let onDismiss {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Close") {
+                                onDismiss()
+                            }
+                        }
+                    }
+                    ToolbarItem(placement: .primaryAction) {
+                        rootAccessory()
+                    }
+                }
+                .navigationDestination(for: AGUINavigationRoute.self) { route in
+                    AGUIRouteDestinationView(
+                        route: route,
+                        appState: appStateStore,
+                        navigationController: navigationController,
+                        networkController: effectiveNetworkController,
+                        permissionManager: permissionManager,
+                        actionRegistry: actionRegistry,
+                        onJavaScriptLog: onJavaScriptLog,
+                        resourceBundle: resourceBundle
+                    )
+                }
+            }
+            .environment(\.aguiMatchedNamespace, matchedNamespace)
+            .environment(\.aguiClaimedMatchedIDs, claimedMatchedIDs)
+            .environment(\.aguiIsTopOverlayLayer, false)
+
+            ForEach(Array(navigationController.overlayStack.enumerated()), id: \.element.id) { index, overlayRoute in
+                let options = overlayOptions(for: overlayRoute)
+                let isTop = (index == navigationController.overlayStack.count - 1)
+
+                ZStack {
+                    if let dimming = options?.backdropDimming, dimming > 0 {
+                        Color.black.opacity(min(max(dimming, 0), 0.9))
+                            .ignoresSafeArea()
+                            .onTapGesture {
+                                if options?.dismissOnBackdropTap == true {
+                                    navigationController.dismissOverlay()
+                                }
+                            }
+                    }
+
+                    AGUIRouteDestinationView(
+                        route: overlayRoute,
+                        appState: appStateStore,
+                        navigationController: navigationController,
+                        networkController: effectiveNetworkController,
+                        permissionManager: permissionManager,
+                        actionRegistry: actionRegistry,
+                        onJavaScriptLog: onJavaScriptLog,
+                        resourceBundle: resourceBundle
+                    )
+                }
+                .environment(\.aguiMatchedNamespace, matchedNamespace)
+                .environment(\.aguiClaimedMatchedIDs, claimedMatchedIDs)
+                .environment(\.aguiIsTopOverlayLayer, isTop)
+                .transition(options?.transition?.swiftUITransition ?? .opacity)
+                .zIndex(Double(index + 1))
             }
         }
         .sheet(item: $navigationController.presentedModal) { modalRoute in
@@ -139,6 +186,13 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
         } message: {
             Text(activePermissionPrompt?.purpose ?? "")
         }
+    }
+
+    private func overlayOptions(for route: AGUINavigationRoute) -> AGUIOverlayOptions? {
+        if case .document(let doc) = route.destination {
+            return doc.overlayOptions
+        }
+        return nil
     }
 }
 

@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 
 /// Live observable state container for a running AGUI document or screen.
 @Observable
@@ -381,6 +382,11 @@ public final class AGUIStateStore {
 
         case .sequence(let actions):
             execute(actions, context: context)
+
+        case .animate(let animation, let actions):
+            withAnimation(animation.swiftUIAnimation) {
+                execute(actions, context: context)
+            }
 
         case .navigate(let presentation, let destination, let data):
             context.navigation?.navigate(

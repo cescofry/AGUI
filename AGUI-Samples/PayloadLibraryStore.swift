@@ -88,8 +88,11 @@ final class PayloadLibraryStore {
 
     func reload() {
         var loaded: [SavedPayload] = []
-        if let bundled = loadBundledShowcase() {
+        if let bundled = loadBundledPayload(named: "showcase") {
             loaded.append(bundled)
+        }
+        if let v03Lab = loadBundledPayload(named: "v03-feature-lab") {
+            loaded.append(v03Lab)
         }
         loaded.append(contentsOf: loadPersistedPayloads())
         payloads = loaded
@@ -173,8 +176,8 @@ final class PayloadLibraryStore {
 
     // MARK: - Private Helpers
 
-    private func loadBundledShowcase() -> SavedPayload? {
-        guard let url = bundle.url(forResource: "showcase", withExtension: "json"),
+    private func loadBundledPayload(named resourceName: String) -> SavedPayload? {
+        guard let url = bundle.url(forResource: resourceName, withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let document = try? AGUICoder.decode(data),
               let rawJSON = String(data: data, encoding: .utf8) else {

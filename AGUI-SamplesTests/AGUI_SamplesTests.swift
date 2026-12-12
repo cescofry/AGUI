@@ -116,6 +116,15 @@ final class AGUI_SamplesTests: XCTestCase {
         formStore.set("formCountry", to: .string("Italy"))
         XCTAssertEqual(formStore["canSubmit"], .bool(true))
         XCTAssertEqual(formStore.value(forPath: "submissionPayload.email"), .string("alex@example.com"))
+
+        // Verify v0.3 Feature Lab bundled payload decodes cleanly with zero unknowns
+        let lab = try XCTUnwrap(library.payloads.first(where: { $0.id == "agui-v0.3-feature-lab" }))
+        XCTAssertTrue(lab.isBundled)
+        XCTAssertEqual(lab.document.schemaVersion, "0.3")
+        XCTAssertEqual(lab.document.permissions.count, 1)
+        XCTAssertEqual(lab.document.mockServices.count, 3)
+        XCTAssertEqual(lab.document.persistedAppStateKeys, ["primaryPin", "secondaryPin"])
+        assertZeroUnknowns(in: lab.document, fileName: "v03-feature-lab.json")
     }
 
     // MARK: - PayloadLibraryStore Tests
@@ -292,17 +301,34 @@ final class AGUI_SamplesTests: XCTestCase {
     private func assertZeroUnknowns(in document: AGUIDocument, fileName: String) {
         func checkActions(_ actions: [AGUIAction]) {
             for action in actions {
-                if case .unknown(let type) = action {
+                switch action {
+                case .unknown(let type):
                     XCTFail("Unknown action '\(type)' in \(fileName)")
-                } else if case .sequence(let nested) = action {
+                case .sequence(let nested), .animate(_, let nested), .startTimer(_, _, _, let nested):
                     checkActions(nested)
-                } else if case .startTimer(_, _, _, let nested) = action {
-                    checkActions(nested)
+                case .httpRequest(_, _, _, _, _, _, _, _, _, _, _, let onSuccess, let onError):
+                    if let onSuccess { checkActions(onSuccess) }
+                    if let onError { checkActions(onError) }
+                case .requestPermission(_, _, let onGranted, let onDenied):
+                    if let onGranted { checkActions(onGranted) }
+                    if let onDenied { checkActions(onDenied) }
+                case .fetchCurrentLocation(_, let onSuccess, let onError):
+                    if let onSuccess { checkActions(onSuccess) }
+                    if let onError { checkActions(onError) }
+                default:
+                    break
                 }
             }
         }
 
         func checkNode(_ node: AGUINode) {
+            if let onTap = node.onTap { checkActions(onTap) }
+            if let menu = node.contextMenu {
+                for item in menu { checkActions(item.actions) }
+            }
+            if let tooltip = node.longPressTooltip {
+                for item in tooltip.actions { checkActions(item.actions) }
+            }
             switch node.kind {
             case .unknown(let type):
                 XCTFail("Unknown node '\(type)' in \(fileName)")
@@ -311,8 +337,20 @@ final class AGUI_SamplesTests: XCTestCase {
                  .zstack(_, let children),
                  .scroll(_, _, let children):
                 children.forEach(checkNode)
+            case .list(_, _, _, let template, let empty, _, _, _, _, let onItemTap, let leading, let trailing):
+                checkNode(template)
+                if let empty { checkNode(empty) }
+                if let onItemTap { checkActions(onItemTap) }
+                leading?.forEach { checkActions($0.actions) }
+                trailing?.forEach { checkActions($0.actions) }
+            case .drawer(_, _, _, _, _, _, _, _, let bg, let footer, let children):
+                if let bg { checkNode(bg) }
+                if let footer { checkNode(footer) }
+                children.forEach(checkNode)
             case .button(_, _, let actions, _):
                 checkActions(actions)
+            case .textField(_, _, _, _, _, _, _, _, _, _, _, let onSubmit):
+                if let onSubmit { checkActions(onSubmit) }
             default:
                 break
             }

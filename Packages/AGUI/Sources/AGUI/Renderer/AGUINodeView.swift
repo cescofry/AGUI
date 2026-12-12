@@ -14,33 +14,39 @@ struct AGUINodeView: View {
 
     var body: some View {
         let scope = actionContext.scope
-        if let condition = node.visibleWhen, !store.evaluateCondition(condition, scope: scope) {
-            EmptyView()
-        } else {
-            let resolvedStyle = document.resolvedStyle(for: node, store: store, scope: scope)
-            let isDisabled = node.disabledWhen.map { store.evaluateCondition($0, scope: scope) } ?? false
-            renderKind(resolvedStyle: resolvedStyle)
-                .aguiStyle(resolvedStyle)
-                .modifier(OptionalTapActionModifier(
-                    actions: node.onTap,
-                    isDisabled: isDisabled,
-                    store: store,
-                    actionContext: actionContext
-                ))
-                .modifier(OptionalLongPressTooltipModifier(
-                    tooltip: node.longPressTooltip,
-                    isDisabled: isDisabled,
-                    store: store,
-                    actionContext: actionContext
-                ))
-                .modifier(OptionalContextMenuModifier(
-                    items: node.contextMenu,
-                    isDisabled: isDisabled,
-                    store: store,
-                    actionContext: actionContext
-                ))
-                .disabled(isDisabled)
+        let isVisible = node.visibleWhen.map { store.evaluateCondition($0, scope: scope) } ?? true
+
+        Group {
+            if isVisible {
+                let resolvedStyle = document.resolvedStyle(for: node, store: store, scope: scope)
+                let isDisabled = node.disabledWhen.map { store.evaluateCondition($0, scope: scope) } ?? false
+                renderKind(resolvedStyle: resolvedStyle)
+                    .aguiStyle(resolvedStyle)
+                    .modifier(OptionalTapActionModifier(
+                        actions: node.onTap,
+                        isDisabled: isDisabled,
+                        store: store,
+                        actionContext: actionContext
+                    ))
+                    .modifier(OptionalLongPressTooltipModifier(
+                        tooltip: node.longPressTooltip,
+                        isDisabled: isDisabled,
+                        store: store,
+                        actionContext: actionContext
+                    ))
+                    .modifier(OptionalContextMenuModifier(
+                        items: node.contextMenu,
+                        isDisabled: isDisabled,
+                        store: store,
+                        actionContext: actionContext
+                    ))
+                    .modifier(AGUIMatchedGeometryModifier(matchedGeometryId: node.matchedGeometryId))
+                    .modifier(OptionalTransitionModifier(transition: node.transition))
+                    .modifier(OptionalStyleAnimationModifier(animation: node.animation, value: resolvedStyle))
+                    .disabled(isDisabled)
+            }
         }
+        .modifier(OptionalVisibilityAnimationModifier(animation: node.animation, isVisible: isVisible))
     }
 
     @ViewBuilder
@@ -113,6 +119,48 @@ struct AGUINodeView: View {
                 onItemTap: onItemTap,
                 leadingSwipeActions: leadingSwipeActions,
                 trailingSwipeActions: trailingSwipeActions,
+                document: document,
+                store: store,
+                actionContext: actionContext,
+                resourceBundle: resourceBundle
+            )
+
+        case .drawer(
+            let detents,
+            let detentBind,
+            let isPresentedBind,
+            let dismissible,
+            let dragIndicator,
+            let interactiveBackground,
+            let cornerRadius,
+            let backgroundColor,
+            let background,
+            let footer,
+            let children
+        ):
+            AGUIDrawerView(
+                detents: detents,
+                detentBind: detentBind,
+                isPresentedBind: isPresentedBind,
+                dismissible: dismissible,
+                dragIndicator: dragIndicator,
+                interactiveBackground: interactiveBackground,
+                cornerRadius: cornerRadius,
+                backgroundColor: backgroundColor,
+                background: background,
+                footer: footer,
+                children: children,
+                document: document,
+                store: store,
+                actionContext: actionContext,
+                resourceBundle: resourceBundle
+            )
+
+        case .screenSlot(let screenId, let screenIdBind, let data):
+            AGUIScreenSlotView(
+                screenId: screenId,
+                screenIdBind: screenIdBind,
+                data: data,
                 document: document,
                 store: store,
                 actionContext: actionContext,
@@ -460,6 +508,47 @@ private struct OptionalContextMenuModifier: ViewModifier {
                     }
                 }
             }
+        } else {
+            content
+        }
+    }
+}
+
+private struct OptionalTransitionModifier: ViewModifier {
+    let transition: AGUITransition?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let transition {
+            content.transition(transition.swiftUITransition)
+        } else {
+            content
+        }
+    }
+}
+
+private struct OptionalStyleAnimationModifier: ViewModifier {
+    let animation: AGUIAnimation?
+    let value: AGUIStyle
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let animation {
+            content.animation(animation.swiftUIAnimation, value: value)
+        } else {
+            content
+        }
+    }
+}
+
+private struct OptionalVisibilityAnimationModifier: ViewModifier {
+    let animation: AGUIAnimation?
+    let isVisible: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let animation {
+            content.animation(animation.swiftUIAnimation, value: isVisible)
         } else {
             content
         }

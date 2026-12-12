@@ -10,6 +10,7 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
     public var description: String?
     public var icon: String?
     public var navigationBarDisplayMode: AGUINavigationBarDisplayMode?
+    public var overlayOptions: AGUIOverlayOptions?
     public var state: [String: AGUIValue]
     public var appState: [String: AGUIValue]
     public var persistedAppStateKeys: [String]
@@ -30,6 +31,7 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         description: String? = nil,
         icon: String? = nil,
         navigationBarDisplayMode: AGUINavigationBarDisplayMode? = nil,
+        overlayOptions: AGUIOverlayOptions? = nil,
         state: [String: AGUIValue] = [:],
         appState: [String: AGUIValue] = [:],
         persistedAppStateKeys: [String] = [],
@@ -49,6 +51,7 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         self.description = description
         self.icon = icon
         self.navigationBarDisplayMode = navigationBarDisplayMode
+        self.overlayOptions = overlayOptions
         self.state = state
         self.appState = appState
         self.persistedAppStateKeys = persistedAppStateKeys
@@ -70,6 +73,7 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         case description
         case icon
         case navigationBarDisplayMode
+        case overlayOptions
         case state
         case appState
         case persistedAppStateKeys
@@ -95,6 +99,7 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
             AGUINavigationBarDisplayMode.self,
             forKey: .navigationBarDisplayMode
         )
+        self.overlayOptions = try container.decodeIfPresent(AGUIOverlayOptions.self, forKey: .overlayOptions)
         self.state = try container.decodeIfPresent([String: AGUIValue].self, forKey: .state) ?? [:]
         self.appState = try container.decodeIfPresent([String: AGUIValue].self, forKey: .appState) ?? [:]
         self.persistedAppStateKeys = try container.decodeIfPresent([String].self, forKey: .persistedAppStateKeys) ?? []
@@ -117,6 +122,7 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         try container.encodeIfPresent(description, forKey: .description)
         try container.encodeIfPresent(icon, forKey: .icon)
         try container.encodeIfPresent(navigationBarDisplayMode, forKey: .navigationBarDisplayMode)
+        try container.encodeIfPresent(overlayOptions, forKey: .overlayOptions)
         if !state.isEmpty {
             try container.encode(state, forKey: .state)
         }
@@ -222,6 +228,7 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
             description: nil,
             icon: icon,
             navigationBarDisplayMode: screen.navigationBarDisplayMode ?? navigationBarDisplayMode,
+            overlayOptions: screen.overlayOptions,
             state: screen.state,
             appState: appState,
             persistedAppStateKeys: persistedAppStateKeys,

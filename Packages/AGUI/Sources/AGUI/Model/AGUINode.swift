@@ -409,6 +409,24 @@ public indirect enum AGUINodeKind: Equatable, Sendable {
         leadingSwipeActions: [AGUISwipeAction]?,
         trailingSwipeActions: [AGUISwipeAction]?
     )
+    case drawer(
+        detents: [AGUIDrawerDetent]?,
+        detentBind: String?,
+        isPresentedBind: String?,
+        dismissible: Bool?,
+        dragIndicator: Bool?,
+        interactiveBackground: Bool?,
+        cornerRadius: Double?,
+        backgroundColor: String?,
+        background: AGUINode?,
+        footer: AGUINode?,
+        children: [AGUINode]
+    )
+    case screenSlot(
+        screenId: String?,
+        screenIdBind: String?,
+        data: AGUINavigationData?
+    )
 
     // Views
     case text(text: String, lineLimit: Int?, multilineAlignment: AGUIAlignment?)
@@ -530,6 +548,9 @@ public struct AGUINode: Codable, Equatable, Sendable {
     public var onTap: [AGUIAction]?
     public var contextMenu: [AGUIMenuAction]?
     public var longPressTooltip: AGUILongPressTooltip?
+    public var matchedGeometryId: String?
+    public var transition: AGUITransition?
+    public var animation: AGUIAnimation?
 
     public init(
         id: String? = nil,
@@ -542,7 +563,10 @@ public struct AGUINode: Codable, Equatable, Sendable {
         disabledWhen: String? = nil,
         onTap: [AGUIAction]? = nil,
         contextMenu: [AGUIMenuAction]? = nil,
-        longPressTooltip: AGUILongPressTooltip? = nil
+        longPressTooltip: AGUILongPressTooltip? = nil,
+        matchedGeometryId: String? = nil,
+        transition: AGUITransition? = nil,
+        animation: AGUIAnimation? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -555,6 +579,9 @@ public struct AGUINode: Codable, Equatable, Sendable {
         self.onTap = onTap
         self.contextMenu = contextMenu
         self.longPressTooltip = longPressTooltip
+        self.matchedGeometryId = matchedGeometryId
+        self.transition = transition
+        self.animation = animation
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -569,6 +596,10 @@ public struct AGUINode: Codable, Equatable, Sendable {
         case onTap
         case contextMenu
         case longPressTooltip
+        case matchedGeometryId
+        case transitionId
+        case transition
+        case animation
 
         // Container keys
         case spacing
@@ -577,6 +608,21 @@ public struct AGUINode: Codable, Equatable, Sendable {
         case axis
         case showsIndicators
         case minLength
+
+        // Drawer & screenSlot keys
+        case detents
+        case detentBind
+        case isPresentedBind
+        case dismissible
+        case dragIndicator
+        case interactiveBackground
+        case cornerRadius
+        case backgroundColor
+        case background
+        case footer
+        case screenId
+        case screenIdBind
+        case data
 
         // List / table keys
         case itemsBind
@@ -677,6 +723,10 @@ public struct AGUINode: Codable, Equatable, Sendable {
         self.onTap = try Self.decodeOptionalActions(from: container, forKey: .onTap)
         self.contextMenu = try container.decodeIfPresent([AGUIMenuAction].self, forKey: .contextMenu)
         self.longPressTooltip = try container.decodeIfPresent(AGUILongPressTooltip.self, forKey: .longPressTooltip)
+        self.matchedGeometryId = try container.decodeIfPresent(String.self, forKey: .matchedGeometryId)
+            ?? container.decodeIfPresent(String.self, forKey: .transitionId)
+        self.transition = try container.decodeIfPresent(AGUITransition.self, forKey: .transition)
+        self.animation = try container.decodeIfPresent(AGUIAnimation.self, forKey: .animation)
 
         let rawType = try container.decode(String.self, forKey: .type)
         switch rawType {
@@ -733,6 +783,42 @@ public struct AGUINode: Codable, Equatable, Sendable {
                 onItemTap: onItemTap,
                 leadingSwipeActions: leadingSwipeActions,
                 trailingSwipeActions: trailingSwipeActions
+            )
+
+        case "drawer", "bottomSheet":
+            let detents = try container.decodeIfPresent([AGUIDrawerDetent].self, forKey: .detents)
+            let detentBind = try container.decodeIfPresent(String.self, forKey: .detentBind)
+            let isPresentedBind = try container.decodeIfPresent(String.self, forKey: .isPresentedBind)
+            let dismissible = try container.decodeIfPresent(Bool.self, forKey: .dismissible)
+            let dragIndicator = try container.decodeIfPresent(Bool.self, forKey: .dragIndicator)
+            let interactiveBackground = try container.decodeIfPresent(Bool.self, forKey: .interactiveBackground)
+            let cornerRadius = try container.decodeIfPresent(Double.self, forKey: .cornerRadius)
+            let backgroundColor = try container.decodeIfPresent(String.self, forKey: .backgroundColor)
+            let background = try container.decodeIfPresent(AGUINode.self, forKey: .background)
+            let footer = try container.decodeIfPresent(AGUINode.self, forKey: .footer)
+            let children = try container.decodeIfPresent([AGUINode].self, forKey: .children) ?? []
+            self.kind = .drawer(
+                detents: detents,
+                detentBind: detentBind,
+                isPresentedBind: isPresentedBind,
+                dismissible: dismissible,
+                dragIndicator: dragIndicator,
+                interactiveBackground: interactiveBackground,
+                cornerRadius: cornerRadius,
+                backgroundColor: backgroundColor,
+                background: background,
+                footer: footer,
+                children: children
+            )
+
+        case "screenSlot", "embeddedScreen":
+            let screenId = try container.decodeIfPresent(String.self, forKey: .screenId)
+            let screenIdBind = try container.decodeIfPresent(String.self, forKey: .screenIdBind)
+            let data = try container.decodeIfPresent(AGUINavigationData.self, forKey: .data)
+            self.kind = .screenSlot(
+                screenId: screenId,
+                screenIdBind: screenIdBind,
+                data: data
             )
 
         case "text":
@@ -969,6 +1055,9 @@ public struct AGUINode: Codable, Equatable, Sendable {
             try container.encode(contextMenu, forKey: .contextMenu)
         }
         try container.encodeIfPresent(longPressTooltip, forKey: .longPressTooltip)
+        try container.encodeIfPresent(matchedGeometryId, forKey: .matchedGeometryId)
+        try container.encodeIfPresent(transition, forKey: .transition)
+        try container.encodeIfPresent(animation, forKey: .animation)
 
         switch kind {
         case .vstack(let spacing, let alignment, let children):
@@ -1029,6 +1118,38 @@ public struct AGUINode: Codable, Equatable, Sendable {
             if let trailingSwipeActions, !trailingSwipeActions.isEmpty {
                 try container.encode(trailingSwipeActions, forKey: .trailingSwipeActions)
             }
+
+        case .drawer(
+            let detents,
+            let detentBind,
+            let isPresentedBind,
+            let dismissible,
+            let dragIndicator,
+            let interactiveBackground,
+            let cornerRadius,
+            let backgroundColor,
+            let background,
+            let footer,
+            let children
+        ):
+            try container.encode("drawer", forKey: .type)
+            try container.encodeIfPresent(detents, forKey: .detents)
+            try container.encodeIfPresent(detentBind, forKey: .detentBind)
+            try container.encodeIfPresent(isPresentedBind, forKey: .isPresentedBind)
+            try container.encodeIfPresent(dismissible, forKey: .dismissible)
+            try container.encodeIfPresent(dragIndicator, forKey: .dragIndicator)
+            try container.encodeIfPresent(interactiveBackground, forKey: .interactiveBackground)
+            try container.encodeIfPresent(cornerRadius, forKey: .cornerRadius)
+            try container.encodeIfPresent(backgroundColor, forKey: .backgroundColor)
+            try container.encodeIfPresent(background, forKey: .background)
+            try container.encodeIfPresent(footer, forKey: .footer)
+            try container.encode(children, forKey: .children)
+
+        case .screenSlot(let screenId, let screenIdBind, let data):
+            try container.encode("screenSlot", forKey: .type)
+            try container.encodeIfPresent(screenId, forKey: .screenId)
+            try container.encodeIfPresent(screenIdBind, forKey: .screenIdBind)
+            try container.encodeIfPresent(data, forKey: .data)
 
         case .text(let text, let lineLimit, let multilineAlignment):
             try container.encode("text", forKey: .type)
@@ -1188,6 +1309,39 @@ public struct AGUINode: Codable, Equatable, Sendable {
 
         case .unknown(let type):
             try container.encode(type, forKey: .type)
+        }
+    }
+
+    /// Collects every `matchedGeometryId` declared on this node and its descendants.
+    public func collectMatchedGeometryIDs() -> Set<String> {
+        var ids: Set<String> = []
+        collectMatchedGeometryIDs(into: &ids)
+        return ids
+    }
+
+    private func collectMatchedGeometryIDs(into ids: inout Set<String>) {
+        if let matchedGeometryId, !matchedGeometryId.isEmpty {
+            ids.insert(matchedGeometryId)
+        }
+        switch kind {
+        case .vstack(_, _, let children),
+             .hstack(_, _, let children),
+             .zstack(_, let children),
+             .scroll(_, _, let children):
+            for child in children {
+                child.collectMatchedGeometryIDs(into: &ids)
+            }
+        case .list(_, _, _, let itemTemplate, let emptyState, _, _, _, _, _, _, _):
+            itemTemplate.collectMatchedGeometryIDs(into: &ids)
+            emptyState?.collectMatchedGeometryIDs(into: &ids)
+        case .drawer(_, _, _, _, _, _, _, _, let background, let footer, let children):
+            background?.collectMatchedGeometryIDs(into: &ids)
+            footer?.collectMatchedGeometryIDs(into: &ids)
+            for child in children {
+                child.collectMatchedGeometryIDs(into: &ids)
+            }
+        default:
+            break
         }
     }
 

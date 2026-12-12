@@ -62,6 +62,7 @@ public enum AGUINavigationBarDisplayMode: String, Codable, Equatable, Sendable {
 public struct AGUIScreen: Codable, Equatable, Sendable {
     public var title: String?
     public var navigationBarDisplayMode: AGUINavigationBarDisplayMode?
+    public var overlayOptions: AGUIOverlayOptions?
     public var state: [String: AGUIValue]
     public var styles: [String: AGUIStyle]
     public var artifacts: [String: AGUIArtifact]
@@ -72,6 +73,7 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
     public init(
         title: String? = nil,
         navigationBarDisplayMode: AGUINavigationBarDisplayMode? = nil,
+        overlayOptions: AGUIOverlayOptions? = nil,
         state: [String: AGUIValue] = [:],
         styles: [String: AGUIStyle] = [:],
         artifacts: [String: AGUIArtifact] = [:],
@@ -81,6 +83,7 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
     ) {
         self.title = title
         self.navigationBarDisplayMode = navigationBarDisplayMode
+        self.overlayOptions = overlayOptions
         self.state = state
         self.styles = styles
         self.artifacts = artifacts
@@ -92,6 +95,7 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case title
         case navigationBarDisplayMode
+        case overlayOptions
         case state
         case styles
         case artifacts
@@ -107,6 +111,7 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
             AGUINavigationBarDisplayMode.self,
             forKey: .navigationBarDisplayMode
         )
+        self.overlayOptions = try container.decodeIfPresent(AGUIOverlayOptions.self, forKey: .overlayOptions)
         self.state = try container.decodeIfPresent([String: AGUIValue].self, forKey: .state) ?? [:]
         self.styles = try container.decodeIfPresent([String: AGUIStyle].self, forKey: .styles) ?? [:]
         self.artifacts = try container.decodeIfPresent([String: AGUIArtifact].self, forKey: .artifacts) ?? [:]
@@ -119,6 +124,7 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encodeIfPresent(title, forKey: .title)
         try container.encodeIfPresent(navigationBarDisplayMode, forKey: .navigationBarDisplayMode)
+        try container.encodeIfPresent(overlayOptions, forKey: .overlayOptions)
         if !state.isEmpty {
             try container.encode(state, forKey: .state)
         }

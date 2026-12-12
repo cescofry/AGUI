@@ -9,6 +9,7 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
     case toggle(key: String)
     case resetState
     case sequence(actions: [AGUIAction])
+    case animate(animation: AGUIAnimation, actions: [AGUIAction])
     case navigate(
         presentation: AGUINavigationPresentation,
         destination: AGUINavigationDestination,
@@ -87,6 +88,7 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
         case onGranted
         case onDenied
         case targetKey
+        case animation
     }
 
     public init(from decoder: Decoder) throws {
@@ -123,6 +125,17 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
         case "sequence":
             let actions = try container.decode([AGUIAction].self, forKey: .actions)
             self = .sequence(actions: actions)
+
+        case "animate":
+            let animation = try container.decodeIfPresent(AGUIAnimation.self, forKey: .animation) ?? AGUIAnimation(type: .spring)
+            var resolved: [AGUIAction] = []
+            if let single = try container.decodeIfPresent(AGUIAction.self, forKey: .action) {
+                resolved.append(single)
+            }
+            if let multiple = try container.decodeIfPresent([AGUIAction].self, forKey: .actions) {
+                resolved.append(contentsOf: multiple)
+            }
+            self = .animate(animation: animation, actions: resolved)
 
         case "navigate":
             let presentation = try container.decodeIfPresent(AGUINavigationPresentation.self, forKey: .presentation) ?? .push
@@ -278,6 +291,15 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
         case .sequence(let actions):
             try container.encode("sequence", forKey: .type)
             try container.encode(actions, forKey: .actions)
+
+        case .animate(let animation, let actions):
+            try container.encode("animate", forKey: .type)
+            try container.encode(animation, forKey: .animation)
+            if actions.count == 1, let first = actions.first {
+                try container.encode(first, forKey: .action)
+            } else {
+                try container.encode(actions, forKey: .actions)
+            }
 
         case .navigate(let presentation, let destination, let data):
             try container.encode("navigate", forKey: .type)

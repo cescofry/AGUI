@@ -81,6 +81,8 @@ struct AGUIMapView: View {
     let scope: AGUIEvaluationScope
     let permissionManager: AGUIPermissionManager
 
+    @Environment(\.aguiDrawerBottomInset) private var drawerBottomInset
+
     #if canImport(MapKit)
     @State private var cameraPosition: MapCameraPosition = .automatic
     @State private var hasInitializedCamera = false
@@ -217,7 +219,9 @@ struct AGUIMapView: View {
                 MapCompass()
             }
         }
-        .modifier(OptionalBottomSafeAreaPaddingModifier(bottomInset: bottomInset))
+        .modifier(OptionalBottomSafeAreaPaddingModifier(
+            bottomInset: max(Double(drawerBottomInset), bottomInset ?? 0)
+        ))
         .frame(minHeight: defaultMinHeight)
         .onAppear {
             if !hasInitializedCamera {

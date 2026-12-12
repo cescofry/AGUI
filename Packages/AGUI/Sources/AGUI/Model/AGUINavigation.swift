@@ -4,6 +4,7 @@ import Foundation
 public enum AGUINavigationPresentation: String, Codable, Equatable, Hashable, Sendable {
     case push
     case modal
+    case overlay
 }
 
 /// Structured input data passed to a navigation destination.
