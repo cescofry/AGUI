@@ -21,6 +21,52 @@ public enum AGUIDrawerDetentResolver {
         } ?? .medium
     }
 
+    /// Resolves the target snap detent after a drag gesture using stationary-space translation and velocity,
+    /// so brisk flicks reliably step to the next detent while tiny jiggles stay on the current detent.
+    public static func resolveTargetDetent(
+        current: AGUIDrawerDetent,
+        actualFraction: Double,
+        predictedFraction: Double,
+        in detents: [AGUIDrawerDetent]
+    ) -> AGUIDrawerDetent {
+        let sorted = sortedDetents(detents)
+        guard !sorted.isEmpty else { return current }
+
+        let currentIndex = sorted.firstIndex(of: current)
+            ?? sorted.enumerated().min {
+                abs($0.element.resolvedFraction - current.resolvedFraction) < abs($1.element.resolvedFraction - current.resolvedFraction)
+            }?.offset
+            ?? 0
+
+        let currentFraction = sorted[currentIndex].resolvedFraction
+        let actualDelta = actualFraction - currentFraction
+        let velocityDelta = predictedFraction - actualFraction
+        let totalPredictedDelta = predictedFraction - currentFraction
+
+        // Upward drag/flick (expanding the drawer)
+        if totalPredictedDelta > 0.045 || actualDelta > 0.06 || velocityDelta > 0.055 {
+            let predictedNearest = nearestDetent(forFraction: predictedFraction, in: sorted)
+            if predictedNearest.resolvedFraction > currentFraction + 0.001 {
+                return predictedNearest
+            }
+            let nextIndex = min(currentIndex + 1, sorted.count - 1)
+            return sorted[nextIndex]
+        }
+
+        // Downward drag/flick (collapsing the drawer)
+        if totalPredictedDelta < -0.045 || actualDelta < -0.06 || velocityDelta < -0.055 {
+            let predictedNearest = nearestDetent(forFraction: predictedFraction, in: sorted)
+            if predictedNearest.resolvedFraction < currentFraction - 0.001 {
+                return predictedNearest
+            }
+            let prevIndex = max(currentIndex - 1, 0)
+            return sorted[prevIndex]
+        }
+
+        // Small wiggle with low velocity: snap by actual position
+        return nearestDetent(forFraction: actualFraction, in: sorted)
+    }
+
     public static func shouldDismiss(
         predictedFraction: Double,
         in detents: [AGUIDrawerDetent],
@@ -33,6 +79,8 @@ public enum AGUIDrawerDetentResolver {
 }
 
 struct AGUIDrawerView: View {
+    private static let containerSpaceName = "agui.drawer.containerSpace"
+
     let detents: [AGUIDrawerDetent]?
     let detentBind: String?
     let isPresentedBind: String?
@@ -51,6 +99,7 @@ struct AGUIDrawerView: View {
 
     @State private var localDetent: AGUIDrawerDetent
     @State private var dragTranslation: CGFloat = 0
+    @State private var isDragging: Bool = false
 
     init(
         detents: [AGUIDrawerDetent]?,
@@ -132,8 +181,8 @@ struct AGUIDrawerView: View {
             let minFraction = sorted.first?.resolvedFraction ?? 0.25
             let maxFraction = sorted.last?.resolvedFraction ?? 0.88
 
-            let baseHeight = CGFloat(activeDetent.resolvedFraction) * totalHeight
-            let rawHeight = baseHeight - dragTranslation
+            let snappedHeight = CGFloat(activeDetent.resolvedFraction) * totalHeight
+            let rawHeight = snappedHeight - dragTranslation
             let minHeight = CGFloat(dismissible == true ? 0.05 : max(minFraction - 0.06, 0.12)) * totalHeight
             let maxHeight = CGFloat(min(maxFraction + 0.05, 0.96)) * totalHeight
             let clampedHeight = min(max(rawHeight, minHeight), maxHeight)
@@ -148,7 +197,8 @@ struct AGUIDrawerView: View {
                         resourceBundle: resourceBundle
                     )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .environment(\.aguiDrawerBottomInset, isPresented ? clampedHeight : 0)
+                    // Pass snapped detent height (not per-frame drag height) so MapKit stays jitter-free during drags.
+                    .environment(\.aguiDrawerBottomInset, isPresented ? snappedHeight : 0)
                 }
 
                 if isPresented {
@@ -169,8 +219,9 @@ struct AGUIDrawerView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .coordinateSpace(name: Self.containerSpaceName)
             .animation(.spring(duration: 0.34, bounce: 0.12), value: isPresented)
-            .animation(.spring(duration: 0.34, bounce: 0.12), value: activeDetent)
+            .animation(isDragging ? nil : .spring(duration: 0.34, bounce: 0.12), value: activeDetent)
         }
         .onChange(of: boundDetent) { _, next in
             if let next {
@@ -192,92 +243,117 @@ struct AGUIDrawerView: View {
             topTrailingRadius: radius
         )
 
-        return VStack(spacing: 0) {
-            // Dedicated drag handle strip for crisp gesture ergonomics alongside internal scrolling
-            VStack(spacing: 0) {
-                if dragIndicator != false {
-                    Capsule()
-                        .fill(Color.secondary.opacity(0.38))
-                        .frame(width: 38, height: 5)
-                        .padding(.top, 10)
-                        .padding(.bottom, 8)
-                } else {
-                    Spacer().frame(height: 12)
+        let dragGesture = DragGesture(
+            minimumDistance: 3,
+            coordinateSpace: .named(Self.containerSpaceName)
+        )
+        .onChanged { value in
+            isDragging = true
+            dragTranslation = value.translation.height
+        }
+        .onEnded { value in
+            let currentBase = CGFloat(activeDetent.resolvedFraction) * totalHeight
+            let actualFraction = Double((currentBase - value.translation.height) / totalHeight)
+            let predictedFraction = Double((currentBase - value.predictedEndTranslation.height) / totalHeight)
+
+            if AGUIDrawerDetentResolver.shouldDismiss(
+                predictedFraction: predictedFraction,
+                in: sorted,
+                dismissible: dismissible == true
+            ) {
+                isDragging = false
+                withAnimation(.spring(duration: 0.32, bounce: 0.1)) {
+                    dragTranslation = 0
                 }
+                dismissIfAllowed()
+                return
+            }
+
+            let snapped = AGUIDrawerDetentResolver.resolveTargetDetent(
+                current: activeDetent,
+                actualFraction: actualFraction,
+                predictedFraction: predictedFraction,
+                in: sorted
+            )
+            isDragging = false
+            withAnimation(.spring(duration: 0.34, bounce: 0.12)) {
+                dragTranslation = 0
+                localDetent = snapped
+                if let detentBind, !detentBind.isEmpty {
+                    store.set(detentBind, to: snapped.stateValue)
+                }
+            }
+        }
+
+        return VStack(spacing: 0) {
+            // Transparent 12pt touch cushion above the visible rounded top edge + 34pt handle strip = 46pt thumb target.
+            VStack(spacing: 0) {
+                Color.clear
+                    .frame(height: 12)
+
+                ZStack {
+                    surfaceColor
+                        .clipShape(shape)
+                        .shadow(color: Color.black.opacity(0.14), radius: 12, x: 0, y: -4)
+
+                    if dragIndicator != false {
+                        Capsule()
+                            .fill(Color.secondary.opacity(0.42))
+                            .frame(width: 44, height: 5)
+                            .padding(.top, 10)
+                            .padding(.bottom, 14)
+                    } else {
+                        Spacer().frame(height: 28)
+                    }
+                }
+                .frame(height: 34)
             }
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 4)
-                    .onChanged { value in
-                        dragTranslation = value.translation.height
-                    }
-                    .onEnded { value in
-                        let predictedHeight = CGFloat(activeDetent.resolvedFraction) * totalHeight - value.predictedEndTranslation.height
-                        let predictedFraction = Double(predictedHeight / totalHeight)
+            .gesture(dragGesture)
 
-                        if AGUIDrawerDetentResolver.shouldDismiss(
-                            predictedFraction: predictedFraction,
-                            in: sorted,
-                            dismissible: dismissible == true
-                        ) {
-                            withAnimation(.spring(duration: 0.32, bounce: 0.1)) {
-                                dragTranslation = 0
-                            }
-                            dismissIfAllowed()
-                            return
-                        }
-
-                        let snapped = AGUIDrawerDetentResolver.nearestDetent(
-                            forFraction: predictedFraction,
-                            in: sorted
-                        )
-                        withAnimation(.spring(duration: 0.34, bounce: 0.12)) {
-                            dragTranslation = 0
-                            localDetent = snapped
-                            if let detentBind, !detentBind.isEmpty {
-                                store.set(detentBind, to: snapped.stateValue)
-                            }
-                        }
-                    }
-            )
-
-            // Main drawer content
+            // Main drawer content + pinned footer
             VStack(spacing: 0) {
-                ForEach(Array(children.enumerated()), id: \.offset) { _, child in
+                VStack(spacing: 0) {
+                    ForEach(Array(children.enumerated()), id: \.offset) { _, child in
+                        AGUINodeView(
+                            node: child,
+                            document: document,
+                            store: store,
+                            actionContext: actionContext,
+                            resourceBundle: resourceBundle
+                        )
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+
+                if let footer {
+                    Divider()
                     AGUINodeView(
-                        node: child,
+                        node: footer,
                         document: document,
                         store: store,
                         actionContext: actionContext,
                         resourceBundle: resourceBundle
                     )
+                    .frame(maxWidth: .infinity)
+                    .background(surfaceColor)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-
-            // Optional pinned footer (button dock)
-            if let footer {
-                Divider()
-                AGUINodeView(
-                    node: footer,
-                    document: document,
-                    store: store,
-                    actionContext: actionContext,
-                    resourceBundle: resourceBundle
-                )
-                .frame(maxWidth: .infinity)
-                .background(surfaceColor)
-            }
+            .frame(maxWidth: .infinity)
+            .frame(height: max(height - 34, 0), alignment: .top)
+            .background(
+                surfaceColor
+                    .ignoresSafeArea(edges: .bottom)
+            )
         }
         .frame(maxWidth: .infinity)
-        .frame(height: height, alignment: .top)
-        .background(
-            surfaceColor
-                .clipShape(shape)
-                .shadow(color: Color.black.opacity(0.16), radius: 14, x: 0, y: -4)
-                .ignoresSafeArea(edges: .bottom)
-        )
+        .frame(height: height + 12, alignment: .top)
+        .transaction { tx in
+            if isDragging {
+                tx.animation = nil
+            }
+        }
     }
 
     private func dismissIfAllowed() {

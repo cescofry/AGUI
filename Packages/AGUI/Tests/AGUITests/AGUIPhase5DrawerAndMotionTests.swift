@@ -139,6 +139,49 @@ final class AGUIPhase5DrawerAndMotionTests: XCTestCase {
         XCTAssertEqual(AGUIDrawerDetent.fromStateValue(.string("half")), .medium)
         XCTAssertEqual(AGUIDrawerDetent.fromStateValue(.string("expanded")), .large)
         XCTAssertEqual(AGUIDrawerDetent.fromStateValue(.double(0.42)), .fraction(0.42))
+
+        // Directional & velocity-aware detent stepping
+        let standardDetents: [AGUIDrawerDetent] = [.small, .medium, .large]
+        // Brisk upward flick from medium (0.50 -> 0.57 actual, 0.64 predicted) reliably advances to large
+        XCTAssertEqual(
+            AGUIDrawerDetentResolver.resolveTargetDetent(
+                current: .medium,
+                actualFraction: 0.57,
+                predictedFraction: 0.64,
+                in: standardDetents
+            ),
+            .large
+        )
+        // Brisk downward flick from medium (0.50 -> 0.43 actual, 0.37 predicted) reliably steps down to small
+        XCTAssertEqual(
+            AGUIDrawerDetentResolver.resolveTargetDetent(
+                current: .medium,
+                actualFraction: 0.43,
+                predictedFraction: 0.37,
+                in: standardDetents
+            ),
+            .small
+        )
+        // Large fast upward swipe from small can jump directly to large
+        XCTAssertEqual(
+            AGUIDrawerDetentResolver.resolveTargetDetent(
+                current: .small,
+                actualFraction: 0.52,
+                predictedFraction: 0.84,
+                in: standardDetents
+            ),
+            .large
+        )
+        // Tiny accidental wiggle stays at current detent
+        XCTAssertEqual(
+            AGUIDrawerDetentResolver.resolveTargetDetent(
+                current: .medium,
+                actualFraction: 0.52,
+                predictedFraction: 0.53,
+                in: standardDetents
+            ),
+            .medium
+        )
     }
 
     @MainActor

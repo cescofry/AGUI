@@ -162,13 +162,13 @@ private struct BorderModifier: ViewModifier {
             let lineWidth = CGFloat(style.borderWidth ?? 1)
             switch style.clipShape {
             case .circle:
-                content.overlay(Circle().stroke(color, lineWidth: lineWidth))
+                content.overlay(Circle().strokeBorder(color, lineWidth: lineWidth))
             case .capsule:
-                content.overlay(Capsule().stroke(color, lineWidth: lineWidth))
+                content.overlay(Capsule().strokeBorder(color, lineWidth: lineWidth))
             case .roundedRectangle, .none:
                 content.overlay(
                     RoundedRectangle(cornerRadius: CGFloat(style.cornerRadius ?? 0))
-                        .stroke(color, lineWidth: lineWidth)
+                        .strokeBorder(color, lineWidth: lineWidth)
                 )
             }
         } else {
