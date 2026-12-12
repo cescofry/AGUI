@@ -67,18 +67,18 @@ public struct AGUINavigationData: Codable, Equatable, Hashable, Sendable {
         }
     }
 
-    /// Resolves static values (with string interpolation) and state paths against `store`.
-    public func resolve(from store: AGUIStateStore) -> [String: AGUIValue] {
+    /// Resolves static values (with string interpolation) and state paths against `store` and optional `scope`.
+    public func resolve(from store: AGUIStateStore, scope: AGUIEvaluationScope = .empty) -> [String: AGUIValue] {
         var resolved: [String: AGUIValue] = [:]
         for (key, value) in staticValues {
             if case .string(let template) = value, template.contains("{{") {
-                resolved[key] = .string(store.interpolate(template))
+                resolved[key] = .string(store.interpolate(template, scope: scope))
             } else {
                 resolved[key] = value
             }
         }
         for (targetKey, sourcePath) in fromState {
-            if let value = store.value(forPath: sourcePath) {
+            if let value = store.value(forPath: sourcePath, scope: scope) {
                 resolved[targetKey] = value
             }
         }

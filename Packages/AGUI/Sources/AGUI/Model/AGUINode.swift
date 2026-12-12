@@ -288,6 +288,20 @@ public indirect enum AGUINodeKind: Equatable, Sendable {
     case zstack(alignment: AGUIAlignment?, children: [AGUINode])
     case scroll(axis: AGUIScrollAxis?, showsIndicators: Bool?, children: [AGUINode])
     case spacer(minLength: Double?)
+    case list(
+        itemsBind: String?,
+        dataSource: AGUIDataSource?,
+        itemIdKey: String?,
+        itemTemplate: AGUINode,
+        emptyState: AGUINode?,
+        listStyle: AGUIListStyleToken?,
+        rowSeparator: AGUIRowSeparatorVisibility?,
+        rowInsets: AGUIPadding?,
+        rowBackground: String?,
+        onItemTap: [AGUIAction]?,
+        leadingSwipeActions: [AGUISwipeAction]?,
+        trailingSwipeActions: [AGUISwipeAction]?
+    )
 
     // Views
     case text(text: String, lineLimit: Int?, multilineAlignment: AGUIAlignment?)
@@ -398,6 +412,8 @@ public struct AGUINode: Codable, Equatable, Sendable {
     public var visibleWhen: String?
     public var disabledWhen: String?
     public var onTap: [AGUIAction]?
+    public var contextMenu: [AGUIMenuAction]?
+    public var longPressTooltip: AGUILongPressTooltip?
 
     public init(
         id: String? = nil,
@@ -408,7 +424,9 @@ public struct AGUINode: Codable, Equatable, Sendable {
         styleWhen: [AGUIConditionalStyle]? = nil,
         visibleWhen: String? = nil,
         disabledWhen: String? = nil,
-        onTap: [AGUIAction]? = nil
+        onTap: [AGUIAction]? = nil,
+        contextMenu: [AGUIMenuAction]? = nil,
+        longPressTooltip: AGUILongPressTooltip? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -419,6 +437,8 @@ public struct AGUINode: Codable, Equatable, Sendable {
         self.visibleWhen = visibleWhen
         self.disabledWhen = disabledWhen
         self.onTap = onTap
+        self.contextMenu = contextMenu
+        self.longPressTooltip = longPressTooltip
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -431,6 +451,8 @@ public struct AGUINode: Codable, Equatable, Sendable {
         case visibleWhen
         case disabledWhen
         case onTap
+        case contextMenu
+        case longPressTooltip
 
         // Container keys
         case spacing
@@ -439,6 +461,20 @@ public struct AGUINode: Codable, Equatable, Sendable {
         case axis
         case showsIndicators
         case minLength
+
+        // List / table keys
+        case itemsBind
+        case dataSource
+        case itemIdKey
+        case itemTemplate
+        case emptyState
+        case listStyle
+        case rowSeparator
+        case rowInsets
+        case rowBackground
+        case onItemTap
+        case leadingSwipeActions
+        case trailingSwipeActions
 
         // Text keys
         case text
@@ -514,6 +550,8 @@ public struct AGUINode: Codable, Equatable, Sendable {
         self.visibleWhen = try container.decodeIfPresent(String.self, forKey: .visibleWhen)
         self.disabledWhen = try container.decodeIfPresent(String.self, forKey: .disabledWhen)
         self.onTap = try Self.decodeOptionalActions(from: container, forKey: .onTap)
+        self.contextMenu = try container.decodeIfPresent([AGUIMenuAction].self, forKey: .contextMenu)
+        self.longPressTooltip = try container.decodeIfPresent(AGUILongPressTooltip.self, forKey: .longPressTooltip)
 
         let rawType = try container.decode(String.self, forKey: .type)
         switch rawType {
@@ -543,6 +581,34 @@ public struct AGUINode: Codable, Equatable, Sendable {
         case "spacer":
             let minLength = try container.decodeIfPresent(Double.self, forKey: .minLength)
             self.kind = .spacer(minLength: minLength)
+
+        case "list", "table":
+            let itemsBind = try container.decodeIfPresent(String.self, forKey: .itemsBind)
+            let dataSource = try container.decodeIfPresent(AGUIDataSource.self, forKey: .dataSource)
+            let itemIdKey = try container.decodeIfPresent(String.self, forKey: .itemIdKey)
+            let itemTemplate = try container.decode(AGUINode.self, forKey: .itemTemplate)
+            let emptyState = try container.decodeIfPresent(AGUINode.self, forKey: .emptyState)
+            let listStyle = try container.decodeIfPresent(AGUIListStyleToken.self, forKey: .listStyle)
+            let rowSeparator = try container.decodeIfPresent(AGUIRowSeparatorVisibility.self, forKey: .rowSeparator)
+            let rowInsets = try container.decodeIfPresent(AGUIPadding.self, forKey: .rowInsets)
+            let rowBackground = try container.decodeIfPresent(String.self, forKey: .rowBackground)
+            let onItemTap = try Self.decodeOptionalActions(from: container, forKey: .onItemTap)
+            let leadingSwipeActions = try container.decodeIfPresent([AGUISwipeAction].self, forKey: .leadingSwipeActions)
+            let trailingSwipeActions = try container.decodeIfPresent([AGUISwipeAction].self, forKey: .trailingSwipeActions)
+            self.kind = .list(
+                itemsBind: itemsBind,
+                dataSource: dataSource,
+                itemIdKey: itemIdKey,
+                itemTemplate: itemTemplate,
+                emptyState: emptyState,
+                listStyle: listStyle,
+                rowSeparator: rowSeparator,
+                rowInsets: rowInsets,
+                rowBackground: rowBackground,
+                onItemTap: onItemTap,
+                leadingSwipeActions: leadingSwipeActions,
+                trailingSwipeActions: trailingSwipeActions
+            )
 
         case "text":
             let text = try container.decode(String.self, forKey: .text)
@@ -756,6 +822,10 @@ public struct AGUINode: Codable, Equatable, Sendable {
         try container.encodeIfPresent(visibleWhen, forKey: .visibleWhen)
         try container.encodeIfPresent(disabledWhen, forKey: .disabledWhen)
         try Self.encodeOptionalActions(onTap, to: &container, forKey: .onTap)
+        if let contextMenu, !contextMenu.isEmpty {
+            try container.encode(contextMenu, forKey: .contextMenu)
+        }
+        try container.encodeIfPresent(longPressTooltip, forKey: .longPressTooltip)
 
         switch kind {
         case .vstack(let spacing, let alignment, let children):
@@ -784,6 +854,38 @@ public struct AGUINode: Codable, Equatable, Sendable {
         case .spacer(let minLength):
             try container.encode("spacer", forKey: .type)
             try container.encodeIfPresent(minLength, forKey: .minLength)
+
+        case .list(
+            let itemsBind,
+            let dataSource,
+            let itemIdKey,
+            let itemTemplate,
+            let emptyState,
+            let listStyle,
+            let rowSeparator,
+            let rowInsets,
+            let rowBackground,
+            let onItemTap,
+            let leadingSwipeActions,
+            let trailingSwipeActions
+        ):
+            try container.encode("list", forKey: .type)
+            try container.encodeIfPresent(itemsBind, forKey: .itemsBind)
+            try container.encodeIfPresent(dataSource, forKey: .dataSource)
+            try container.encodeIfPresent(itemIdKey, forKey: .itemIdKey)
+            try container.encode(itemTemplate, forKey: .itemTemplate)
+            try container.encodeIfPresent(emptyState, forKey: .emptyState)
+            try container.encodeIfPresent(listStyle, forKey: .listStyle)
+            try container.encodeIfPresent(rowSeparator, forKey: .rowSeparator)
+            try container.encodeIfPresent(rowInsets, forKey: .rowInsets)
+            try container.encodeIfPresent(rowBackground, forKey: .rowBackground)
+            try Self.encodeOptionalActions(onItemTap, to: &container, forKey: .onItemTap)
+            if let leadingSwipeActions, !leadingSwipeActions.isEmpty {
+                try container.encode(leadingSwipeActions, forKey: .leadingSwipeActions)
+            }
+            if let trailingSwipeActions, !trailingSwipeActions.isEmpty {
+                try container.encode(trailingSwipeActions, forKey: .trailingSwipeActions)
+            }
 
         case .text(let text, let lineLimit, let multilineAlignment):
             try container.encode("text", forKey: .type)

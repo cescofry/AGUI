@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 // TODO: Add lightweight SwiftUI UI/snapshot tests (e.g. UIHostingController or XCUITest)
 // once additional layout containers (`list`, `table`, `tabs`) are implemented.
@@ -10,15 +13,28 @@ struct AGUINodeView: View {
     let resourceBundle: Bundle
 
     var body: some View {
-        if let condition = node.visibleWhen, !store.evaluateCondition(condition) {
+        let scope = actionContext.scope
+        if let condition = node.visibleWhen, !store.evaluateCondition(condition, scope: scope) {
             EmptyView()
         } else {
-            let resolvedStyle = document.resolvedStyle(for: node, store: store)
-            let isDisabled = node.disabledWhen.map { store.evaluateCondition($0) } ?? false
+            let resolvedStyle = document.resolvedStyle(for: node, store: store, scope: scope)
+            let isDisabled = node.disabledWhen.map { store.evaluateCondition($0, scope: scope) } ?? false
             renderKind(resolvedStyle: resolvedStyle)
                 .aguiStyle(resolvedStyle)
                 .modifier(OptionalTapActionModifier(
                     actions: node.onTap,
+                    isDisabled: isDisabled,
+                    store: store,
+                    actionContext: actionContext
+                ))
+                .modifier(OptionalLongPressTooltipModifier(
+                    tooltip: node.longPressTooltip,
+                    isDisabled: isDisabled,
+                    store: store,
+                    actionContext: actionContext
+                ))
+                .modifier(OptionalContextMenuModifier(
+                    items: node.contextMenu,
                     isDisabled: isDisabled,
                     store: store,
                     actionContext: actionContext
@@ -70,8 +86,41 @@ struct AGUINodeView: View {
         case .spacer(let minLength):
             Spacer(minLength: minLength.map { CGFloat($0) })
 
+        case .list(
+            let itemsBind,
+            let dataSource,
+            let itemIdKey,
+            let itemTemplate,
+            let emptyState,
+            let listStyle,
+            let rowSeparator,
+            let rowInsets,
+            let rowBackground,
+            let onItemTap,
+            let leadingSwipeActions,
+            let trailingSwipeActions
+        ):
+            AGUIListView(
+                itemsBind: itemsBind,
+                dataSource: dataSource,
+                itemIdKey: itemIdKey,
+                itemTemplate: itemTemplate,
+                emptyState: emptyState,
+                listStyle: listStyle,
+                rowSeparator: rowSeparator,
+                rowInsets: rowInsets,
+                rowBackground: rowBackground,
+                onItemTap: onItemTap,
+                leadingSwipeActions: leadingSwipeActions,
+                trailingSwipeActions: trailingSwipeActions,
+                document: document,
+                store: store,
+                actionContext: actionContext,
+                resourceBundle: resourceBundle
+            )
+
         case .text(let template, let lineLimit, let multilineAlignment):
-            Text(store.interpolate(template))
+            Text(store.interpolate(template, scope: actionContext.scope))
                 .lineLimit(lineLimit)
                 .multilineTextAlignment(multilineAlignment?.textAlignment ?? .leading)
 
@@ -85,17 +134,18 @@ struct AGUINodeView: View {
                 style: resolvedStyle,
                 artifacts: document.artifacts,
                 store: store,
+                scope: actionContext.scope,
                 resourceBundle: resourceBundle
             )
 
         case .button(let label, let systemImage, let actions, let role):
-            let resolvedLabel = store.interpolate(label)
+            let resolvedLabel = store.interpolate(label, scope: actionContext.scope)
             Button(role: role?.swiftUIRole) {
                 store.execute(actions, context: actionContext)
             } label: {
                 Group {
                     if let systemImage {
-                        Label(resolvedLabel, systemImage: systemImage)
+                        Label(resolvedLabel, systemImage: store.interpolate(systemImage, scope: actionContext.scope))
                     } else {
                         Text(resolvedLabel)
                     }
@@ -200,7 +250,8 @@ struct AGUINodeView: View {
                 artifactId: artifactId,
                 systemImage: systemImage,
                 artifacts: document.artifacts,
-                store: store
+                store: store,
+                scope: actionContext.scope
             )
 
         case .map(let latitude, let longitude, let latitudeDelta, let longitudeDelta, let markers, let mapStyle, let interactionModes):
@@ -234,7 +285,8 @@ struct AGUINodeView: View {
                 total: total,
                 progressStyle: progressStyle,
                 tint: tint,
-                store: store
+                store: store,
+                scope: actionContext.scope
             )
 
         case .unknown(let type):
@@ -283,6 +335,102 @@ private struct OptionalTapActionModifier: ViewModifier {
                     guard !isDisabled else { return }
                     store.execute(actions, context: actionContext)
                 }
+        } else {
+            content
+        }
+    }
+}
+
+private struct OptionalLongPressTooltipModifier: ViewModifier {
+    let tooltip: AGUILongPressTooltip?
+    let isDisabled: Bool
+    let store: AGUIStateStore
+    let actionContext: AGUIActionExecutionContext
+
+    @State private var isPresented = false
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let tooltip, !tooltip.actions.isEmpty {
+            content
+                .simultaneousGesture(
+                    LongPressGesture(minimumDuration: 0.45)
+                        .onEnded { _ in
+                            guard !isDisabled else { return }
+                            #if os(iOS)
+                            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                            #endif
+                            isPresented = true
+                        }
+                )
+                .popover(isPresented: $isPresented) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if let title = tooltip.title, !title.isEmpty {
+                            Text(store.interpolate(title, scope: actionContext.scope))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, 12)
+                                .padding(.top, 8)
+                                .padding(.bottom, 2)
+                            Divider()
+                        }
+                        ForEach(Array(tooltip.actions.enumerated()), id: \.offset) { index, item in
+                            Button(role: item.role?.swiftUIRole) {
+                                isPresented = false
+                                store.execute(item.actions, context: actionContext)
+                            } label: {
+                                HStack(spacing: 10) {
+                                    if let systemImage = item.systemImage, !systemImage.isEmpty {
+                                        Image(systemName: store.interpolate(systemImage, scope: actionContext.scope))
+                                            .frame(width: 18)
+                                    }
+                                    Text(store.interpolate(item.label, scope: actionContext.scope))
+                                        .font(.subheadline.weight(.medium))
+                                    Spacer(minLength: 8)
+                                }
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            if index < tooltip.actions.count - 1 {
+                                Divider()
+                            }
+                        }
+                    }
+                    .frame(minWidth: 190)
+                    .padding(.vertical, 4)
+                    .presentationCompactAdaptation(.popover)
+                }
+        } else {
+            content
+        }
+    }
+}
+
+private struct OptionalContextMenuModifier: ViewModifier {
+    let items: [AGUIMenuAction]?
+    let isDisabled: Bool
+    let store: AGUIStateStore
+    let actionContext: AGUIActionExecutionContext
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let items, !items.isEmpty, !isDisabled {
+            content.contextMenu {
+                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                    let label = store.interpolate(item.label, scope: actionContext.scope)
+                    Button(role: item.role?.swiftUIRole) {
+                        store.execute(item.actions, context: actionContext)
+                    } label: {
+                        if let systemImage = item.systemImage, !systemImage.isEmpty {
+                            Label(label, systemImage: store.interpolate(systemImage, scope: actionContext.scope))
+                        } else {
+                            Text(label)
+                        }
+                    }
+                }
+            }
         } else {
             content
         }

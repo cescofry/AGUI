@@ -48,6 +48,7 @@ public struct AGUIActionExecutionContext {
     public var navigation: AGUINavigationController?
     public var networkController: (any AGUINetworkControlling)?
     public var activationInput: [String: AGUIValue]
+    public var scope: AGUIEvaluationScope
 
     public init(
         document: AGUIDocument? = nil,
@@ -55,7 +56,8 @@ public struct AGUIActionExecutionContext {
         registry: AGUIActionRegistry? = nil,
         navigation: AGUINavigationController? = nil,
         networkController: (any AGUINetworkControlling)? = nil,
-        activationInput: [String: AGUIValue] = [:]
+        activationInput: [String: AGUIValue] = [:],
+        scope: AGUIEvaluationScope = .empty
     ) {
         self.document = document
         self.sourceURL = sourceURL
@@ -63,6 +65,7 @@ public struct AGUIActionExecutionContext {
         self.navigation = navigation
         self.networkController = networkController
         self.activationInput = activationInput
+        self.scope = scope
     }
 }
 
@@ -127,15 +130,17 @@ public final class AGUINavigationController {
         data: AGUINavigationData?,
         fromDocument document: AGUIDocument?,
         store: AGUIStateStore,
-        sourceURL: URL?
+        sourceURL: URL?,
+        scope: AGUIEvaluationScope = .empty
     ) -> AGUINavigationRoute {
-        let resolvedInput = data?.resolve(from: store) ?? [:]
+        let resolvedInput = data?.resolve(from: store, scope: scope) ?? [:]
         let route = Self.makeRoute(
             destination: destination,
             input: resolvedInput,
             fromDocument: document,
             store: store,
-            sourceURL: sourceURL
+            sourceURL: sourceURL,
+            scope: scope
         )
 
         switch presentation {
@@ -153,12 +158,13 @@ public final class AGUINavigationController {
         input: [String: AGUIValue],
         fromDocument document: AGUIDocument?,
         store: AGUIStateStore,
-        sourceURL: URL?
+        sourceURL: URL?,
+        scope: AGUIEvaluationScope = .empty
     ) -> AGUINavigationRoute {
         switch destination {
         case .screen(let screenId, let titleOverride):
             if let screenDoc = document?.makeScreenDocument(screenId: screenId) {
-                let resolvedTitle = titleOverride.map { store.interpolate($0) } ?? screenDoc.title
+                let resolvedTitle = titleOverride.map { store.interpolate($0, scope: scope) } ?? screenDoc.title
                 return AGUINavigationRoute(
                     destination: .document(screenDoc),
                     title: resolvedTitle,
@@ -168,18 +174,18 @@ public final class AGUINavigationController {
             } else {
                 return AGUINavigationRoute(
                     destination: .error("Screen '\(screenId)' was not found in this payload."),
-                    title: titleOverride.map { store.interpolate($0) } ?? "Navigation Error",
+                    title: titleOverride.map { store.interpolate($0, scope: scope) } ?? "Navigation Error",
                     input: input,
                     sourceURL: sourceURL
                 )
             }
 
         case .remotePayload(let rawURL, let method, let headers, let encoding, let title):
-            let interpolatedURL = store.interpolate(rawURL).trimmingCharacters(in: .whitespacesAndNewlines)
+            let interpolatedURL = store.interpolate(rawURL, scope: scope).trimmingCharacters(in: .whitespacesAndNewlines)
             var resolvedHeaders: [String: String] = [:]
             if let headers {
                 for (key, value) in headers {
-                    resolvedHeaders[key] = store.interpolate(value)
+                    resolvedHeaders[key] = store.interpolate(value, scope: scope)
                 }
             }
             let request = AGUINetworkRequest(
@@ -190,7 +196,7 @@ public final class AGUINavigationController {
                 parameters: input,
                 encoding: encoding ?? .automatic
             )
-            let resolvedTitle = title.map { store.interpolate($0) }
+            let resolvedTitle = title.map { store.interpolate($0, scope: scope) }
             return AGUINavigationRoute(
                 destination: .remotePayload(request),
                 title: resolvedTitle,
@@ -199,8 +205,8 @@ public final class AGUINavigationController {
             )
 
         case .webView(let rawURL, let title):
-            let interpolatedURL = store.interpolate(rawURL).trimmingCharacters(in: .whitespacesAndNewlines)
-            let resolvedTitle = title.map { store.interpolate($0) }
+            let interpolatedURL = store.interpolate(rawURL, scope: scope).trimmingCharacters(in: .whitespacesAndNewlines)
+            let resolvedTitle = title.map { store.interpolate($0, scope: scope) }
             do {
                 let request = AGUINetworkRequest(
                     url: interpolatedURL,

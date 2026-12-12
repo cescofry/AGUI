@@ -118,6 +118,14 @@ public final class AGUIStateStore {
         self.bindings = newBindings
     }
 
+    /// Looks up a value by exact top-level key or dot-separated path, checking `scope` first.
+    public func value(forPath path: String, scope: AGUIEvaluationScope) -> AGUIValue? {
+        if !scope.isEmpty, let scoped = scope.value(forPath: path) {
+            return scoped
+        }
+        return value(forPath: path)
+    }
+
     /// Looks up a value by exact top-level key or dot-separated path (e.g. `"submission.email"`, `"items.0.title"`, `"$app.savedHome.name"`).
     public func value(forPath path: String) -> AGUIValue? {
         let trimmed = path.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -281,19 +289,19 @@ public final class AGUIStateStore {
     }
 
     /// Evaluates a simple state condition such as `"isExpanded"`, `"!isLocked"`, or `"form.isValid"`.
-    public func evaluateCondition(_ expression: String) -> Bool {
+    public func evaluateCondition(_ expression: String, scope: AGUIEvaluationScope = .empty) -> Bool {
         let trimmed = expression.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return true }
         if trimmed.hasPrefix("!") {
             let key = String(trimmed.dropFirst()).trimmingCharacters(in: .whitespacesAndNewlines)
-            return !(value(forPath: key)?.isTruthy ?? false)
+            return !(value(forPath: key, scope: scope)?.isTruthy ?? false)
         }
-        return value(forPath: trimmed)?.isTruthy ?? false
+        return value(forPath: trimmed, scope: scope)?.isTruthy ?? false
     }
 
-    /// Resolves `{{stateKey}}` and `{{nested.path}}` placeholders against the live state store.
+    /// Resolves `{{stateKey}}` and `{{nested.path}}` placeholders against `scope` and the live state store.
     /// Unknown keys are preserved verbatim to make template typos visible.
-    public func interpolate(_ template: String) -> String {
+    public func interpolate(_ template: String, scope: AGUIEvaluationScope = .empty) -> String {
         guard template.contains("{{") else { return template }
 
         var result = ""
@@ -311,7 +319,7 @@ public final class AGUIStateStore {
             let rawKey = template[openRange.upperBound..<closeRange.lowerBound]
             let key = rawKey.trimmingCharacters(in: .whitespacesAndNewlines)
 
-            if let value = value(forPath: key) {
+            if let value = value(forPath: key, scope: scope) {
                 result.append(value.displayString)
             } else {
                 result.append(contentsOf: template[openRange.lowerBound..<closeRange.upperBound])
@@ -368,7 +376,8 @@ public final class AGUIStateStore {
                 data: data,
                 fromDocument: context.document,
                 store: self,
-                sourceURL: context.sourceURL
+                sourceURL: context.sourceURL,
+                scope: context.scope
             )
 
         case .pop:
@@ -484,11 +493,11 @@ public final class AGUIStateStore {
         return snapshot
     }
 
-    private func resolvedInputs(for keys: [String]) -> [String: AGUIValue] {
+    private func resolvedInputs(for keys: [String], scope: AGUIEvaluationScope = .empty) -> [String: AGUIValue] {
         var resolved: [String: AGUIValue] = [:]
         resolved.reserveCapacity(keys.count)
         for key in keys {
-            resolved[key] = value(forPath: key) ?? .null
+            resolved[key] = value(forPath: key, scope: scope) ?? .null
         }
         return resolved
     }
@@ -500,8 +509,13 @@ public final class AGUIStateStore {
         output: String?,
         context: AGUIActionExecutionContext
     ) {
-        let stateSnapshot = stateSnapshotExcludingInternal()
-        let inputsDict = inputKeys.map { resolvedInputs(for: $0) } ?? stateSnapshot
+        var stateSnapshot = stateSnapshotExcludingInternal()
+        if !context.scope.isEmpty {
+            for (k, v) in context.scope.values {
+                stateSnapshot[k] = v
+            }
+        }
+        let inputsDict = inputKeys.map { resolvedInputs(for: $0, scope: context.scope) } ?? stateSnapshot
         let resolvedActivation = context.activationInput.isEmpty ? activationInput : context.activationInput
 
         let result = jsEngine.evaluate(
@@ -540,14 +554,14 @@ public final class AGUIStateStore {
         onError: [AGUIAction]?,
         context: AGUIActionExecutionContext
     ) {
-        let interpolatedURL = interpolate(rawURL).trimmingCharacters(in: .whitespacesAndNewlines)
+        let interpolatedURL = interpolate(rawURL, scope: context.scope).trimmingCharacters(in: .whitespacesAndNewlines)
         var resolvedHeaders: [String: String] = [:]
         if let headers {
             for (key, value) in headers {
-                resolvedHeaders[key] = interpolate(value)
+                resolvedHeaders[key] = interpolate(value, scope: context.scope)
             }
         }
-        let resolvedParams = data?.resolve(from: self) ?? [:]
+        let resolvedParams = data?.resolve(from: self, scope: context.scope) ?? [:]
         let request = AGUINetworkRequest(
             url: interpolatedURL,
             baseURL: context.sourceURL,

@@ -148,8 +148,12 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         resolvedStyle(for: node, store: nil)
     }
 
-    /// Resolves named styles, inline styles, conditional `styleWhen` entries, and interpolated color tokens against `store`.
-    public func resolvedStyle(for node: AGUINode, store: AGUIStateStore?) -> AGUIStyle {
+    /// Resolves named styles, inline styles, conditional `styleWhen` entries, and interpolated color tokens against `store` and `scope`.
+    public func resolvedStyle(
+        for node: AGUINode,
+        store: AGUIStateStore?,
+        scope: AGUIEvaluationScope = .empty
+    ) -> AGUIStyle {
         var resolved = AGUIStyle()
         if let styleName = node.style, let named = styles[styleName] {
             resolved = resolved.merged(with: named)
@@ -165,7 +169,7 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
             resolved = resolved.merged(with: inline)
         }
         if let store, let conditionalStyles = node.styleWhen {
-            for conditional in conditionalStyles where store.evaluateCondition(conditional.condition) {
+            for conditional in conditionalStyles where store.evaluateCondition(conditional.condition, scope: scope) {
                 if let styleName = conditional.style, let named = styles[styleName] {
                     resolved = resolved.merged(with: named)
                 }
@@ -183,16 +187,16 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         }
         if let store {
             if let fg = resolved.foregroundColor, fg.contains("{{") {
-                resolved.foregroundColor = store.interpolate(fg)
+                resolved.foregroundColor = store.interpolate(fg, scope: scope)
             }
             if let bg = resolved.backgroundColor, bg.contains("{{") {
-                resolved.backgroundColor = store.interpolate(bg)
+                resolved.backgroundColor = store.interpolate(bg, scope: scope)
             }
             if let border = resolved.borderColor, border.contains("{{") {
-                resolved.borderColor = store.interpolate(border)
+                resolved.borderColor = store.interpolate(border, scope: scope)
             }
             if var shadow = resolved.shadow, let shadowColor = shadow.color, shadowColor.contains("{{") {
-                shadow.color = store.interpolate(shadowColor)
+                shadow.color = store.interpolate(shadowColor, scope: scope)
                 resolved.shadow = shadow
             }
         }

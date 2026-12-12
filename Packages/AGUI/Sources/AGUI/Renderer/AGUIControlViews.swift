@@ -16,17 +16,18 @@ public enum AGUILinkResolver {
         url: String?,
         artifactId: String?,
         artifacts: [String: AGUIArtifact],
-        store: AGUIStateStore
+        store: AGUIStateStore,
+        scope: AGUIEvaluationScope = .empty
     ) -> URL? {
         if let url {
-            let interpolated = store.interpolate(url).trimmingCharacters(in: .whitespacesAndNewlines)
+            let interpolated = store.interpolate(url, scope: scope).trimmingCharacters(in: .whitespacesAndNewlines)
             if !interpolated.isEmpty, let parsed = URL(string: interpolated), parsed.scheme != nil {
                 return parsed
             }
         }
         if let artifactId, let artifact = artifacts[artifactId] {
             if case .url(let artifactURL) = artifact.source {
-                let interpolated = store.interpolate(artifactURL).trimmingCharacters(in: .whitespacesAndNewlines)
+                let interpolated = store.interpolate(artifactURL, scope: scope).trimmingCharacters(in: .whitespacesAndNewlines)
                 if !interpolated.isEmpty, let parsed = URL(string: interpolated), parsed.scheme != nil {
                     return parsed
                 }
@@ -392,14 +393,16 @@ struct AGUILinkView: View {
     let systemImage: String?
     let artifacts: [String: AGUIArtifact]
     let store: AGUIStateStore
+    var scope: AGUIEvaluationScope = .empty
 
     var body: some View {
-        let resolvedLabel = store.interpolate(label)
+        let resolvedLabel = store.interpolate(label, scope: scope)
         let destination = AGUILinkResolver.resolveURL(
             url: url,
             artifactId: artifactId,
             artifacts: artifacts,
-            store: store
+            store: store,
+            scope: scope
         )
 
         if let destination {
@@ -433,10 +436,11 @@ struct AGUIProgressView: View {
     let progressStyle: AGUIProgressStyleToken?
     let tint: String?
     let store: AGUIStateStore
+    var scope: AGUIEvaluationScope = .empty
 
     private var resolvedValue: Double? {
         if let valueBind {
-            return store.value(forPath: valueBind)?.doubleValue
+            return store.value(forPath: valueBind, scope: scope)?.doubleValue
         }
         return value
     }
@@ -447,8 +451,8 @@ struct AGUIProgressView: View {
     }
 
     var body: some View {
-        let resolvedLabel = label.map { store.interpolate($0) }
-        let resolvedTint = tint.flatMap { AGUIColorParser.color(from: store.interpolate($0)) }
+        let resolvedLabel = label.map { store.interpolate($0, scope: scope) }
+        let resolvedTint = tint.flatMap { AGUIColorParser.color(from: store.interpolate($0, scope: scope)) }
 
         progressControl(label: resolvedLabel)
             .modifier(AGUIProgressStyleModifier(token: progressStyle))

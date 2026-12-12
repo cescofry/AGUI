@@ -44,6 +44,7 @@ struct AGUIArtifactImageView: View {
     let style: AGUIStyle
     let artifacts: [String: AGUIArtifact]
     let store: AGUIStateStore
+    var scope: AGUIEvaluationScope = .empty
     let resourceBundle: Bundle
 
     private var shouldResizeSymbol: Bool {
@@ -56,9 +57,9 @@ struct AGUIArtifactImageView: View {
 
     var body: some View {
         if let systemName {
-            renderSymbol(name: store.interpolate(systemName))
+            renderSymbol(name: store.interpolate(systemName, scope: scope))
         } else if let url {
-            renderRemoteURL(store.interpolate(url), label: "image")
+            renderRemoteURL(store.interpolate(url, scope: scope), label: "image")
         } else if let artifactId, let artifact = artifacts[artifactId] {
             renderArtifact(artifact, id: artifactId)
         } else {
@@ -70,7 +71,7 @@ struct AGUIArtifactImageView: View {
     private func renderArtifact(_ artifact: AGUIArtifact, id: String) -> some View {
         switch artifact.source {
         case .sfSymbol(let name):
-            renderSymbol(name: store.interpolate(name))
+            renderSymbol(name: store.interpolate(name, scope: scope))
 
         case .bundle(let name):
             renderBitmap(Image(name, bundle: resourceBundle))
@@ -83,7 +84,7 @@ struct AGUIArtifactImageView: View {
             }
 
         case .url(let urlString):
-            renderRemoteURL(store.interpolate(urlString), label: id)
+            renderRemoteURL(store.interpolate(urlString, scope: scope), label: id)
 
         case .unknown(let sourceType):
             missingView(label: "Unsupported source: \(sourceType)")
