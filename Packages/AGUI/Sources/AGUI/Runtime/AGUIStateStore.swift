@@ -19,6 +19,7 @@ public final class AGUIStateStore {
     private let initialValues: [String: AGUIValue]
     @ObservationIgnored private let jsEngine: AGUIJavaScriptEngine
     @ObservationIgnored private let timerScheduler = AGUITimerScheduler()
+    @ObservationIgnored private let requestScheduler = AGUIRequestScheduler()
     @ObservationIgnored private var appStateObserverID: UUID?
     @ObservationIgnored private var activeContext: AGUIActionExecutionContext = AGUIActionExecutionContext()
     @ObservationIgnored private var isEvaluatingBindings: Bool = false
@@ -55,6 +56,10 @@ public final class AGUIStateStore {
 
     public var activeTimerIDs: Set<String> {
         timerScheduler.activeTimerIDs
+    }
+
+    public var activeRequestIDs: Set<String> {
+        requestScheduler.activeRequestIDs
     }
 
     public subscript(key: String) -> AGUIValue? {
@@ -214,13 +219,14 @@ public final class AGUIStateStore {
         evaluateAllBindings(context: activationContext)
     }
 
-    /// Deactivates the screen, runs `lifecycle.willDeactivate`, and cancels all active timers.
+    /// Deactivates the screen, runs `lifecycle.willDeactivate`, and cancels all active timers and network requests.
     public func deactivate(
         lifecycle: AGUILifecycle?,
         context: AGUIActionExecutionContext = AGUIActionExecutionContext()
     ) {
         guard isActive else {
             cancelAllTimers()
+            cancelAllRequests()
             return
         }
         isActive = false
@@ -230,6 +236,7 @@ public final class AGUIStateStore {
             execute(actions, context: deactivationContext)
         }
         cancelAllTimers()
+        cancelAllRequests()
     }
 
     /// Evaluates every reactive binding once in declaration order (with cascade & cycle protection).
@@ -263,6 +270,14 @@ public final class AGUIStateStore {
 
     public func cancelAllTimers() {
         timerScheduler.cancelAll()
+    }
+
+    public func cancelRequest(id: String) {
+        requestScheduler.cancel(id: id)
+    }
+
+    public func cancelAllRequests() {
+        requestScheduler.cancelAll()
     }
 
     /// Evaluates a simple state condition such as `"isExpanded"`, `"!isLocked"`, or `"form.isValid"`.
@@ -318,9 +333,9 @@ public final class AGUIStateStore {
         execute(actions, context: AGUIActionExecutionContext(registry: registry))
     }
 
-    /// Executes a single action with full document, navigation, and registry context.
+    /// Executes a single action with full document, navigation, network, and registry context.
     public func execute(_ action: AGUIAction, context: AGUIActionExecutionContext) {
-        if context.document != nil || context.navigation != nil || context.registry != nil || context.sourceURL != nil {
+        if context.document != nil || context.navigation != nil || context.registry != nil || context.sourceURL != nil || context.networkController != nil {
             activeContext = context
         }
 
@@ -376,6 +391,41 @@ public final class AGUIStateStore {
 
         case .cancelTimer(let id):
             cancelTimer(id: id)
+
+        case .httpRequest(
+            let id,
+            let rawURL,
+            let method,
+            let headers,
+            let data,
+            let encoding,
+            let responseKey,
+            let statusCodeKey,
+            let loadingKey,
+            let errorKey,
+            let cancelPrevious,
+            let onSuccess,
+            let onError
+        ):
+            executeHTTPRequest(
+                id: id,
+                rawURL: rawURL,
+                method: method,
+                headers: headers,
+                data: data,
+                encoding: encoding,
+                responseKey: responseKey,
+                statusCodeKey: statusCodeKey,
+                loadingKey: loadingKey,
+                errorKey: errorKey,
+                cancelPrevious: cancelPrevious,
+                onSuccess: onSuccess,
+                onError: onError,
+                context: context
+            )
+
+        case .cancelRequest(let id):
+            cancelRequest(id: id)
 
         case .javascript(let id, let inputKeys, let script, let output):
             executeJavaScriptAction(
@@ -472,6 +522,117 @@ public final class AGUIStateStore {
         if !result.actions.isEmpty {
             execute(result.actions, context: context)
         }
+    }
+
+    private func executeHTTPRequest(
+        id: String?,
+        rawURL: String,
+        method: AGUIHTTPMethod?,
+        headers: [String: String]?,
+        data: AGUINavigationData?,
+        encoding: AGUIParameterEncoding?,
+        responseKey: String?,
+        statusCodeKey: String?,
+        loadingKey: String?,
+        errorKey: String?,
+        cancelPrevious: Bool?,
+        onSuccess: [AGUIAction]?,
+        onError: [AGUIAction]?,
+        context: AGUIActionExecutionContext
+    ) {
+        let interpolatedURL = interpolate(rawURL).trimmingCharacters(in: .whitespacesAndNewlines)
+        var resolvedHeaders: [String: String] = [:]
+        if let headers {
+            for (key, value) in headers {
+                resolvedHeaders[key] = interpolate(value)
+            }
+        }
+        let resolvedParams = data?.resolve(from: self) ?? [:]
+        let request = AGUINetworkRequest(
+            url: interpolatedURL,
+            baseURL: context.sourceURL,
+            method: method ?? .get,
+            headers: resolvedHeaders,
+            parameters: resolvedParams,
+            encoding: encoding ?? .automatic
+        )
+
+        let controller = context.networkController ?? AGUINetworkController.shared
+        let shouldCancelPrevious = cancelPrevious ?? (id != nil)
+
+        var startUpdates: [String: AGUIValue] = [:]
+        if let loadingKey, !loadingKey.isEmpty {
+            startUpdates[loadingKey] = .bool(true)
+        }
+        if let errorKey, !errorKey.isEmpty {
+            startUpdates[errorKey] = .string("")
+        }
+        if !startUpdates.isEmpty {
+            merge(startUpdates)
+        }
+
+        requestScheduler.run(id: id, cancelPrevious: shouldCancelPrevious) { [weak self] isCurrent in
+            guard let self else { return }
+            do {
+                let response = try await controller.send(request)
+                guard isCurrent() else { return }
+
+                let decodedValue = Self.decodeResponseValue(from: response.data)
+                var updates: [String: AGUIValue] = [:]
+                if let responseKey, !responseKey.isEmpty {
+                    updates[responseKey] = decodedValue
+                }
+                if let statusCodeKey, !statusCodeKey.isEmpty {
+                    updates[statusCodeKey] = .int(response.statusCode)
+                }
+                if let loadingKey, !loadingKey.isEmpty {
+                    updates[loadingKey] = .bool(false)
+                }
+                if let errorKey, !errorKey.isEmpty {
+                    updates[errorKey] = .string("")
+                }
+                if !updates.isEmpty {
+                    self.merge(updates)
+                }
+                if let onSuccess, !onSuccess.isEmpty {
+                    self.execute(onSuccess, context: context)
+                }
+            } catch is CancellationError {
+                if isCurrent(), let loadingKey, !loadingKey.isEmpty {
+                    self.set(loadingKey, to: .bool(false))
+                }
+            } catch {
+                guard isCurrent() else { return }
+                var updates: [String: AGUIValue] = [:]
+                if let loadingKey, !loadingKey.isEmpty {
+                    updates[loadingKey] = .bool(false)
+                }
+                if let errorKey, !errorKey.isEmpty {
+                    updates[errorKey] = .string(error.localizedDescription)
+                }
+                if let statusCodeKey, !statusCodeKey.isEmpty,
+                   case let AGUINetworkError.httpError(code, _) = error {
+                    updates[statusCodeKey] = .int(code)
+                }
+                if !updates.isEmpty {
+                    self.merge(updates)
+                }
+                if let onError, !onError.isEmpty {
+                    self.execute(onError, context: context)
+                }
+            }
+        }
+    }
+
+    private static func decodeResponseValue(from data: Data) -> AGUIValue {
+        guard !data.isEmpty else { return .null }
+        if let decoded = try? JSONDecoder().decode(AGUIValue.self, from: data) {
+            return decoded
+        }
+        if let text = String(data: data, encoding: .utf8) {
+            return .string(text)
+        }
+        return .null
     }
 
     private func notifyStateChanged(_ changedKeys: Set<String>) {

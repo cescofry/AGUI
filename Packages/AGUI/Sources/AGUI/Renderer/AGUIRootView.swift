@@ -8,11 +8,13 @@ public struct AGUIRootView: View {
     public let sourceURL: URL?
     public let activationInput: [String: AGUIValue]
     public let navigationController: AGUINavigationController?
+    public let networkController: any AGUINetworkControlling
     public let actionRegistry: AGUIActionRegistry?
     public let onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)?
     public let resourceBundle: Bundle
 
     @State private var store: AGUIStateStore
+    @State private var resolvedNetworkController: any AGUINetworkControlling
 
     public init(
         document: AGUIDocument,
@@ -21,6 +23,7 @@ public struct AGUIRootView: View {
         activationInput: [String: AGUIValue] = [:],
         appState: AGUIAppStateStore? = nil,
         navigationController: AGUINavigationController? = nil,
+        networkController: any AGUINetworkControlling = AGUINetworkController.shared,
         actionRegistry: AGUIActionRegistry? = nil,
         onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)? = nil,
         resourceBundle: Bundle = .main
@@ -30,6 +33,7 @@ public struct AGUIRootView: View {
         self.sourceURL = sourceURL
         self.activationInput = activationInput
         self.navigationController = navigationController
+        self.networkController = networkController
         self.actionRegistry = actionRegistry
         self.onJavaScriptLog = onJavaScriptLog
         self.resourceBundle = resourceBundle
@@ -45,6 +49,17 @@ public struct AGUIRootView: View {
                 onJavaScriptLog: onJavaScriptLog
             )
         )
+        let effectiveNetwork: any AGUINetworkControlling
+        if !document.mockServices.isEmpty && !(networkController is AGUIMockServiceNetworkController) {
+            effectiveNetwork = AGUIMockServiceNetworkController(
+                endpoints: document.mockServices,
+                initialState: document.mockServerState,
+                fallback: networkController
+            )
+        } else {
+            effectiveNetwork = networkController
+        }
+        self._resolvedNetworkController = State(initialValue: effectiveNetwork)
     }
 
     public init(
@@ -54,6 +69,7 @@ public struct AGUIRootView: View {
         sourceURL: URL? = nil,
         activationInput: [String: AGUIValue] = [:],
         navigationController: AGUINavigationController? = nil,
+        networkController: any AGUINetworkControlling = AGUINetworkController.shared,
         actionRegistry: AGUIActionRegistry? = nil,
         onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)? = nil,
         resourceBundle: Bundle = .main
@@ -63,6 +79,7 @@ public struct AGUIRootView: View {
         self.sourceURL = sourceURL
         self.activationInput = activationInput
         self.navigationController = navigationController
+        self.networkController = networkController
         self.actionRegistry = actionRegistry
         self.onJavaScriptLog = onJavaScriptLog
         self.resourceBundle = resourceBundle
@@ -70,6 +87,17 @@ public struct AGUIRootView: View {
             store.onJavaScriptLog = onJavaScriptLog
         }
         self._store = State(initialValue: store)
+        let effectiveNetwork: any AGUINetworkControlling
+        if !document.mockServices.isEmpty && !(networkController is AGUIMockServiceNetworkController) {
+            effectiveNetwork = AGUIMockServiceNetworkController(
+                endpoints: document.mockServices,
+                initialState: document.mockServerState,
+                fallback: networkController
+            )
+        } else {
+            effectiveNetwork = networkController
+        }
+        self._resolvedNetworkController = State(initialValue: effectiveNetwork)
     }
 
     private var actionContext: AGUIActionExecutionContext {
@@ -78,6 +106,7 @@ public struct AGUIRootView: View {
             sourceURL: sourceURL,
             registry: actionRegistry,
             navigation: navigationController,
+            networkController: resolvedNetworkController,
             activationInput: activationInput
         )
     }

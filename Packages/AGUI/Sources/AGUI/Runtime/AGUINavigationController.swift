@@ -46,6 +46,7 @@ public struct AGUIActionExecutionContext {
     public var sourceURL: URL?
     public var registry: AGUIActionRegistry?
     public var navigation: AGUINavigationController?
+    public var networkController: (any AGUINetworkControlling)?
     public var activationInput: [String: AGUIValue]
 
     public init(
@@ -53,12 +54,14 @@ public struct AGUIActionExecutionContext {
         sourceURL: URL? = nil,
         registry: AGUIActionRegistry? = nil,
         navigation: AGUINavigationController? = nil,
+        networkController: (any AGUINetworkControlling)? = nil,
         activationInput: [String: AGUIValue] = [:]
     ) {
         self.document = document
         self.sourceURL = sourceURL
         self.registry = registry
         self.navigation = navigation
+        self.networkController = networkController
         self.activationInput = activationInput
     }
 }

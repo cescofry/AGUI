@@ -15,6 +15,7 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
 
     @State private var navigationController: AGUINavigationController
     @State private var appStateStore: AGUIAppStateStore
+    @State private var effectiveNetworkController: any AGUINetworkControlling
 
     public init(
         document: AGUIDocument,
@@ -42,6 +43,17 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
         self._appStateStore = State(
             initialValue: AGUIAppStateStore(document: document)
         )
+        let resolvedNetwork: any AGUINetworkControlling
+        if !document.mockServices.isEmpty {
+            resolvedNetwork = AGUIMockServiceNetworkController(
+                endpoints: document.mockServices,
+                initialState: document.mockServerState,
+                fallback: networkController
+            )
+        } else {
+            resolvedNetwork = networkController
+        }
+        self._effectiveNetworkController = State(initialValue: resolvedNetwork)
     }
 
     public var body: some View {
@@ -53,6 +65,7 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
                 activationInput: activationInput,
                 appState: appStateStore,
                 navigationController: navigationController,
+                networkController: effectiveNetworkController,
                 actionRegistry: actionRegistry,
                 onJavaScriptLog: onJavaScriptLog,
                 resourceBundle: resourceBundle
@@ -74,7 +87,7 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
                     route: route,
                     appState: appStateStore,
                     navigationController: navigationController,
-                    networkController: networkController,
+                    networkController: effectiveNetworkController,
                     actionRegistry: actionRegistry,
                     onJavaScriptLog: onJavaScriptLog,
                     resourceBundle: resourceBundle
@@ -86,7 +99,7 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
                 rootRoute: modalRoute,
                 appState: appStateStore,
                 parentController: navigationController,
-                networkController: networkController,
+                networkController: effectiveNetworkController,
                 actionRegistry: actionRegistry,
                 onJavaScriptLog: onJavaScriptLog,
                 resourceBundle: resourceBundle
@@ -128,6 +141,7 @@ struct AGUIScreenView: View {
     let activationInput: [String: AGUIValue]
     let appState: AGUIAppStateStore?
     let navigationController: AGUINavigationController
+    let networkController: any AGUINetworkControlling
     let actionRegistry: AGUIActionRegistry?
     let onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)?
     let resourceBundle: Bundle
@@ -140,6 +154,7 @@ struct AGUIScreenView: View {
             activationInput: activationInput,
             appState: appState,
             navigationController: navigationController,
+            networkController: networkController,
             actionRegistry: actionRegistry,
             onJavaScriptLog: onJavaScriptLog,
             resourceBundle: resourceBundle
@@ -167,6 +182,7 @@ private struct AGUIRouteDestinationView: View {
                 activationInput: route.input,
                 appState: appState,
                 navigationController: navigationController,
+                networkController: networkController,
                 actionRegistry: actionRegistry,
                 onJavaScriptLog: onJavaScriptLog,
                 resourceBundle: resourceBundle

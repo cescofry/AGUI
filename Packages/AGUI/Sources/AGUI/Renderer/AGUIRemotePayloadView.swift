@@ -116,6 +116,7 @@ public struct AGUIRemotePayloadView<LoadingView: View>: View {
                     activationInput: activationInput,
                     appState: appState,
                     navigationController: navigationController,
+                    networkController: networkController,
                     actionRegistry: actionRegistry,
                     onJavaScriptLog: onJavaScriptLog,
                     resourceBundle: resourceBundle

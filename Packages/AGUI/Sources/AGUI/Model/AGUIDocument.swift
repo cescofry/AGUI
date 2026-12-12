@@ -18,6 +18,8 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
     public var screens: [String: AGUIScreen]
     public var lifecycle: AGUILifecycle?
     public var bindings: [AGUIBinding]
+    public var mockServices: [AGUIMockServiceEndpoint]
+    public var mockServerState: [String: AGUIValue]
     public var root: AGUINode
 
     public init(
@@ -35,6 +37,8 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         screens: [String: AGUIScreen] = [:],
         lifecycle: AGUILifecycle? = nil,
         bindings: [AGUIBinding] = [],
+        mockServices: [AGUIMockServiceEndpoint] = [],
+        mockServerState: [String: AGUIValue] = [:],
         root: AGUINode
     ) {
         self.schemaVersion = schemaVersion
@@ -51,6 +55,8 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         self.screens = screens
         self.lifecycle = lifecycle
         self.bindings = bindings
+        self.mockServices = mockServices
+        self.mockServerState = mockServerState
         self.root = root
     }
 
@@ -69,6 +75,8 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         case screens
         case lifecycle
         case bindings
+        case mockServices
+        case mockServerState
         case root
     }
 
@@ -91,6 +99,8 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         self.screens = try container.decodeIfPresent([String: AGUIScreen].self, forKey: .screens) ?? [:]
         self.lifecycle = try container.decodeIfPresent(AGUILifecycle.self, forKey: .lifecycle)
         self.bindings = try container.decodeIfPresent([AGUIBinding].self, forKey: .bindings) ?? []
+        self.mockServices = try container.decodeIfPresent([AGUIMockServiceEndpoint].self, forKey: .mockServices) ?? []
+        self.mockServerState = try container.decodeIfPresent([String: AGUIValue].self, forKey: .mockServerState) ?? [:]
         self.root = try container.decode(AGUINode.self, forKey: .root)
     }
 
@@ -123,6 +133,12 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         try container.encodeIfPresent(lifecycle, forKey: .lifecycle)
         if !bindings.isEmpty {
             try container.encode(bindings, forKey: .bindings)
+        }
+        if !mockServices.isEmpty {
+            try container.encode(mockServices, forKey: .mockServices)
+        }
+        if !mockServerState.isEmpty {
+            try container.encode(mockServerState, forKey: .mockServerState)
         }
         try container.encode(root, forKey: .root)
     }
@@ -202,6 +218,8 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
             screens: screens,
             lifecycle: screen.lifecycle,
             bindings: screen.bindings,
+            mockServices: mockServices,
+            mockServerState: mockServerState,
             root: screen.root
         )
     }

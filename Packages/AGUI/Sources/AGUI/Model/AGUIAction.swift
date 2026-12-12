@@ -19,6 +19,22 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
     case popToRoot
     case startTimer(id: String, interval: Double, repeats: Bool, actions: [AGUIAction])
     case cancelTimer(id: String)
+    case httpRequest(
+        id: String?,
+        url: String,
+        method: AGUIHTTPMethod?,
+        headers: [String: String]?,
+        data: AGUINavigationData?,
+        encoding: AGUIParameterEncoding?,
+        responseKey: String?,
+        statusCodeKey: String?,
+        loadingKey: String?,
+        errorKey: String?,
+        cancelPrevious: Bool?,
+        onSuccess: [AGUIAction]?,
+        onError: [AGUIAction]?
+    )
+    case cancelRequest(id: String)
     case javascript(id: String?, inputs: [String]?, script: String, output: String?)
     case custom(name: String, payload: [String: AGUIValue]?)
     case unknown(type: String)
@@ -42,6 +58,17 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
         case inputs
         case script
         case output
+        case url
+        case method
+        case headers
+        case encoding
+        case responseKey
+        case statusCodeKey
+        case loadingKey
+        case errorKey
+        case cancelPrevious
+        case onSuccess
+        case onError
     }
 
     public init(from decoder: Decoder) throws {
@@ -120,6 +147,40 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
         case "cancelTimer":
             let id = try container.decode(String.self, forKey: .id)
             self = .cancelTimer(id: id)
+
+        case "httpRequest", "fetch":
+            let id = try container.decodeIfPresent(String.self, forKey: .id)
+            let url = try container.decode(String.self, forKey: .url)
+            let method = try container.decodeIfPresent(AGUIHTTPMethod.self, forKey: .method)
+            let headers = try container.decodeIfPresent([String: String].self, forKey: .headers)
+            let data = try container.decodeIfPresent(AGUINavigationData.self, forKey: .data)
+            let encoding = try container.decodeIfPresent(AGUIParameterEncoding.self, forKey: .encoding)
+            let responseKey = try container.decodeIfPresent(String.self, forKey: .responseKey)
+            let statusCodeKey = try container.decodeIfPresent(String.self, forKey: .statusCodeKey)
+            let loadingKey = try container.decodeIfPresent(String.self, forKey: .loadingKey)
+            let errorKey = try container.decodeIfPresent(String.self, forKey: .errorKey)
+            let cancelPrevious = try container.decodeIfPresent(Bool.self, forKey: .cancelPrevious)
+            let onSuccess = try Self.decodeOptionalActions(from: container, forKey: .onSuccess)
+            let onError = try Self.decodeOptionalActions(from: container, forKey: .onError)
+            self = .httpRequest(
+                id: id,
+                url: url,
+                method: method,
+                headers: headers,
+                data: data,
+                encoding: encoding,
+                responseKey: responseKey,
+                statusCodeKey: statusCodeKey,
+                loadingKey: loadingKey,
+                errorKey: errorKey,
+                cancelPrevious: cancelPrevious,
+                onSuccess: onSuccess,
+                onError: onError
+            )
+
+        case "cancelRequest":
+            let id = try container.decode(String.self, forKey: .id)
+            self = .cancelRequest(id: id)
 
         case "javascript", "js":
             let id = try container.decodeIfPresent(String.self, forKey: .id)
@@ -201,6 +262,40 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
             try container.encode("cancelTimer", forKey: .type)
             try container.encode(id, forKey: .id)
 
+        case .httpRequest(
+            let id,
+            let url,
+            let method,
+            let headers,
+            let data,
+            let encoding,
+            let responseKey,
+            let statusCodeKey,
+            let loadingKey,
+            let errorKey,
+            let cancelPrevious,
+            let onSuccess,
+            let onError
+        ):
+            try container.encode("httpRequest", forKey: .type)
+            try container.encodeIfPresent(id, forKey: .id)
+            try container.encode(url, forKey: .url)
+            try container.encodeIfPresent(method, forKey: .method)
+            try container.encodeIfPresent(headers, forKey: .headers)
+            try container.encodeIfPresent(data, forKey: .data)
+            try container.encodeIfPresent(encoding, forKey: .encoding)
+            try container.encodeIfPresent(responseKey, forKey: .responseKey)
+            try container.encodeIfPresent(statusCodeKey, forKey: .statusCodeKey)
+            try container.encodeIfPresent(loadingKey, forKey: .loadingKey)
+            try container.encodeIfPresent(errorKey, forKey: .errorKey)
+            try container.encodeIfPresent(cancelPrevious, forKey: .cancelPrevious)
+            try Self.encodeOptionalActions(onSuccess, to: &container, forKey: .onSuccess)
+            try Self.encodeOptionalActions(onError, to: &container, forKey: .onError)
+
+        case .cancelRequest(let id):
+            try container.encode("cancelRequest", forKey: .type)
+            try container.encode(id, forKey: .id)
+
         case .javascript(let id, let inputs, let script, let output):
             try container.encode("javascript", forKey: .type)
             try container.encodeIfPresent(id, forKey: .id)
@@ -215,6 +310,33 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
 
         case .unknown(let type):
             try container.encode(type, forKey: .type)
+        }
+    }
+
+    private static func decodeOptionalActions(
+        from container: KeyedDecodingContainer<CodingKeys>,
+        forKey key: CodingKeys
+    ) throws -> [AGUIAction]? {
+        guard container.contains(key) else { return nil }
+        if let list = try? container.decode([AGUIAction].self, forKey: key) {
+            return list
+        }
+        if let single = try? container.decode(AGUIAction.self, forKey: key) {
+            return [single]
+        }
+        return try container.decode([AGUIAction].self, forKey: key)
+    }
+
+    private static func encodeOptionalActions(
+        _ actions: [AGUIAction]?,
+        to container: inout KeyedEncodingContainer<CodingKeys>,
+        forKey key: CodingKeys
+    ) throws {
+        guard let actions, !actions.isEmpty else { return }
+        if actions.count == 1, let first = actions.first {
+            try container.encode(first, forKey: key)
+        } else {
+            try container.encode(actions, forKey: key)
         }
     }
 }
