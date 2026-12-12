@@ -236,6 +236,12 @@ public enum AGUIMapStyleToken: String, Codable, Equatable, Sendable {
     case hybrid
 }
 
+public enum AGUIProgressStyleToken: String, Codable, Equatable, Sendable {
+    case automatic
+    case linear
+    case circular
+}
+
 public enum AGUIMapInteractionMode: String, Codable, Equatable, Hashable, Sendable {
     case pan
     case zoom
@@ -314,7 +320,10 @@ public indirect enum AGUINodeKind: Equatable, Sendable {
         autocapitalization: AGUIAutocapitalization?,
         autocorrectionDisabled: Bool?,
         textFieldStyle: AGUITextFieldStyleToken?,
-        submitLabel: AGUISubmitLabel?
+        submitLabel: AGUISubmitLabel?,
+        autoFocus: Bool?,
+        clearButton: Bool?,
+        onSubmit: [AGUIAction]?
     )
     case textArea(
         placeholder: String?,
@@ -365,6 +374,14 @@ public indirect enum AGUINodeKind: Equatable, Sendable {
         artifactId: String?,
         allowsBackForwardNavigationGestures: Bool?
     )
+    case progressView(
+        label: String?,
+        value: Double?,
+        valueBind: String?,
+        total: Double?,
+        progressStyle: AGUIProgressStyleToken?,
+        tint: String?
+    )
 
     // Forward-compatibility fallback
     case unknown(type: String)
@@ -377,8 +394,10 @@ public struct AGUINode: Codable, Equatable, Sendable {
     public var style: String?
     public var styles: [String]?
     public var inlineStyle: AGUIStyle?
+    public var styleWhen: [AGUIConditionalStyle]?
     public var visibleWhen: String?
     public var disabledWhen: String?
+    public var onTap: [AGUIAction]?
 
     public init(
         id: String? = nil,
@@ -386,16 +405,20 @@ public struct AGUINode: Codable, Equatable, Sendable {
         style: String? = nil,
         styles: [String]? = nil,
         inlineStyle: AGUIStyle? = nil,
+        styleWhen: [AGUIConditionalStyle]? = nil,
         visibleWhen: String? = nil,
-        disabledWhen: String? = nil
+        disabledWhen: String? = nil,
+        onTap: [AGUIAction]? = nil
     ) {
         self.id = id
         self.kind = kind
         self.style = style
         self.styles = styles
         self.inlineStyle = inlineStyle
+        self.styleWhen = styleWhen
         self.visibleWhen = visibleWhen
         self.disabledWhen = disabledWhen
+        self.onTap = onTap
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -404,8 +427,10 @@ public struct AGUINode: Codable, Equatable, Sendable {
         case style
         case styles
         case inlineStyle
+        case styleWhen
         case visibleWhen
         case disabledWhen
+        case onTap
 
         // Container keys
         case spacing
@@ -443,6 +468,9 @@ public struct AGUINode: Codable, Equatable, Sendable {
         case autocorrectionDisabled
         case textFieldStyle
         case submitLabel
+        case autoFocus
+        case clearButton
+        case onSubmit
         case minHeight
         case options
         case optionsBind
@@ -467,6 +495,13 @@ public struct AGUINode: Codable, Equatable, Sendable {
 
         // WebView keys
         case allowsBackForwardNavigationGestures
+
+        // ProgressView keys
+        case value
+        case valueBind
+        case total
+        case progressStyle
+        case tint
     }
 
     public init(from decoder: Decoder) throws {
@@ -475,8 +510,10 @@ public struct AGUINode: Codable, Equatable, Sendable {
         self.style = try container.decodeIfPresent(String.self, forKey: .style)
         self.styles = try container.decodeIfPresent([String].self, forKey: .styles)
         self.inlineStyle = try container.decodeIfPresent(AGUIStyle.self, forKey: .inlineStyle)
+        self.styleWhen = try container.decodeIfPresent([AGUIConditionalStyle].self, forKey: .styleWhen)
         self.visibleWhen = try container.decodeIfPresent(String.self, forKey: .visibleWhen)
         self.disabledWhen = try container.decodeIfPresent(String.self, forKey: .disabledWhen)
+        self.onTap = try Self.decodeOptionalActions(from: container, forKey: .onTap)
 
         let rawType = try container.decode(String.self, forKey: .type)
         switch rawType {
@@ -570,6 +607,9 @@ public struct AGUINode: Codable, Equatable, Sendable {
             let autocorrectionDisabled = try container.decodeIfPresent(Bool.self, forKey: .autocorrectionDisabled)
             let textFieldStyle = try container.decodeIfPresent(AGUITextFieldStyleToken.self, forKey: .textFieldStyle)
             let submitLabel = try container.decodeIfPresent(AGUISubmitLabel.self, forKey: .submitLabel)
+            let autoFocus = try container.decodeIfPresent(Bool.self, forKey: .autoFocus)
+            let clearButton = try container.decodeIfPresent(Bool.self, forKey: .clearButton)
+            let onSubmit = try Self.decodeOptionalActions(from: container, forKey: .onSubmit)
             self.kind = .textField(
                 placeholder: placeholder,
                 label: label,
@@ -579,7 +619,10 @@ public struct AGUINode: Codable, Equatable, Sendable {
                 autocapitalization: autocapitalization,
                 autocorrectionDisabled: autocorrectionDisabled,
                 textFieldStyle: textFieldStyle,
-                submitLabel: submitLabel
+                submitLabel: submitLabel,
+                autoFocus: autoFocus,
+                clearButton: clearButton,
+                onSubmit: onSubmit
             )
 
         case "textArea", "textarea":
@@ -680,6 +723,22 @@ public struct AGUINode: Codable, Equatable, Sendable {
                 allowsBackForwardNavigationGestures: allowsBackForward
             )
 
+        case "progressView", "progress":
+            let label = try container.decodeIfPresent(String.self, forKey: .label)
+            let value = try container.decodeIfPresent(Double.self, forKey: .value)
+            let valueBind = try container.decodeIfPresent(String.self, forKey: .valueBind)
+            let total = try container.decodeIfPresent(Double.self, forKey: .total)
+            let progressStyle = try container.decodeIfPresent(AGUIProgressStyleToken.self, forKey: .progressStyle)
+            let tint = try container.decodeIfPresent(String.self, forKey: .tint)
+            self.kind = .progressView(
+                label: label,
+                value: value,
+                valueBind: valueBind,
+                total: total,
+                progressStyle: progressStyle,
+                tint: tint
+            )
+
         default:
             self.kind = .unknown(type: rawType)
         }
@@ -691,8 +750,12 @@ public struct AGUINode: Codable, Equatable, Sendable {
         try container.encodeIfPresent(style, forKey: .style)
         try container.encodeIfPresent(styles, forKey: .styles)
         try container.encodeIfPresent(inlineStyle, forKey: .inlineStyle)
+        if let styleWhen, !styleWhen.isEmpty {
+            try container.encode(styleWhen, forKey: .styleWhen)
+        }
         try container.encodeIfPresent(visibleWhen, forKey: .visibleWhen)
         try container.encodeIfPresent(disabledWhen, forKey: .disabledWhen)
+        try Self.encodeOptionalActions(onTap, to: &container, forKey: .onTap)
 
         switch kind {
         case .vstack(let spacing, let alignment, let children):
@@ -766,7 +829,10 @@ public struct AGUINode: Codable, Equatable, Sendable {
             let autocapitalization,
             let autocorrectionDisabled,
             let textFieldStyle,
-            let submitLabel
+            let submitLabel,
+            let autoFocus,
+            let clearButton,
+            let onSubmit
         ):
             try container.encode("textField", forKey: .type)
             try container.encode(placeholder, forKey: .placeholder)
@@ -778,6 +844,9 @@ public struct AGUINode: Codable, Equatable, Sendable {
             try container.encodeIfPresent(autocorrectionDisabled, forKey: .autocorrectionDisabled)
             try container.encodeIfPresent(textFieldStyle, forKey: .textFieldStyle)
             try container.encodeIfPresent(submitLabel, forKey: .submitLabel)
+            try container.encodeIfPresent(autoFocus, forKey: .autoFocus)
+            try container.encodeIfPresent(clearButton, forKey: .clearButton)
+            try Self.encodeOptionalActions(onSubmit, to: &container, forKey: .onSubmit)
 
         case .textArea(let placeholder, let bind, let minHeight, let autocorrectionDisabled):
             try container.encode("textArea", forKey: .type)
@@ -837,8 +906,44 @@ public struct AGUINode: Codable, Equatable, Sendable {
             try container.encodeIfPresent(artifactId, forKey: .artifactId)
             try container.encodeIfPresent(allowsBackForward, forKey: .allowsBackForwardNavigationGestures)
 
+        case .progressView(let label, let value, let valueBind, let total, let progressStyle, let tint):
+            try container.encode("progressView", forKey: .type)
+            try container.encodeIfPresent(label, forKey: .label)
+            try container.encodeIfPresent(value, forKey: .value)
+            try container.encodeIfPresent(valueBind, forKey: .valueBind)
+            try container.encodeIfPresent(total, forKey: .total)
+            try container.encodeIfPresent(progressStyle, forKey: .progressStyle)
+            try container.encodeIfPresent(tint, forKey: .tint)
+
         case .unknown(let type):
             try container.encode(type, forKey: .type)
+        }
+    }
+
+    private static func decodeOptionalActions(
+        from container: KeyedDecodingContainer<CodingKeys>,
+        forKey key: CodingKeys
+    ) throws -> [AGUIAction]? {
+        guard container.contains(key) else { return nil }
+        if let list = try? container.decode([AGUIAction].self, forKey: key) {
+            return list
+        }
+        if let single = try? container.decode(AGUIAction.self, forKey: key) {
+            return [single]
+        }
+        return try container.decode([AGUIAction].self, forKey: key)
+    }
+
+    private static func encodeOptionalActions(
+        _ actions: [AGUIAction]?,
+        to container: inout KeyedEncodingContainer<CodingKeys>,
+        forKey key: CodingKeys
+    ) throws {
+        guard let actions, !actions.isEmpty else { return }
+        if actions.count == 1, let first = actions.first {
+            try container.encode(first, forKey: key)
+        } else {
+            try container.encode(actions, forKey: key)
         }
     }
 }

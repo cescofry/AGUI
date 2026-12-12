@@ -3,6 +3,8 @@ import Foundation
 /// Composable actions triggered by interactive views, lifecycle hooks, timers, or JavaScript binders.
 public indirect enum AGUIAction: Codable, Equatable, Sendable {
     case setState(key: String, value: AGUIValue)
+    case setAppState(key: String, value: AGUIValue)
+    case removeAppState(key: String)
     case increment(key: String, amount: AGUIValue?)
     case toggle(key: String)
     case resetState
@@ -51,6 +53,15 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
             let key = try container.decode(String.self, forKey: .key)
             let value = try container.decode(AGUIValue.self, forKey: .value)
             self = .setState(key: key, value: value)
+
+        case "setAppState":
+            let key = try container.decode(String.self, forKey: .key)
+            let value = try container.decode(AGUIValue.self, forKey: .value)
+            self = .setAppState(key: key, value: value)
+
+        case "removeAppState":
+            let key = try container.decode(String.self, forKey: .key)
+            self = .removeAppState(key: key)
 
         case "increment":
             let key = try container.decode(String.self, forKey: .key)
@@ -134,6 +145,15 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
             try container.encode("setState", forKey: .type)
             try container.encode(key, forKey: .key)
             try container.encode(value, forKey: .value)
+
+        case .setAppState(let key, let value):
+            try container.encode("setAppState", forKey: .type)
+            try container.encode(key, forKey: .key)
+            try container.encode(value, forKey: .value)
+
+        case .removeAppState(let key):
+            try container.encode("removeAppState", forKey: .type)
+            try container.encode(key, forKey: .key)
 
         case .increment(let key, let amount):
             try container.encode("increment", forKey: .type)

@@ -13,10 +13,16 @@ struct AGUINodeView: View {
         if let condition = node.visibleWhen, !store.evaluateCondition(condition) {
             EmptyView()
         } else {
-            let resolvedStyle = document.resolvedStyle(for: node)
+            let resolvedStyle = document.resolvedStyle(for: node, store: store)
             let isDisabled = node.disabledWhen.map { store.evaluateCondition($0) } ?? false
             renderKind(resolvedStyle: resolvedStyle)
                 .aguiStyle(resolvedStyle)
+                .modifier(OptionalTapActionModifier(
+                    actions: node.onTap,
+                    isDisabled: isDisabled,
+                    store: store,
+                    actionContext: actionContext
+                ))
                 .disabled(isDisabled)
         }
     }
@@ -122,7 +128,10 @@ struct AGUINodeView: View {
             let autocapitalization,
             let autocorrectionDisabled,
             let textFieldStyle,
-            let submitLabel
+            let submitLabel,
+            let autoFocus,
+            let clearButton,
+            let onSubmit
         ):
             AGUITextFieldView(
                 placeholder: placeholder,
@@ -134,8 +143,12 @@ struct AGUINodeView: View {
                 autocorrectionDisabled: autocorrectionDisabled,
                 textFieldStyle: textFieldStyle,
                 submitLabel: submitLabel,
+                autoFocus: autoFocus,
+                clearButton: clearButton,
+                onSubmit: onSubmit,
                 style: resolvedStyle,
-                store: store
+                store: store,
+                actionContext: actionContext
             )
 
         case .textArea(let placeholder, let bind, let minHeight, let autocorrectionDisabled):
@@ -213,6 +226,17 @@ struct AGUINodeView: View {
                 store: store
             )
 
+        case .progressView(let label, let value, let valueBind, let total, let progressStyle, let tint):
+            AGUIProgressView(
+                label: label,
+                value: value,
+                valueBind: valueBind,
+                total: total,
+                progressStyle: progressStyle,
+                tint: tint,
+                store: store
+            )
+
         case .unknown(let type):
             HStack(spacing: 8) {
                 Image(systemName: "exclamationmark.triangle.fill")
@@ -240,6 +264,27 @@ struct AGUINodeView: View {
                 actionContext: actionContext,
                 resourceBundle: resourceBundle
             )
+        }
+    }
+}
+
+private struct OptionalTapActionModifier: ViewModifier {
+    let actions: [AGUIAction]?
+    let isDisabled: Bool
+    let store: AGUIStateStore
+    let actionContext: AGUIActionExecutionContext
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let actions, !actions.isEmpty {
+            content
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    guard !isDisabled else { return }
+                    store.execute(actions, context: actionContext)
+                }
+        } else {
+            content
         }
     }
 }

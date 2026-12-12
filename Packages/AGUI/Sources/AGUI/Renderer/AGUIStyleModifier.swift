@@ -16,9 +16,11 @@ public struct AGUIStyleModifier: ViewModifier {
             .modifier(FixedFrameModifier(style: style))
             .modifier(FlexibleFrameModifier(style: style))
             .modifier(BackgroundModifier(style: style))
-            .modifier(ClipShapeModifier(cornerRadius: style.cornerRadius))
+            .modifier(ClipShapeModifier(style: style))
             .modifier(BorderModifier(style: style))
+            .modifier(ShadowModifier(shadow: style.shadow))
             .modifier(OpacityModifier(opacity: style.opacity))
+            .modifier(IgnoresSafeAreaModifier(ignoresSafeArea: style.ignoresSafeArea))
     }
 }
 
@@ -109,10 +111,19 @@ private struct BackgroundModifier: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         if let token = style.backgroundColor, let color = AGUIColorParser.color(from: token) {
-            if let radius = style.cornerRadius {
-                content.background(color, in: RoundedRectangle(cornerRadius: CGFloat(radius)))
-            } else {
-                content.background(color)
+            switch style.clipShape {
+            case .circle:
+                content.background(color, in: Circle())
+            case .capsule:
+                content.background(color, in: Capsule())
+            case .roundedRectangle:
+                content.background(color, in: RoundedRectangle(cornerRadius: CGFloat(style.cornerRadius ?? 0)))
+            case .none:
+                if let radius = style.cornerRadius {
+                    content.background(color, in: RoundedRectangle(cornerRadius: CGFloat(radius)))
+                } else {
+                    content.background(color)
+                }
             }
         } else {
             content
@@ -121,14 +132,23 @@ private struct BackgroundModifier: ViewModifier {
 }
 
 private struct ClipShapeModifier: ViewModifier {
-    let cornerRadius: Double?
+    let style: AGUIStyle
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if let radius = cornerRadius {
-            content.clipShape(RoundedRectangle(cornerRadius: CGFloat(radius)))
-        } else {
-            content
+        switch style.clipShape {
+        case .circle:
+            content.clipShape(Circle())
+        case .capsule:
+            content.clipShape(Capsule())
+        case .roundedRectangle:
+            content.clipShape(RoundedRectangle(cornerRadius: CGFloat(style.cornerRadius ?? 0)))
+        case .none:
+            if let radius = style.cornerRadius {
+                content.clipShape(RoundedRectangle(cornerRadius: CGFloat(radius)))
+            } else {
+                content
+            }
         }
     }
 }
@@ -139,9 +159,36 @@ private struct BorderModifier: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         if let token = style.borderColor, let color = AGUIColorParser.color(from: token) {
-            content.overlay(
-                RoundedRectangle(cornerRadius: CGFloat(style.cornerRadius ?? 0))
-                    .stroke(color, lineWidth: CGFloat(style.borderWidth ?? 1))
+            let lineWidth = CGFloat(style.borderWidth ?? 1)
+            switch style.clipShape {
+            case .circle:
+                content.overlay(Circle().stroke(color, lineWidth: lineWidth))
+            case .capsule:
+                content.overlay(Capsule().stroke(color, lineWidth: lineWidth))
+            case .roundedRectangle, .none:
+                content.overlay(
+                    RoundedRectangle(cornerRadius: CGFloat(style.cornerRadius ?? 0))
+                        .stroke(color, lineWidth: lineWidth)
+                )
+            }
+        } else {
+            content
+        }
+    }
+}
+
+private struct ShadowModifier: ViewModifier {
+    let shadow: AGUIShadow?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let shadow {
+            let color = shadow.color.flatMap { AGUIColorParser.color(from: $0) } ?? Color.black.opacity(0.14)
+            content.shadow(
+                color: color,
+                radius: CGFloat(max(shadow.radius, 0)),
+                x: CGFloat(shadow.x ?? 0),
+                y: CGFloat(shadow.y ?? 0)
             )
         } else {
             content
@@ -156,6 +203,19 @@ private struct OpacityModifier: ViewModifier {
     func body(content: Content) -> some View {
         if let opacity {
             content.opacity(opacity)
+        } else {
+            content
+        }
+    }
+}
+
+private struct IgnoresSafeAreaModifier: ViewModifier {
+    let ignoresSafeArea: AGUIIgnoresSafeArea?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let ignoresSafeArea, !ignoresSafeArea.edges.isEmpty {
+            content.ignoresSafeArea(.all, edges: ignoresSafeArea.swiftUIEdgeSet)
         } else {
             content
         }

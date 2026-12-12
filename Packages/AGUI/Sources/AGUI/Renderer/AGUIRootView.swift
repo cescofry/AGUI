@@ -19,6 +19,7 @@ public struct AGUIRootView: View {
         navigationTitle: String? = nil,
         sourceURL: URL? = nil,
         activationInput: [String: AGUIValue] = [:],
+        appState: AGUIAppStateStore? = nil,
         navigationController: AGUINavigationController? = nil,
         actionRegistry: AGUIActionRegistry? = nil,
         onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)? = nil,
@@ -35,10 +36,12 @@ public struct AGUIRootView: View {
 
         var seededState = document.state
         seededState["$input"] = .object(activationInput)
+        let resolvedAppState = appState ?? AGUIAppStateStore(document: document)
         self._store = State(
             initialValue: AGUIStateStore(
                 initialValues: seededState,
                 bindings: document.bindings,
+                appState: resolvedAppState,
                 onJavaScriptLog: onJavaScriptLog
             )
         )
@@ -102,9 +105,34 @@ public struct AGUIRootView: View {
         }
 
         if let navigationTitle {
-            content.navigationTitle(store.interpolate(navigationTitle))
+            content
+                .navigationTitle(store.interpolate(navigationTitle))
+                .modifier(AGUINavigationBarDisplayModifier(mode: document.navigationBarDisplayMode))
         } else {
             content
+                .modifier(AGUINavigationBarDisplayModifier(mode: document.navigationBarDisplayMode))
         }
+    }
+}
+
+private struct AGUINavigationBarDisplayModifier: ViewModifier {
+    let mode: AGUINavigationBarDisplayMode?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        switch mode {
+        case .inline:
+            content.navigationBarTitleDisplayMode(.inline)
+        case .large:
+            content.navigationBarTitleDisplayMode(.large)
+        case .hidden:
+            content.toolbar(.hidden, for: .navigationBar)
+        case .automatic, .none:
+            content
+        }
+        #else
+        content
+        #endif
     }
 }

@@ -14,6 +14,7 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
     private let rootAccessory: () -> RootAccessory
 
     @State private var navigationController: AGUINavigationController
+    @State private var appStateStore: AGUIAppStateStore
 
     public init(
         document: AGUIDocument,
@@ -38,6 +39,9 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
         self._navigationController = State(
             initialValue: AGUINavigationController(onRootDismiss: onDismiss)
         )
+        self._appStateStore = State(
+            initialValue: AGUIAppStateStore(document: document)
+        )
     }
 
     public var body: some View {
@@ -47,6 +51,7 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
                 titleOverride: nil,
                 sourceURL: sourceURL,
                 activationInput: activationInput,
+                appState: appStateStore,
                 navigationController: navigationController,
                 actionRegistry: actionRegistry,
                 onJavaScriptLog: onJavaScriptLog,
@@ -67,6 +72,7 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
             .navigationDestination(for: AGUINavigationRoute.self) { route in
                 AGUIRouteDestinationView(
                     route: route,
+                    appState: appStateStore,
                     navigationController: navigationController,
                     networkController: networkController,
                     actionRegistry: actionRegistry,
@@ -78,6 +84,7 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
         .sheet(item: $navigationController.presentedModal) { modalRoute in
             AGUIModalHostView(
                 rootRoute: modalRoute,
+                appState: appStateStore,
                 parentController: navigationController,
                 networkController: networkController,
                 actionRegistry: actionRegistry,
@@ -119,6 +126,7 @@ struct AGUIScreenView: View {
     let titleOverride: String?
     let sourceURL: URL?
     let activationInput: [String: AGUIValue]
+    let appState: AGUIAppStateStore?
     let navigationController: AGUINavigationController
     let actionRegistry: AGUIActionRegistry?
     let onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)?
@@ -130,6 +138,7 @@ struct AGUIScreenView: View {
             navigationTitle: titleOverride ?? document.title,
             sourceURL: sourceURL,
             activationInput: activationInput,
+            appState: appState,
             navigationController: navigationController,
             actionRegistry: actionRegistry,
             onJavaScriptLog: onJavaScriptLog,
@@ -141,6 +150,7 @@ struct AGUIScreenView: View {
 /// Routes a concrete `AGUINavigationRoute` to the corresponding destination SwiftUI view.
 private struct AGUIRouteDestinationView: View {
     let route: AGUINavigationRoute
+    let appState: AGUIAppStateStore
     let navigationController: AGUINavigationController
     let networkController: any AGUINetworkControlling
     let actionRegistry: AGUIActionRegistry?
@@ -155,6 +165,7 @@ private struct AGUIRouteDestinationView: View {
                 titleOverride: route.title,
                 sourceURL: route.sourceURL,
                 activationInput: route.input,
+                appState: appState,
                 navigationController: navigationController,
                 actionRegistry: actionRegistry,
                 onJavaScriptLog: onJavaScriptLog,
@@ -166,6 +177,7 @@ private struct AGUIRouteDestinationView: View {
                 request: request,
                 fallbackTitle: route.title,
                 activationInput: route.input,
+                appState: appState,
                 navigationController: navigationController,
                 networkController: networkController,
                 actionRegistry: actionRegistry,
@@ -204,6 +216,7 @@ private struct AGUIRouteDestinationView: View {
 /// Hosts a modally presented route inside its own dedicated `NavigationStack` and child `AGUINavigationController`.
 private struct AGUIModalHostView: View {
     let rootRoute: AGUINavigationRoute
+    let appState: AGUIAppStateStore
     let networkController: any AGUINetworkControlling
     let actionRegistry: AGUIActionRegistry?
     let onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)?
@@ -213,6 +226,7 @@ private struct AGUIModalHostView: View {
 
     init(
         rootRoute: AGUINavigationRoute,
+        appState: AGUIAppStateStore,
         parentController: AGUINavigationController,
         networkController: any AGUINetworkControlling,
         actionRegistry: AGUIActionRegistry?,
@@ -220,6 +234,7 @@ private struct AGUIModalHostView: View {
         resourceBundle: Bundle
     ) {
         self.rootRoute = rootRoute
+        self.appState = appState
         self.networkController = networkController
         self.actionRegistry = actionRegistry
         self.onJavaScriptLog = onJavaScriptLog
@@ -233,6 +248,7 @@ private struct AGUIModalHostView: View {
         NavigationStack(path: $modalController.path) {
             AGUIRouteDestinationView(
                 route: rootRoute,
+                appState: appState,
                 navigationController: modalController,
                 networkController: networkController,
                 actionRegistry: actionRegistry,
@@ -249,6 +265,7 @@ private struct AGUIModalHostView: View {
             .navigationDestination(for: AGUINavigationRoute.self) { route in
                 AGUIRouteDestinationView(
                     route: route,
+                    appState: appState,
                     navigationController: modalController,
                     networkController: networkController,
                     actionRegistry: actionRegistry,
@@ -260,6 +277,7 @@ private struct AGUIModalHostView: View {
         .sheet(item: $modalController.presentedModal) { nestedModal in
             AGUIModalHostView(
                 rootRoute: nestedModal,
+                appState: appState,
                 parentController: modalController,
                 networkController: networkController,
                 actionRegistry: actionRegistry,

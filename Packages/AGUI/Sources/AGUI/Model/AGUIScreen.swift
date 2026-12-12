@@ -49,10 +49,19 @@ public struct AGUILifecycle: Codable, Equatable, Sendable {
     }
 }
 
+/// Navigation bar presentation preference for a document or embedded screen.
+public enum AGUINavigationBarDisplayMode: String, Codable, Equatable, Sendable {
+    case automatic
+    case inline
+    case large
+    case hidden
+}
+
 /// An embedded secondary screen defined inside `AGUIDocument.screens`.
 /// Each screen owns isolated runtime state while inheriting parent document styles and artifacts.
 public struct AGUIScreen: Codable, Equatable, Sendable {
     public var title: String?
+    public var navigationBarDisplayMode: AGUINavigationBarDisplayMode?
     public var state: [String: AGUIValue]
     public var styles: [String: AGUIStyle]
     public var artifacts: [String: AGUIArtifact]
@@ -62,6 +71,7 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
 
     public init(
         title: String? = nil,
+        navigationBarDisplayMode: AGUINavigationBarDisplayMode? = nil,
         state: [String: AGUIValue] = [:],
         styles: [String: AGUIStyle] = [:],
         artifacts: [String: AGUIArtifact] = [:],
@@ -70,6 +80,7 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
         root: AGUINode
     ) {
         self.title = title
+        self.navigationBarDisplayMode = navigationBarDisplayMode
         self.state = state
         self.styles = styles
         self.artifacts = artifacts
@@ -80,6 +91,7 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case title
+        case navigationBarDisplayMode
         case state
         case styles
         case artifacts
@@ -91,6 +103,10 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.title = try container.decodeIfPresent(String.self, forKey: .title)
+        self.navigationBarDisplayMode = try container.decodeIfPresent(
+            AGUINavigationBarDisplayMode.self,
+            forKey: .navigationBarDisplayMode
+        )
         self.state = try container.decodeIfPresent([String: AGUIValue].self, forKey: .state) ?? [:]
         self.styles = try container.decodeIfPresent([String: AGUIStyle].self, forKey: .styles) ?? [:]
         self.artifacts = try container.decodeIfPresent([String: AGUIArtifact].self, forKey: .artifacts) ?? [:]
@@ -102,6 +118,7 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encodeIfPresent(title, forKey: .title)
+        try container.encodeIfPresent(navigationBarDisplayMode, forKey: .navigationBarDisplayMode)
         if !state.isEmpty {
             try container.encode(state, forKey: .state)
         }

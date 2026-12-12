@@ -35,15 +35,18 @@ public struct AGUIJavaScriptLogEntry: Equatable, Identifiable, Sendable {
 /// Structured output returned by evaluating a JavaScript binder or imperative JS action.
 public struct AGUIJavaScriptResult: Equatable, Sendable {
     public var stateUpdates: [String: AGUIValue]
+    public var appStateUpdates: [String: AGUIValue]
     public var actions: [AGUIAction]
     public var errorMessage: String?
 
     public init(
         stateUpdates: [String: AGUIValue] = [:],
+        appStateUpdates: [String: AGUIValue] = [:],
         actions: [AGUIAction] = [],
         errorMessage: String? = nil
     ) {
         self.stateUpdates = stateUpdates
+        self.appStateUpdates = appStateUpdates
         self.actions = actions
         self.errorMessage = errorMessage
     }
@@ -167,6 +170,7 @@ public final class AGUIJavaScriptEngine {
 
     private struct JSStructuredPayload: Decodable {
         let state: [String: AGUIValue]?
+        let appState: [String: AGUIValue]?
         let action: AGUIAction?
         let actions: [AGUIAction]?
     }
@@ -218,6 +222,7 @@ public final class AGUIJavaScriptEngine {
             }
             return AGUIJavaScriptResult(
                 stateUpdates: payload.state ?? [:],
+                appStateUpdates: payload.appState ?? [:],
                 actions: resolvedActions
             )
         } catch {

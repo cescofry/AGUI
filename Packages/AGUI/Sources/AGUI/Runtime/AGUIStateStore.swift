@@ -8,6 +8,7 @@ public final class AGUIStateStore {
     private static let maxJavaScriptLogEntries = 100
 
     public private(set) var values: [String: AGUIValue]
+    public let appState: AGUIAppStateStore
     public private(set) var activationInput: [String: AGUIValue] = [:]
     public private(set) var isActive: Bool = false
     public private(set) var bindings: [AGUIBinding]
@@ -18,6 +19,7 @@ public final class AGUIStateStore {
     private let initialValues: [String: AGUIValue]
     @ObservationIgnored private let jsEngine: AGUIJavaScriptEngine
     @ObservationIgnored private let timerScheduler = AGUITimerScheduler()
+    @ObservationIgnored private var appStateObserverID: UUID?
     @ObservationIgnored private var activeContext: AGUIActionExecutionContext = AGUIActionExecutionContext()
     @ObservationIgnored private var isEvaluatingBindings: Bool = false
     @ObservationIgnored private var pendingChangedKeys: Set<String> = []
@@ -25,15 +27,29 @@ public final class AGUIStateStore {
     public init(
         initialValues: [String: AGUIValue] = [:],
         bindings: [AGUIBinding] = [],
+        appState: AGUIAppStateStore? = nil,
         onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)? = nil
     ) {
         self.values = initialValues
         self.initialValues = initialValues
         self.bindings = bindings
+        let resolvedAppState = appState ?? AGUIAppStateStore()
+        self.appState = resolvedAppState
         self.onJavaScriptLog = onJavaScriptLog
         self.jsEngine = AGUIJavaScriptEngine()
         self.jsEngine.logHandler = { [weak self] entry in
             self?.recordJavaScriptLog(entry)
+        }
+        self.appStateObserverID = resolvedAppState.addObserver { [weak self] changedKeys in
+            guard let self else { return }
+            let prefixed = Set(changedKeys.map { "$app.\($0)" })
+            self.notifyStateChanged(prefixed)
+        }
+    }
+
+    deinit {
+        if let appStateObserverID {
+            appState.removeObserver(appStateObserverID)
         }
     }
 
@@ -42,8 +58,20 @@ public final class AGUIStateStore {
     }
 
     public subscript(key: String) -> AGUIValue? {
-        get { values[key] }
+        get {
+            if key == "$app" {
+                return .object(appState.values)
+            }
+            if let appKey = Self.appStateKey(from: key) {
+                return appState[appKey]
+            }
+            return values[key]
+        }
         set {
+            if let appKey = Self.appStateKey(from: key) {
+                appState[appKey] = newValue
+                return
+            }
             guard values[key] != newValue else { return }
             values[key] = newValue
             notifyStateChanged([key])
@@ -51,6 +79,10 @@ public final class AGUIStateStore {
     }
 
     public func set(_ key: String, to value: AGUIValue) {
+        if let appKey = Self.appStateKey(from: key) {
+            appState.set(appKey, to: value)
+            return
+        }
         guard values[key] != value else { return }
         values[key] = value
         notifyStateChanged([key])
@@ -59,11 +91,17 @@ public final class AGUIStateStore {
     /// Merges multiple state updates in one pass, skipping keys whose value did not change.
     public func merge(_ updates: [String: AGUIValue]) {
         var changed: Set<String> = []
+        var appUpdates: [String: AGUIValue] = [:]
         for (key, value) in updates {
-            if values[key] != value {
+            if let appKey = Self.appStateKey(from: key) {
+                appUpdates[appKey] = value
+            } else if values[key] != value {
                 values[key] = value
                 changed.insert(key)
             }
+        }
+        if !appUpdates.isEmpty {
+            appState.merge(appUpdates)
         }
         if !changed.isEmpty {
             notifyStateChanged(changed)
@@ -75,10 +113,17 @@ public final class AGUIStateStore {
         self.bindings = newBindings
     }
 
-    /// Looks up a value by exact top-level key or dot-separated path (e.g. `"submission.email"`, `"items.0.title"`).
+    /// Looks up a value by exact top-level key or dot-separated path (e.g. `"submission.email"`, `"items.0.title"`, `"$app.savedHome.name"`).
     public func value(forPath path: String) -> AGUIValue? {
         let trimmed = path.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
+
+        if trimmed == "$app" {
+            return .object(appState.values)
+        }
+        if let appPath = Self.appStateKey(from: trimmed) {
+            return appState.value(forPath: appPath)
+        }
 
         if let direct = values[trimmed] {
             return direct
@@ -96,6 +141,10 @@ public final class AGUIStateStore {
     }
 
     public func increment(_ key: String, by amount: AGUIValue? = nil) {
+        if let appKey = Self.appStateKey(from: key) {
+            appState.increment(appKey, by: amount)
+            return
+        }
         let delta = amount ?? .int(1)
         let newValue: AGUIValue
         switch (values[key], delta) {
@@ -114,6 +163,10 @@ public final class AGUIStateStore {
     }
 
     public func toggle(_ key: String) {
+        if let appKey = Self.appStateKey(from: key) {
+            appState.toggle(appKey)
+            return
+        }
         let current = values[key]?.boolValue ?? false
         let newValue = AGUIValue.bool(!current)
         guard values[key] != newValue else { return }
@@ -275,6 +328,12 @@ public final class AGUIStateStore {
         case .setState(let key, let value):
             set(key, to: value)
 
+        case .setAppState(let key, let value):
+            appState.set(key, to: value)
+
+        case .removeAppState(let key):
+            appState.remove(key)
+
         case .increment(let key, let amount):
             increment(key, by: amount)
 
@@ -365,9 +424,12 @@ public final class AGUIStateStore {
 
     private func stateSnapshotExcludingInternal() -> [String: AGUIValue] {
         var snapshot: [String: AGUIValue] = [:]
-        snapshot.reserveCapacity(values.count)
-        for (key, value) in values where key != "$input" {
+        snapshot.reserveCapacity(values.count + (appState.values.isEmpty ? 0 : 1))
+        for (key, value) in values where key != "$input" && key != "$app" {
             snapshot[key] = value
+        }
+        if !appState.values.isEmpty {
+            snapshot["$app"] = .object(appState.values)
         }
         return snapshot
     }
@@ -401,6 +463,9 @@ public final class AGUIStateStore {
             outputKey: output
         )
 
+        if !result.appStateUpdates.isEmpty {
+            appState.merge(result.appStateUpdates)
+        }
         if !result.stateUpdates.isEmpty {
             merge(result.stateUpdates)
         }
@@ -473,11 +538,17 @@ public final class AGUIStateStore {
                     outputKey: outputKey
                 )
 
+                var appUpdates = result.appStateUpdates
                 for (key, value) in result.stateUpdates {
-                    if values[key] != value {
+                    if let appKey = Self.appStateKey(from: key) {
+                        appUpdates[appKey] = value
+                    } else if values[key] != value {
                         values[key] = value
                         nextChanged.insert(key)
                     }
+                }
+                if !appUpdates.isEmpty {
+                    appState.merge(appUpdates)
                 }
                 if !result.actions.isEmpty {
                     queuedActions.append(contentsOf: result.actions)
@@ -510,14 +581,27 @@ public final class AGUIStateStore {
         }
     }
 
+    private static func appStateKey(from key: String) -> String? {
+        guard key.hasPrefix("$app.") else { return nil }
+        let stripped = String(key.dropFirst(5))
+        return stripped.isEmpty ? nil : stripped
+    }
+
     private static func inputsMatch(_ inputs: [String], changedKeys: Set<String>) -> Bool {
         for input in inputs {
             if changedKeys.contains(input) {
                 return true
             }
-            if let rootKey = input.split(separator: ".").first,
-               changedKeys.contains(String(rootKey)) {
-                return true
+            if input == "$app" {
+                if changedKeys.contains(where: { $0.hasPrefix("$app.") }) {
+                    return true
+                }
+                continue
+            }
+            for changed in changedKeys {
+                if input.hasPrefix(changed + ".") {
+                    return true
+                }
             }
         }
         return false

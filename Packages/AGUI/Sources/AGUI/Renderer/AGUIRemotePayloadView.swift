@@ -66,6 +66,7 @@ public struct AGUIRemotePayloadView<LoadingView: View>: View {
     public let request: AGUINetworkRequest
     public let fallbackTitle: String?
     public let activationInput: [String: AGUIValue]
+    public let appState: AGUIAppStateStore?
     public let navigationController: AGUINavigationController
     public let networkController: any AGUINetworkControlling
     public let actionRegistry: AGUIActionRegistry?
@@ -80,6 +81,7 @@ public struct AGUIRemotePayloadView<LoadingView: View>: View {
         request: AGUINetworkRequest,
         fallbackTitle: String? = nil,
         activationInput: [String: AGUIValue] = [:],
+        appState: AGUIAppStateStore? = nil,
         navigationController: AGUINavigationController,
         networkController: any AGUINetworkControlling = AGUINetworkController.shared,
         actionRegistry: AGUIActionRegistry? = nil,
@@ -90,6 +92,7 @@ public struct AGUIRemotePayloadView<LoadingView: View>: View {
         self.request = request
         self.fallbackTitle = fallbackTitle
         self.activationInput = activationInput
+        self.appState = appState
         self.navigationController = navigationController
         self.networkController = networkController
         self.actionRegistry = actionRegistry
@@ -111,6 +114,7 @@ public struct AGUIRemotePayloadView<LoadingView: View>: View {
                     titleOverride: fallbackTitle,
                     sourceURL: finalURL,
                     activationInput: activationInput,
+                    appState: appState,
                     navigationController: navigationController,
                     actionRegistry: actionRegistry,
                     onJavaScriptLog: onJavaScriptLog,
@@ -149,6 +153,7 @@ public extension AGUIRemotePayloadView where LoadingView == AGUIDefaultRemoteLoa
         request: AGUINetworkRequest,
         fallbackTitle: String? = nil,
         activationInput: [String: AGUIValue] = [:],
+        appState: AGUIAppStateStore? = nil,
         navigationController: AGUINavigationController,
         networkController: any AGUINetworkControlling = AGUINetworkController.shared,
         actionRegistry: AGUIActionRegistry? = nil,
@@ -159,6 +164,7 @@ public extension AGUIRemotePayloadView where LoadingView == AGUIDefaultRemoteLoa
             request: request,
             fallbackTitle: fallbackTitle,
             activationInput: activationInput,
+            appState: appState,
             navigationController: navigationController,
             networkController: networkController,
             actionRegistry: actionRegistry,

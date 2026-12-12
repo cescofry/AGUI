@@ -71,8 +71,14 @@ struct AGUITextFieldView: View {
     let autocorrectionDisabled: Bool?
     let textFieldStyle: AGUITextFieldStyleToken?
     let submitLabel: AGUISubmitLabel?
+    let autoFocus: Bool?
+    let clearButton: Bool?
+    let onSubmit: [AGUIAction]?
     let style: AGUIStyle
     let store: AGUIStateStore
+    let actionContext: AGUIActionExecutionContext
+
+    @FocusState private var isFocused: Bool
 
     private var effectiveStyle: AGUITextFieldStyleToken {
         if let textFieldStyle {
@@ -89,12 +95,48 @@ struct AGUITextFieldView: View {
         let resolvedLabel = label.map { store.interpolate($0) }
         let binding = store.stringBinding(for: bind)
 
-        field(label: resolvedLabel, placeholder: resolvedPlaceholder, binding: binding)
+        fieldContainer(label: resolvedLabel, placeholder: resolvedPlaceholder, binding: binding)
+            .onAppear {
+                if autoFocus == true {
+                    Task { @MainActor in
+                        isFocused = true
+                    }
+                }
+            }
+    }
+
+    @ViewBuilder
+    private func fieldContainer(label: String?, placeholder: String, binding: Binding<String>) -> some View {
+        let input = field(label: label, placeholder: placeholder, binding: binding)
+            .focused($isFocused)
             .modifier(AGUITextFieldStyleModifier(token: effectiveStyle))
             .modifier(AGUIKeyboardTypeModifier(keyboardType: keyboardType))
             .modifier(AGUIAutocapitalizationModifier(autocapitalization: autocapitalization))
             .modifier(OptionalAutocorrectionModifier(disabled: autocorrectionDisabled))
             .modifier(OptionalSubmitLabelModifier(submitLabel: submitLabel))
+            .onSubmit {
+                if let onSubmit, !onSubmit.isEmpty {
+                    store.execute(onSubmit, context: actionContext)
+                }
+            }
+
+        if clearButton == true {
+            HStack(spacing: 6) {
+                input
+                if !binding.wrappedValue.isEmpty {
+                    Button {
+                        binding.wrappedValue = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Clear")
+                }
+            }
+        } else {
+            input
+        }
     }
 
     @ViewBuilder
@@ -381,6 +423,58 @@ struct AGUILinkView: View {
     }
 }
 
+// MARK: - ProgressView
+
+struct AGUIProgressView: View {
+    let label: String?
+    let value: Double?
+    let valueBind: String?
+    let total: Double?
+    let progressStyle: AGUIProgressStyleToken?
+    let tint: String?
+    let store: AGUIStateStore
+
+    private var resolvedValue: Double? {
+        if let valueBind {
+            return store.value(forPath: valueBind)?.doubleValue
+        }
+        return value
+    }
+
+    private var resolvedTotal: Double {
+        let raw = total ?? 1.0
+        return raw > 0 ? raw : 1.0
+    }
+
+    var body: some View {
+        let resolvedLabel = label.map { store.interpolate($0) }
+        let resolvedTint = tint.flatMap { AGUIColorParser.color(from: store.interpolate($0)) }
+
+        progressControl(label: resolvedLabel)
+            .modifier(AGUIProgressStyleModifier(token: progressStyle))
+            .modifier(OptionalTintModifier(color: resolvedTint))
+    }
+
+    @ViewBuilder
+    private func progressControl(label: String?) -> some View {
+        if let current = resolvedValue {
+            let maxTotal = resolvedTotal
+            let clamped = min(max(current, 0), maxTotal)
+            if let label, !label.isEmpty {
+                ProgressView(label, value: clamped, total: maxTotal)
+            } else {
+                ProgressView(value: clamped, total: maxTotal)
+            }
+        } else {
+            if let label, !label.isEmpty {
+                ProgressView(label)
+            } else {
+                ProgressView()
+            }
+        }
+    }
+}
+
 // MARK: - Supporting Style & Input Modifiers
 
 private struct AGUIToggleStyleModifier: ViewModifier {
@@ -580,6 +674,35 @@ private struct AGUIDatePickerStyleModifier: ViewModifier {
             #endif
         case .automatic, .none:
             content.datePickerStyle(.automatic)
+        }
+    }
+}
+
+private struct AGUIProgressStyleModifier: ViewModifier {
+    let token: AGUIProgressStyleToken?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        switch token {
+        case .linear:
+            content.progressViewStyle(.linear)
+        case .circular:
+            content.progressViewStyle(.circular)
+        case .automatic, .none:
+            content.progressViewStyle(.automatic)
+        }
+    }
+}
+
+private struct OptionalTintModifier: ViewModifier {
+    let color: Color?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let color {
+            content.tint(color)
+        } else {
+            content
         }
     }
 }

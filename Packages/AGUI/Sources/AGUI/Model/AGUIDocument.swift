@@ -2,14 +2,17 @@ import Foundation
 
 /// Top-level JSON payload defining an AGUI application or screen.
 public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
-    public static let currentSchemaVersion = "0.2"
+    public static let currentSchemaVersion = "0.3"
 
     public var schemaVersion: String
     public var id: String
     public var title: String
     public var description: String?
     public var icon: String?
+    public var navigationBarDisplayMode: AGUINavigationBarDisplayMode?
     public var state: [String: AGUIValue]
+    public var appState: [String: AGUIValue]
+    public var persistedAppStateKeys: [String]
     public var styles: [String: AGUIStyle]
     public var artifacts: [String: AGUIArtifact]
     public var screens: [String: AGUIScreen]
@@ -23,7 +26,10 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         title: String,
         description: String? = nil,
         icon: String? = nil,
+        navigationBarDisplayMode: AGUINavigationBarDisplayMode? = nil,
         state: [String: AGUIValue] = [:],
+        appState: [String: AGUIValue] = [:],
+        persistedAppStateKeys: [String] = [],
         styles: [String: AGUIStyle] = [:],
         artifacts: [String: AGUIArtifact] = [:],
         screens: [String: AGUIScreen] = [:],
@@ -36,7 +42,10 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         self.title = title
         self.description = description
         self.icon = icon
+        self.navigationBarDisplayMode = navigationBarDisplayMode
         self.state = state
+        self.appState = appState
+        self.persistedAppStateKeys = persistedAppStateKeys
         self.styles = styles
         self.artifacts = artifacts
         self.screens = screens
@@ -51,7 +60,10 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         case title
         case description
         case icon
+        case navigationBarDisplayMode
         case state
+        case appState
+        case persistedAppStateKeys
         case styles
         case artifacts
         case screens
@@ -67,7 +79,13 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         self.title = try container.decode(String.self, forKey: .title)
         self.description = try container.decodeIfPresent(String.self, forKey: .description)
         self.icon = try container.decodeIfPresent(String.self, forKey: .icon)
+        self.navigationBarDisplayMode = try container.decodeIfPresent(
+            AGUINavigationBarDisplayMode.self,
+            forKey: .navigationBarDisplayMode
+        )
         self.state = try container.decodeIfPresent([String: AGUIValue].self, forKey: .state) ?? [:]
+        self.appState = try container.decodeIfPresent([String: AGUIValue].self, forKey: .appState) ?? [:]
+        self.persistedAppStateKeys = try container.decodeIfPresent([String].self, forKey: .persistedAppStateKeys) ?? []
         self.styles = try container.decodeIfPresent([String: AGUIStyle].self, forKey: .styles) ?? [:]
         self.artifacts = try container.decodeIfPresent([String: AGUIArtifact].self, forKey: .artifacts) ?? [:]
         self.screens = try container.decodeIfPresent([String: AGUIScreen].self, forKey: .screens) ?? [:]
@@ -83,8 +101,15 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         try container.encode(title, forKey: .title)
         try container.encodeIfPresent(description, forKey: .description)
         try container.encodeIfPresent(icon, forKey: .icon)
+        try container.encodeIfPresent(navigationBarDisplayMode, forKey: .navigationBarDisplayMode)
         if !state.isEmpty {
             try container.encode(state, forKey: .state)
+        }
+        if !appState.isEmpty {
+            try container.encode(appState, forKey: .appState)
+        }
+        if !persistedAppStateKeys.isEmpty {
+            try container.encode(persistedAppStateKeys, forKey: .persistedAppStateKeys)
         }
         if !styles.isEmpty {
             try container.encode(styles, forKey: .styles)
@@ -104,6 +129,11 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
 
     /// Resolves named styles (`node.style`, `node.styles`) and `node.inlineStyle` in left-to-right precedence order.
     public func resolvedStyle(for node: AGUINode) -> AGUIStyle {
+        resolvedStyle(for: node, store: nil)
+    }
+
+    /// Resolves named styles, inline styles, conditional `styleWhen` entries, and interpolated color tokens against `store`.
+    public func resolvedStyle(for node: AGUINode, store: AGUIStateStore?) -> AGUIStyle {
         var resolved = AGUIStyle()
         if let styleName = node.style, let named = styles[styleName] {
             resolved = resolved.merged(with: named)
@@ -118,11 +148,43 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         if let inline = node.inlineStyle {
             resolved = resolved.merged(with: inline)
         }
+        if let store, let conditionalStyles = node.styleWhen {
+            for conditional in conditionalStyles where store.evaluateCondition(conditional.condition) {
+                if let styleName = conditional.style, let named = styles[styleName] {
+                    resolved = resolved.merged(with: named)
+                }
+                if let styleNames = conditional.styles {
+                    for name in styleNames {
+                        if let named = styles[name] {
+                            resolved = resolved.merged(with: named)
+                        }
+                    }
+                }
+                if let inline = conditional.inlineStyle {
+                    resolved = resolved.merged(with: inline)
+                }
+            }
+        }
+        if let store {
+            if let fg = resolved.foregroundColor, fg.contains("{{") {
+                resolved.foregroundColor = store.interpolate(fg)
+            }
+            if let bg = resolved.backgroundColor, bg.contains("{{") {
+                resolved.backgroundColor = store.interpolate(bg)
+            }
+            if let border = resolved.borderColor, border.contains("{{") {
+                resolved.borderColor = store.interpolate(border)
+            }
+            if var shadow = resolved.shadow, let shadowColor = shadow.color, shadowColor.contains("{{") {
+                shadow.color = store.interpolate(shadowColor)
+                resolved.shadow = shadow
+            }
+        }
         return resolved
     }
 
     /// Materializes an embedded screen from `screens[screenId]` into a standalone `AGUIDocument`
-    /// with isolated state while inheriting and merging styles, artifacts, and sibling screens.
+    /// with isolated state while inheriting and merging styles, artifacts, app state metadata, and sibling screens.
     public func makeScreenDocument(screenId: String) -> AGUIDocument? {
         guard let screen = screens[screenId] else { return nil }
         return AGUIDocument(
@@ -131,7 +193,10 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
             title: screen.title ?? title,
             description: nil,
             icon: icon,
+            navigationBarDisplayMode: screen.navigationBarDisplayMode ?? navigationBarDisplayMode,
             state: screen.state,
+            appState: appState,
+            persistedAppStateKeys: persistedAppStateKeys,
             styles: styles.merging(screen.styles) { _, screenStyle in screenStyle },
             artifacts: artifacts.merging(screen.artifacts) { _, screenArtifact in screenArtifact },
             screens: screens,

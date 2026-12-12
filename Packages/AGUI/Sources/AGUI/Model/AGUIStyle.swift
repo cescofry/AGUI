@@ -121,6 +121,121 @@ public enum AGUIButtonStyleToken: String, Codable, Equatable, Sendable {
     case plain
 }
 
+public enum AGUIClipShapeToken: String, Codable, Equatable, Sendable {
+    case circle
+    case capsule
+    case roundedRectangle
+}
+
+public struct AGUIShadow: Codable, Equatable, Sendable {
+    public var color: String?
+    public var radius: Double
+    public var x: Double?
+    public var y: Double?
+
+    public init(color: String? = nil, radius: Double = 8, x: Double? = nil, y: Double? = nil) {
+        self.color = color
+        self.radius = radius
+        self.x = x
+        self.y = y
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case color, radius, x, y
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.color = try container.decodeIfPresent(String.self, forKey: .color)
+        self.radius = try container.decodeIfPresent(Double.self, forKey: .radius) ?? 8
+        self.x = try container.decodeIfPresent(Double.self, forKey: .x)
+        self.y = try container.decodeIfPresent(Double.self, forKey: .y)
+    }
+}
+
+public enum AGUISafeAreaEdge: String, Codable, Equatable, Hashable, Sendable {
+    case all
+    case top
+    case bottom
+    case leading
+    case trailing
+    case horizontal
+    case vertical
+
+    public var swiftUIEdges: Edge.Set {
+        switch self {
+        case .all: return .all
+        case .top: return .top
+        case .bottom: return .bottom
+        case .leading: return .leading
+        case .trailing: return .trailing
+        case .horizontal: return .horizontal
+        case .vertical: return .vertical
+        }
+    }
+}
+
+/// Decodes either a boolean (`true` -> `.all`), a single edge string (`"top"`), or an array of edges (`["top", "bottom"]`).
+public struct AGUIIgnoresSafeArea: Codable, Equatable, Sendable {
+    public var edges: [AGUISafeAreaEdge]
+
+    public init(edges: [AGUISafeAreaEdge]) {
+        self.edges = edges
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if let flag = try? container.decode(Bool.self) {
+            self.edges = flag ? [.all] : []
+        } else if let single = try? container.decode(AGUISafeAreaEdge.self) {
+            self.edges = [single]
+        } else {
+            self.edges = try container.decode([AGUISafeAreaEdge].self)
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        if edges.isEmpty {
+            try container.encode(false)
+        } else if edges == [.all] {
+            try container.encode(true)
+        } else if edges.count == 1, let only = edges.first {
+            try container.encode(only)
+        } else {
+            try container.encode(edges)
+        }
+    }
+
+    public var swiftUIEdgeSet: Edge.Set {
+        var result: Edge.Set = []
+        for edge in edges {
+            result.formUnion(edge.swiftUIEdges)
+        }
+        return result
+    }
+}
+
+/// Conditional style overlay merged onto a node's resolved style when `condition` evaluates truthy.
+public struct AGUIConditionalStyle: Codable, Equatable, Sendable {
+    public var condition: String
+    public var style: String?
+    public var styles: [String]?
+    public var inlineStyle: AGUIStyle?
+
+    public init(
+        condition: String,
+        style: String? = nil,
+        styles: [String]? = nil,
+        inlineStyle: AGUIStyle? = nil
+    ) {
+        self.condition = condition
+        self.style = style
+        self.styles = styles
+        self.inlineStyle = inlineStyle
+    }
+}
+
 public struct AGUIPadding: Codable, Equatable, Sendable {
     public var top: Double?
     public var leading: Double?
@@ -232,8 +347,10 @@ public struct AGUIStyle: Codable, Equatable, Sendable {
     public var backgroundColor: String?
     public var padding: AGUIPadding?
     public var cornerRadius: Double?
+    public var clipShape: AGUIClipShapeToken?
     public var borderColor: String?
     public var borderWidth: Double?
+    public var shadow: AGUIShadow?
     public var width: Double?
     public var height: Double?
     public var maxWidth: AGUIDimension?
@@ -241,6 +358,7 @@ public struct AGUIStyle: Codable, Equatable, Sendable {
     public var frameAlignment: AGUIAlignment?
     public var opacity: Double?
     public var buttonStyle: AGUIButtonStyleToken?
+    public var ignoresSafeArea: AGUIIgnoresSafeArea?
 
     public init(
         font: AGUIFontToken? = nil,
@@ -250,15 +368,18 @@ public struct AGUIStyle: Codable, Equatable, Sendable {
         backgroundColor: String? = nil,
         padding: AGUIPadding? = nil,
         cornerRadius: Double? = nil,
+        clipShape: AGUIClipShapeToken? = nil,
         borderColor: String? = nil,
         borderWidth: Double? = nil,
+        shadow: AGUIShadow? = nil,
         width: Double? = nil,
         height: Double? = nil,
         maxWidth: AGUIDimension? = nil,
         maxHeight: AGUIDimension? = nil,
         frameAlignment: AGUIAlignment? = nil,
         opacity: Double? = nil,
-        buttonStyle: AGUIButtonStyleToken? = nil
+        buttonStyle: AGUIButtonStyleToken? = nil,
+        ignoresSafeArea: AGUIIgnoresSafeArea? = nil
     ) {
         self.font = font
         self.fontSize = fontSize
@@ -267,8 +388,10 @@ public struct AGUIStyle: Codable, Equatable, Sendable {
         self.backgroundColor = backgroundColor
         self.padding = padding
         self.cornerRadius = cornerRadius
+        self.clipShape = clipShape
         self.borderColor = borderColor
         self.borderWidth = borderWidth
+        self.shadow = shadow
         self.width = width
         self.height = height
         self.maxWidth = maxWidth
@@ -276,6 +399,7 @@ public struct AGUIStyle: Codable, Equatable, Sendable {
         self.frameAlignment = frameAlignment
         self.opacity = opacity
         self.buttonStyle = buttonStyle
+        self.ignoresSafeArea = ignoresSafeArea
     }
 
     /// Merges another style on top of `self`, overriding any non-nil properties.
@@ -288,15 +412,18 @@ public struct AGUIStyle: Codable, Equatable, Sendable {
             backgroundColor: override.backgroundColor ?? backgroundColor,
             padding: override.padding ?? padding,
             cornerRadius: override.cornerRadius ?? cornerRadius,
+            clipShape: override.clipShape ?? clipShape,
             borderColor: override.borderColor ?? borderColor,
             borderWidth: override.borderWidth ?? borderWidth,
+            shadow: override.shadow ?? shadow,
             width: override.width ?? width,
             height: override.height ?? height,
             maxWidth: override.maxWidth ?? maxWidth,
             maxHeight: override.maxHeight ?? maxHeight,
             frameAlignment: override.frameAlignment ?? frameAlignment,
             opacity: override.opacity ?? opacity,
-            buttonStyle: override.buttonStyle ?? buttonStyle
+            buttonStyle: override.buttonStyle ?? buttonStyle,
+            ignoresSafeArea: override.ignoresSafeArea ?? ignoresSafeArea
         )
     }
 }
