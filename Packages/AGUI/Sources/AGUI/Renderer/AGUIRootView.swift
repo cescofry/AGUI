@@ -9,6 +9,7 @@ public struct AGUIRootView: View {
     public let activationInput: [String: AGUIValue]
     public let navigationController: AGUINavigationController?
     public let networkController: any AGUINetworkControlling
+    public let permissionManager: AGUIPermissionManager
     public let actionRegistry: AGUIActionRegistry?
     public let onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)?
     public let resourceBundle: Bundle
@@ -24,6 +25,7 @@ public struct AGUIRootView: View {
         appState: AGUIAppStateStore? = nil,
         navigationController: AGUINavigationController? = nil,
         networkController: any AGUINetworkControlling = AGUINetworkController.shared,
+        permissionManager: AGUIPermissionManager = .shared,
         actionRegistry: AGUIActionRegistry? = nil,
         onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)? = nil,
         resourceBundle: Bundle = .main
@@ -34,6 +36,7 @@ public struct AGUIRootView: View {
         self.activationInput = activationInput
         self.navigationController = navigationController
         self.networkController = networkController
+        self.permissionManager = permissionManager
         self.actionRegistry = actionRegistry
         self.onJavaScriptLog = onJavaScriptLog
         self.resourceBundle = resourceBundle
@@ -70,6 +73,7 @@ public struct AGUIRootView: View {
         activationInput: [String: AGUIValue] = [:],
         navigationController: AGUINavigationController? = nil,
         networkController: any AGUINetworkControlling = AGUINetworkController.shared,
+        permissionManager: AGUIPermissionManager = .shared,
         actionRegistry: AGUIActionRegistry? = nil,
         onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)? = nil,
         resourceBundle: Bundle = .main
@@ -80,6 +84,7 @@ public struct AGUIRootView: View {
         self.activationInput = activationInput
         self.navigationController = navigationController
         self.networkController = networkController
+        self.permissionManager = permissionManager
         self.actionRegistry = actionRegistry
         self.onJavaScriptLog = onJavaScriptLog
         self.resourceBundle = resourceBundle
@@ -107,6 +112,7 @@ public struct AGUIRootView: View {
             registry: actionRegistry,
             navigation: navigationController,
             networkController: resolvedNetworkController,
+            permissionManager: permissionManager,
             activationInput: activationInput
         )
     }

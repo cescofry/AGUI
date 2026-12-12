@@ -26,6 +26,11 @@ struct ContentView: View {
                         }
                         .buttonStyle(.plain)
                         .contextMenu {
+                            if !payload.document.permissions.isEmpty {
+                                Button("Reset Permissions", systemImage: "hand.raised.slash") {
+                                    AGUIPermissionManager.shared.resetPermissions(for: payload.document.id)
+                                }
+                            }
                             if !payload.isBundled {
                                 Button("Delete Payload", systemImage: "trash", role: .destructive) {
                                     library.delete(payload)
@@ -273,8 +278,10 @@ private struct PayloadMiniAppView: View {
         }
         .sheet(isPresented: $isShowingInspector) {
             PayloadInspectorSheet(
+                document: payload.document,
                 rawJSON: payload.rawJSON,
-                session: session
+                session: session,
+                permissionManager: .shared
             )
         }
     }
@@ -285,10 +292,13 @@ private struct PayloadInspectorSheet: View {
         case json = "JSON"
         case network = "Network"
         case jsLogs = "JS Logs"
+        case permissions = "Perms"
     }
 
+    let document: AGUIDocument
     let rawJSON: String
     let session: MiniAppSession
+    let permissionManager: AGUIPermissionManager
 
     @Environment(\.dismiss) private var dismiss
     @State private var selectedTab: Tab = .json
@@ -298,9 +308,11 @@ private struct PayloadInspectorSheet: View {
         case .json:
             return tab.rawValue
         case .network:
-            return session.networkEntries.isEmpty ? tab.rawValue : "Network (\(session.networkEntries.count))"
+            return session.networkEntries.isEmpty ? tab.rawValue : "Net (\(session.networkEntries.count))"
         case .jsLogs:
             return session.jsEntries.isEmpty ? tab.rawValue : "JS (\(session.jsEntries.count))"
+        case .permissions:
+            return document.permissions.isEmpty ? tab.rawValue : "Perms (\(document.permissions.count))"
         }
     }
 
@@ -402,6 +414,60 @@ private struct PayloadInspectorSheet: View {
                                     .textSelection(.enabled)
                             }
                             .padding(.vertical, 2)
+                        }
+                    }
+
+                case .permissions:
+                    let _ = permissionManager.revision
+                    if document.permissions.isEmpty {
+                        ContentUnavailableView(
+                            "No Permissions Declared",
+                            systemImage: "hand.raised",
+                            description: Text("This mini-app has not declared any system permissions.")
+                        )
+                    } else {
+                        List {
+                            ForEach(document.permissions, id: \.type) { declaration in
+                                let miniGrant = permissionManager.miniAppGrant(
+                                    for: declaration.type,
+                                    appId: document.id
+                                )
+                                let effective = permissionManager.effectiveStatus(
+                                    for: declaration.type,
+                                    appId: document.id,
+                                    declaredPermissions: document.permissions
+                                )
+                                VStack(alignment: .leading, spacing: 6) {
+                                    HStack {
+                                        Label(declaration.type.displayTitle, systemImage: declaration.type.systemImage)
+                                            .font(.subheadline.weight(.semibold))
+                                        Spacer()
+                                        Text(effective.rawValue)
+                                            .font(.caption.monospaced().weight(.semibold))
+                                            .foregroundStyle(effective == .authorized ? .green : .secondary)
+                                    }
+                                    Text(declaration.purpose)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                    HStack {
+                                        Text("Mini-app grant: \(miniGrant.rawValue)")
+                                            .font(.caption2.monospaced())
+                                            .foregroundStyle(.tertiary)
+                                        Spacer()
+                                        if miniGrant != .notDetermined {
+                                            Button("Revoke", role: .destructive) {
+                                                permissionManager.revokePermission(
+                                                    declaration.type,
+                                                    appId: document.id
+                                                )
+                                            }
+                                            .font(.caption.weight(.semibold))
+                                            .buttonStyle(.bordered)
+                                        }
+                                    }
+                                }
+                                .padding(.vertical, 4)
+                            }
                         }
                     }
                 }

@@ -35,6 +35,19 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
         onError: [AGUIAction]?
     )
     case cancelRequest(id: String)
+    case requestPermission(
+        permission: AGUIPermissionType,
+        statusKey: String?,
+        onGranted: [AGUIAction]?,
+        onDenied: [AGUIAction]?
+    )
+    case startLocationUpdates(targetKey: String?)
+    case stopLocationUpdates
+    case fetchCurrentLocation(
+        targetKey: String?,
+        onSuccess: [AGUIAction]?,
+        onError: [AGUIAction]?
+    )
     case javascript(id: String?, inputs: [String]?, script: String, output: String?)
     case custom(name: String, payload: [String: AGUIValue]?)
     case unknown(type: String)
@@ -69,6 +82,11 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
         case cancelPrevious
         case onSuccess
         case onError
+        case permission
+        case statusKey
+        case onGranted
+        case onDenied
+        case targetKey
     }
 
     public init(from decoder: Decoder) throws {
@@ -181,6 +199,35 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
         case "cancelRequest":
             let id = try container.decode(String.self, forKey: .id)
             self = .cancelRequest(id: id)
+
+        case "requestPermission":
+            let permission = try container.decode(AGUIPermissionType.self, forKey: .permission)
+            let statusKey = try container.decodeIfPresent(String.self, forKey: .statusKey)
+            let onGranted = try Self.decodeOptionalActions(from: container, forKey: .onGranted)
+            let onDenied = try Self.decodeOptionalActions(from: container, forKey: .onDenied)
+            self = .requestPermission(
+                permission: permission,
+                statusKey: statusKey,
+                onGranted: onGranted,
+                onDenied: onDenied
+            )
+
+        case "startLocationUpdates":
+            let targetKey = try container.decodeIfPresent(String.self, forKey: .targetKey)
+            self = .startLocationUpdates(targetKey: targetKey)
+
+        case "stopLocationUpdates":
+            self = .stopLocationUpdates
+
+        case "fetchCurrentLocation":
+            let targetKey = try container.decodeIfPresent(String.self, forKey: .targetKey)
+            let onSuccess = try Self.decodeOptionalActions(from: container, forKey: .onSuccess)
+            let onError = try Self.decodeOptionalActions(from: container, forKey: .onError)
+            self = .fetchCurrentLocation(
+                targetKey: targetKey,
+                onSuccess: onSuccess,
+                onError: onError
+            )
 
         case "javascript", "js":
             let id = try container.decodeIfPresent(String.self, forKey: .id)
@@ -295,6 +342,26 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
         case .cancelRequest(let id):
             try container.encode("cancelRequest", forKey: .type)
             try container.encode(id, forKey: .id)
+
+        case .requestPermission(let permission, let statusKey, let onGranted, let onDenied):
+            try container.encode("requestPermission", forKey: .type)
+            try container.encode(permission, forKey: .permission)
+            try container.encodeIfPresent(statusKey, forKey: .statusKey)
+            try Self.encodeOptionalActions(onGranted, to: &container, forKey: .onGranted)
+            try Self.encodeOptionalActions(onDenied, to: &container, forKey: .onDenied)
+
+        case .startLocationUpdates(let targetKey):
+            try container.encode("startLocationUpdates", forKey: .type)
+            try container.encodeIfPresent(targetKey, forKey: .targetKey)
+
+        case .stopLocationUpdates:
+            try container.encode("stopLocationUpdates", forKey: .type)
+
+        case .fetchCurrentLocation(let targetKey, let onSuccess, let onError):
+            try container.encode("fetchCurrentLocation", forKey: .type)
+            try container.encodeIfPresent(targetKey, forKey: .targetKey)
+            try Self.encodeOptionalActions(onSuccess, to: &container, forKey: .onSuccess)
+            try Self.encodeOptionalActions(onError, to: &container, forKey: .onError)
 
         case .javascript(let id, let inputs, let script, let output):
             try container.encode("javascript", forKey: .type)

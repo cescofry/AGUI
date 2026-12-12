@@ -254,17 +254,46 @@ struct AGUINodeView: View {
                 scope: actionContext.scope
             )
 
-        case .map(let latitude, let longitude, let latitudeDelta, let longitudeDelta, let markers, let mapStyle, let interactionModes):
+        case .map(
+            let latitude,
+            let longitude,
+            let latitudeDelta,
+            let longitudeDelta,
+            let markers,
+            let markersBind,
+            let polylines,
+            let polylinesBind,
+            let mapStyle,
+            let interactionModes,
+            let cameraMode,
+            let regionBind,
+            let showsUserLocation,
+            let showsUserLocationButton,
+            let showsCompass,
+            let bottomInset
+        ):
             AGUIMapView(
                 latitude: latitude,
                 longitude: longitude,
                 latitudeDelta: latitudeDelta,
                 longitudeDelta: longitudeDelta,
                 markers: markers,
+                markersBind: markersBind,
+                polylines: polylines,
+                polylinesBind: polylinesBind,
                 mapStyle: mapStyle,
                 interactionModes: interactionModes,
+                cameraMode: cameraMode,
+                regionBind: regionBind,
+                showsUserLocation: showsUserLocation,
+                showsUserLocationButton: showsUserLocationButton,
+                showsCompass: showsCompass,
+                bottomInset: bottomInset,
+                document: document,
                 style: resolvedStyle,
-                store: store
+                store: store,
+                scope: actionContext.scope,
+                permissionManager: actionContext.permissionManager ?? .shared
             )
 
         case .webView(let url, let artifactId, let allowsBackForward):

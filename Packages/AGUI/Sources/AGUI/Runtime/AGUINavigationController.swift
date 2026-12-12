@@ -47,6 +47,7 @@ public struct AGUIActionExecutionContext {
     public var registry: AGUIActionRegistry?
     public var navigation: AGUINavigationController?
     public var networkController: (any AGUINetworkControlling)?
+    public var permissionManager: AGUIPermissionManager?
     public var activationInput: [String: AGUIValue]
     public var scope: AGUIEvaluationScope
 
@@ -56,6 +57,7 @@ public struct AGUIActionExecutionContext {
         registry: AGUIActionRegistry? = nil,
         navigation: AGUINavigationController? = nil,
         networkController: (any AGUINetworkControlling)? = nil,
+        permissionManager: AGUIPermissionManager? = nil,
         activationInput: [String: AGUIValue] = [:],
         scope: AGUIEvaluationScope = .empty
     ) {
@@ -64,6 +66,7 @@ public struct AGUIActionExecutionContext {
         self.registry = registry
         self.navigation = navigation
         self.networkController = networkController
+        self.permissionManager = permissionManager
         self.activationInput = activationInput
         self.scope = scope
     }

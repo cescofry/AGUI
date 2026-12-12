@@ -251,14 +251,92 @@ public enum AGUIMapInteractionMode: String, Codable, Equatable, Hashable, Sendab
     case none
 }
 
+public enum AGUIMapMarkerStyle: String, Codable, Equatable, Sendable {
+    case marker
+    case pin
+    case pill
+    case icon
+}
+
+public enum AGUIMapCameraMode: String, Codable, Equatable, Sendable {
+    case manual
+    case region
+    case fitMarkers
+    case followUser
+}
+
+public struct AGUIMapCoordinate: Codable, Equatable, Sendable {
+    public var latitude: Double
+    public var longitude: Double
+
+    public init(latitude: Double, longitude: Double) {
+        self.latitude = latitude
+        self.longitude = longitude
+    }
+}
+
+public struct AGUIMapPolyline: Codable, Equatable, Sendable {
+    public var id: String?
+    public var coordinates: [AGUIMapCoordinate]
+    public var color: String?
+    public var lineWidth: Double?
+    public var dashed: Bool?
+
+    public var resolvedID: String {
+        id ?? "polyline-\(coordinates.count)-\(coordinates.first?.latitude ?? 0)-\(coordinates.last?.longitude ?? 0)"
+    }
+
+    public init(
+        id: String? = nil,
+        coordinates: [AGUIMapCoordinate],
+        color: String? = nil,
+        lineWidth: Double? = nil,
+        dashed: Bool? = nil
+    ) {
+        self.id = id
+        self.coordinates = coordinates
+        self.color = color
+        self.lineWidth = lineWidth
+        self.dashed = dashed
+    }
+
+    public static func fromStateValues(_ values: [AGUIValue]) -> [AGUIMapPolyline] {
+        values.compactMap { entry -> AGUIMapPolyline? in
+            guard case .object(let dict) = entry,
+                  let rawCoords = dict["coordinates"]?.arrayValue else {
+                return nil
+            }
+            let coords: [AGUIMapCoordinate] = rawCoords.compactMap { item in
+                guard case .object(let c) = item,
+                      let lat = c["latitude"]?.doubleValue ?? c["lat"]?.doubleValue,
+                      let lon = c["longitude"]?.doubleValue ?? c["lng"]?.doubleValue ?? c["lon"]?.doubleValue else {
+                    return nil
+                }
+                return AGUIMapCoordinate(latitude: lat, longitude: lon)
+            }
+            guard coords.count >= 2 else { return nil }
+            return AGUIMapPolyline(
+                id: dict["id"]?.stringValue,
+                coordinates: coords,
+                color: dict["color"]?.stringValue,
+                lineWidth: dict["lineWidth"]?.doubleValue,
+                dashed: dict["dashed"]?.boolValue
+            )
+        }
+    }
+}
+
 /// A pin/marker placed on a `map` view.
 public struct AGUIMapMarker: Codable, Equatable, Sendable {
     public var id: String?
     public var title: String
+    public var subtitle: String?
     public var latitude: Double
     public var longitude: Double
     public var systemImage: String?
     public var tint: String?
+    public var heading: Double?
+    public var style: AGUIMapMarkerStyle?
 
     public var resolvedID: String {
         id ?? "\(title)@\(latitude),\(longitude)"
@@ -267,17 +345,46 @@ public struct AGUIMapMarker: Codable, Equatable, Sendable {
     public init(
         id: String? = nil,
         title: String,
+        subtitle: String? = nil,
         latitude: Double,
         longitude: Double,
         systemImage: String? = nil,
-        tint: String? = nil
+        tint: String? = nil,
+        heading: Double? = nil,
+        style: AGUIMapMarkerStyle? = nil
     ) {
         self.id = id
         self.title = title
+        self.subtitle = subtitle
         self.latitude = latitude
         self.longitude = longitude
         self.systemImage = systemImage
         self.tint = tint
+        self.heading = heading
+        self.style = style
+    }
+
+    public static func fromStateValues(_ values: [AGUIValue]) -> [AGUIMapMarker] {
+        values.compactMap { entry -> AGUIMapMarker? in
+            guard case .object(let dict) = entry,
+                  let lat = dict["latitude"]?.doubleValue ?? dict["lat"]?.doubleValue,
+                  let lon = dict["longitude"]?.doubleValue ?? dict["lng"]?.doubleValue ?? dict["lon"]?.doubleValue else {
+                return nil
+            }
+            let title = dict["title"]?.displayString ?? ""
+            let style = dict["style"]?.stringValue.flatMap(AGUIMapMarkerStyle.init(rawValue:))
+            return AGUIMapMarker(
+                id: dict["id"]?.stringValue,
+                title: title,
+                subtitle: dict["subtitle"]?.stringValue,
+                latitude: lat,
+                longitude: lon,
+                systemImage: dict["systemImage"]?.stringValue,
+                tint: dict["tint"]?.stringValue,
+                heading: dict["heading"]?.doubleValue,
+                style: style
+            )
+        }
     }
 }
 
@@ -380,8 +487,17 @@ public indirect enum AGUINodeKind: Equatable, Sendable {
         latitudeDelta: Double?,
         longitudeDelta: Double?,
         markers: [AGUIMapMarker]?,
+        markersBind: String?,
+        polylines: [AGUIMapPolyline]?,
+        polylinesBind: String?,
         mapStyle: AGUIMapStyleToken?,
-        interactionModes: [AGUIMapInteractionMode]?
+        interactionModes: [AGUIMapInteractionMode]?,
+        cameraMode: AGUIMapCameraMode?,
+        regionBind: String?,
+        showsUserLocation: Bool?,
+        showsUserLocationButton: Bool?,
+        showsCompass: Bool?,
+        bottomInset: Double?
     )
     case webView(
         url: String?,
@@ -526,8 +642,17 @@ public struct AGUINode: Codable, Equatable, Sendable {
         case latitudeDelta
         case longitudeDelta
         case markers
+        case markersBind
+        case polylines
+        case polylinesBind
         case mapStyle
         case interactionModes
+        case cameraMode
+        case regionBind
+        case showsUserLocation
+        case showsUserLocationButton
+        case showsCompass
+        case bottomInset
 
         // WebView keys
         case allowsBackForwardNavigationGestures
@@ -767,16 +892,34 @@ public struct AGUINode: Codable, Equatable, Sendable {
             let latitudeDelta = try container.decodeIfPresent(Double.self, forKey: .latitudeDelta)
             let longitudeDelta = try container.decodeIfPresent(Double.self, forKey: .longitudeDelta)
             let markers = try container.decodeIfPresent([AGUIMapMarker].self, forKey: .markers)
+            let markersBind = try container.decodeIfPresent(String.self, forKey: .markersBind)
+            let polylines = try container.decodeIfPresent([AGUIMapPolyline].self, forKey: .polylines)
+            let polylinesBind = try container.decodeIfPresent(String.self, forKey: .polylinesBind)
             let mapStyle = try container.decodeIfPresent(AGUIMapStyleToken.self, forKey: .mapStyle)
             let interactionModes = try container.decodeIfPresent([AGUIMapInteractionMode].self, forKey: .interactionModes)
+            let cameraMode = try container.decodeIfPresent(AGUIMapCameraMode.self, forKey: .cameraMode)
+            let regionBind = try container.decodeIfPresent(String.self, forKey: .regionBind)
+            let showsUserLocation = try container.decodeIfPresent(Bool.self, forKey: .showsUserLocation)
+            let showsUserLocationButton = try container.decodeIfPresent(Bool.self, forKey: .showsUserLocationButton)
+            let showsCompass = try container.decodeIfPresent(Bool.self, forKey: .showsCompass)
+            let bottomInset = try container.decodeIfPresent(Double.self, forKey: .bottomInset)
             self.kind = .map(
                 latitude: latitude,
                 longitude: longitude,
                 latitudeDelta: latitudeDelta,
                 longitudeDelta: longitudeDelta,
                 markers: markers,
+                markersBind: markersBind,
+                polylines: polylines,
+                polylinesBind: polylinesBind,
                 mapStyle: mapStyle,
-                interactionModes: interactionModes
+                interactionModes: interactionModes,
+                cameraMode: cameraMode,
+                regionBind: regionBind,
+                showsUserLocation: showsUserLocation,
+                showsUserLocationButton: showsUserLocationButton,
+                showsCompass: showsCompass,
+                bottomInset: bottomInset
             )
 
         case "webView", "webview":
@@ -992,15 +1135,41 @@ public struct AGUINode: Codable, Equatable, Sendable {
             try container.encodeIfPresent(artifactId, forKey: .artifactId)
             try container.encodeIfPresent(systemImage, forKey: .systemImage)
 
-        case .map(let latitude, let longitude, let latitudeDelta, let longitudeDelta, let markers, let mapStyle, let interactionModes):
+        case .map(
+            let latitude,
+            let longitude,
+            let latitudeDelta,
+            let longitudeDelta,
+            let markers,
+            let markersBind,
+            let polylines,
+            let polylinesBind,
+            let mapStyle,
+            let interactionModes,
+            let cameraMode,
+            let regionBind,
+            let showsUserLocation,
+            let showsUserLocationButton,
+            let showsCompass,
+            let bottomInset
+        ):
             try container.encode("map", forKey: .type)
             try container.encodeIfPresent(latitude, forKey: .latitude)
             try container.encodeIfPresent(longitude, forKey: .longitude)
             try container.encodeIfPresent(latitudeDelta, forKey: .latitudeDelta)
             try container.encodeIfPresent(longitudeDelta, forKey: .longitudeDelta)
             try container.encodeIfPresent(markers, forKey: .markers)
+            try container.encodeIfPresent(markersBind, forKey: .markersBind)
+            try container.encodeIfPresent(polylines, forKey: .polylines)
+            try container.encodeIfPresent(polylinesBind, forKey: .polylinesBind)
             try container.encodeIfPresent(mapStyle, forKey: .mapStyle)
             try container.encodeIfPresent(interactionModes, forKey: .interactionModes)
+            try container.encodeIfPresent(cameraMode, forKey: .cameraMode)
+            try container.encodeIfPresent(regionBind, forKey: .regionBind)
+            try container.encodeIfPresent(showsUserLocation, forKey: .showsUserLocation)
+            try container.encodeIfPresent(showsUserLocationButton, forKey: .showsUserLocationButton)
+            try container.encodeIfPresent(showsCompass, forKey: .showsCompass)
+            try container.encodeIfPresent(bottomInset, forKey: .bottomInset)
 
         case .webView(let url, let artifactId, let allowsBackForward):
             try container.encode("webView", forKey: .type)

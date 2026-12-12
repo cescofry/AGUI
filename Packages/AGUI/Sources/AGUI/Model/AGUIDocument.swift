@@ -20,6 +20,7 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
     public var bindings: [AGUIBinding]
     public var mockServices: [AGUIMockServiceEndpoint]
     public var mockServerState: [String: AGUIValue]
+    public var permissions: [AGUIPermissionDeclaration]
     public var root: AGUINode
 
     public init(
@@ -39,6 +40,7 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         bindings: [AGUIBinding] = [],
         mockServices: [AGUIMockServiceEndpoint] = [],
         mockServerState: [String: AGUIValue] = [:],
+        permissions: [AGUIPermissionDeclaration] = [],
         root: AGUINode
     ) {
         self.schemaVersion = schemaVersion
@@ -57,6 +59,7 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         self.bindings = bindings
         self.mockServices = mockServices
         self.mockServerState = mockServerState
+        self.permissions = permissions
         self.root = root
     }
 
@@ -77,6 +80,7 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         case bindings
         case mockServices
         case mockServerState
+        case permissions
         case root
     }
 
@@ -101,6 +105,7 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         self.bindings = try container.decodeIfPresent([AGUIBinding].self, forKey: .bindings) ?? []
         self.mockServices = try container.decodeIfPresent([AGUIMockServiceEndpoint].self, forKey: .mockServices) ?? []
         self.mockServerState = try container.decodeIfPresent([String: AGUIValue].self, forKey: .mockServerState) ?? [:]
+        self.permissions = try container.decodeIfPresent([AGUIPermissionDeclaration].self, forKey: .permissions) ?? []
         self.root = try container.decode(AGUINode.self, forKey: .root)
     }
 
@@ -139,6 +144,9 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         }
         if !mockServerState.isEmpty {
             try container.encode(mockServerState, forKey: .mockServerState)
+        }
+        if !permissions.isEmpty {
+            try container.encode(permissions, forKey: .permissions)
         }
         try container.encode(root, forKey: .root)
     }
@@ -224,6 +232,7 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
             bindings: screen.bindings,
             mockServices: mockServices,
             mockServerState: mockServerState,
+            permissions: permissions,
             root: screen.root
         )
     }
