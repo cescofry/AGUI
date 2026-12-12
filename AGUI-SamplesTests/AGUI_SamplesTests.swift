@@ -333,7 +333,7 @@ final class AGUI_SamplesTests: XCTestCase {
 
         let appState = AGUIAppStateStore(document: doc, userDefaults: defaults)
         let homeStore = AGUIStateStore(initialValues: doc.state, bindings: doc.bindings, appState: appState)
-        homeStore.activate()
+        homeStore.activate(lifecycle: nil)
         XCTAssertEqual(homeStore["hasSavedHome"], .bool(false))
         XCTAssertEqual(homeStore["homeShortcutTitle"], .string("Set Home"))
 
@@ -403,7 +403,7 @@ final class AGUI_SamplesTests: XCTestCase {
         // Verify productSelection reactive projection expands the tapped product
         let productDoc = try XCTUnwrap(doc.makeScreenDocument(screenId: "productSelection"))
         let productStore = AGUIStateStore(initialValues: productDoc.state, bindings: productDoc.bindings, appState: appState)
-        productStore.activate()
+        productStore.activate(lifecycle: nil)
         productStore.set("rawQuotes", to: .array(quotesList))
         productStore.set("selectedProductId", to: .string("taxi-xl"))
         let displayQuotes = try XCTUnwrap(productStore["displayQuotes"]?.arrayValue)
@@ -454,7 +454,7 @@ final class AGUI_SamplesTests: XCTestCase {
         let completeDoc = try XCTUnwrap(doc.makeScreenDocument(screenId: "tripComplete"))
         appState.set("activeTrip", to: createdTrip)
         let completeStore = AGUIStateStore(initialValues: completeDoc.state, bindings: completeDoc.bindings, appState: appState)
-        completeStore.activate()
+        completeStore.activate(lifecycle: nil)
         completeStore.set("rating", to: .int(4))
         completeStore.set("tipAmount", to: .int(5))
         XCTAssertEqual(completeStore["star4Filled"], .bool(true))
