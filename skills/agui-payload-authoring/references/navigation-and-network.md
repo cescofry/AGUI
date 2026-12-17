@@ -296,7 +296,7 @@ Attach `refresh` to an `AGUIDocument` or `AGUIScreen` (or return it inside an `A
 | `invokeAction` / `callAction` | `name`, `data?` | Runs a named action macro from `document.actions` or imported `actions` block, binding `data` to `$params.*`. |
 | `prefetch` | `blocks: AGUIBlockReference[]` | Enqueues background block prefetching imperatively. |
 | `stopRefresh` | *(none)* | Immediately cancels the active screen's declarative `refresh` policy. |
-| `setAuthToken` | `tokenKey?` (default `"default"`), `token?` or `fromStateKey?` | Stores a bearer token in the Keychain scoped to `document.id`; auto-attached as `Authorization: Bearer ...` on `callback`, `httpRequest`, and remote loads. |
+| `setAuthToken` | `tokenKey?` (default `"default"`), `token?` (supports `{{...}}`) or `fromStateKey?` | Stores a bearer token in the Keychain scoped to `document.id`; auto-attached as `Authorization: Bearer ...` on requests **only when `document.networkDomains` is declared and matched** (preventing accidental token leaks to third-party domains). |
 | `clearAuthToken` | `tokenKey?` | Removes the stored Keychain token for this mini-app. |
 
 ### `networkDomains` Security Allowlist

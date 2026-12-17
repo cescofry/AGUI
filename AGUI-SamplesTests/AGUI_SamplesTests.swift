@@ -5,6 +5,7 @@ import AGUI
 /// Host app tests for `AGUI-Samples`: `PayloadLibraryStore`, bundled `showcase.json`,
 /// and bundled portable skill example payloads.
 /// Core `AGUI` library unit tests live in `Packages/AGUI/Tests/AGUITests/`.
+// TODO: Split AGUI_SamplesTests.swift into per-feature test files if it grows past ~1,200 lines (see ARCHITECTURE.md §4).
 final class AGUI_SamplesTests: XCTestCase {
 
     // MARK: - Bundled Showcase Payload Tests

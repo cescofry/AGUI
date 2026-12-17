@@ -67,3 +67,5 @@ Once deployed, open in `AGUI-Samples` via `https://<service-url>/app` or deep li
 ```text
 agui://open?url=https%3A%2F%2F<service-url>%2Fapp
 ```
+
+> **Snapshot Fixture Sync:** `taxi-v04-app.json` is generated from `server.py`'s `build_boot_document("https://citycab-v04.run.app")`, bundled into `AGUI-SamplesTests`, and checked for drift in `ci_scripts/ci_post_clone.sh`. Regenerate it whenever changing the boot document in `server.py`.

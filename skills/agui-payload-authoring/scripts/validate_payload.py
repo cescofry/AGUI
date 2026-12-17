@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# TODO: Tighten per-node-type JSON Schema if/then constraints in agui.schema.json and add skills/agui-swift-integration/ (see ARCHITECTURE.md §4).
 """
 Zero-dependency validator for AGUI (Agent Driven UI) v0.4 JSON payloads, external
 blocks, screen fragments, and AGUIServerResponse directives (backward-compatible

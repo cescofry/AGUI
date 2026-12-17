@@ -38,6 +38,7 @@ public final class AGUIRemotePayloadLoader {
                 || (probe.root == nil && (probe.screen != nil || probe.templateRef != nil))
 
             if looksLikeDirective {
+                // TODO: Forward AGUIServerResponse.appState and actions when a remote screen endpoint returns a full directive (see ARCHITECTURE.md §4).
                 let directive = try decoder.decode(AGUIServerResponse.self, from: data)
                 if var inlineScreen = directive.screen {
                     if let extraState = directive.state {

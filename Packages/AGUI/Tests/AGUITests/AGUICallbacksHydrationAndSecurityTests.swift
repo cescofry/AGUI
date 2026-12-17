@@ -390,5 +390,104 @@ final class AGUICallbacksHydrationAndSecurityTests: XCTestCase {
         // Clearing auth token removes it cleanly.
         store.execute(.clearAuthToken(tokenKey: nil), context: context)
         XCTAssertNil(secureStore.token(forAppId: "com.example.secure-taxi"))
+
+        // `setAuthToken` via JSON `fromStateKey` reads from state store.
+        let decodedAction = try JSONDecoder().decode(
+            AGUIAction.self,
+            from: Data(#"{"type":"setAuthToken","fromStateKey":"loginToken"}"#.utf8)
+        )
+        store.set("loginToken", to: .string("state-tok-777"))
+        store.execute(decodedAction, context: context)
+        XCTAssertEqual(secureStore.token(forAppId: "com.example.secure-taxi"), "state-tok-777")
+    }
+
+    @MainActor
+    func testCallbackResolvesColdImportsBeforeNavigatingToTemplateRef() async throws {
+        let mockNet = AGUIMockServiceNetworkController(
+            endpoints: [
+                AGUIMockServiceEndpoint(
+                    method: .post,
+                    host: "api.taxi.local",
+                    pathPattern: "/callbacks/receipt",
+                    script: """
+                    return {
+                      aguiResponse: "0.4",
+                      imports: [
+                        { id: "receiptTpl", kind: "screen", url: "https://api.taxi.local/blocks/receipt.json", version: "1" }
+                      ],
+                      templateRef: "receiptTpl",
+                      presentation: "modal",
+                      state: { totalText: "$24.50" }
+                    };
+                    """
+                ),
+                AGUIMockServiceEndpoint(
+                    method: .get,
+                    host: "api.taxi.local",
+                    pathPattern: "/blocks/receipt.json",
+                    script: """
+                    return {
+                      kind: "screen",
+                      id: "receiptTpl",
+                      version: "1",
+                      screen: {
+                        title: "Trip Receipt",
+                        state: { totalText: "$0.00" },
+                        root: { type: "text", text: "Paid {{totalText}}" }
+                      }
+                    };
+                    """
+                )
+            ]
+        )
+
+        let cache = AGUIBlockCache(directoryURL: nil)
+        let resolver = AGUIBlockResolver(cache: cache)
+        let nav = AGUINavigationController()
+        let doc = AGUIDocument(
+            id: "cold-import-app",
+            title: "Cold Import",
+            root: AGUINode(kind: .text(text: "Home", lineLimit: nil, multilineAlignment: nil))
+        )
+        let store = AGUIStateStore()
+        let context = AGUIActionExecutionContext(
+            document: doc,
+            navigation: nav,
+            networkController: mockNet,
+            blockResolver: resolver
+        )
+
+        store.execute(
+            .callback(
+                id: "open-receipt",
+                event: "receipt.open",
+                endpoint: "https://api.taxi.local/callbacks/receipt",
+                method: .post,
+                headers: nil,
+                data: nil,
+                includeAppState: nil,
+                loadingKey: nil,
+                errorKey: nil,
+                cancelPrevious: true,
+                onSuccess: nil,
+                onError: nil
+            ),
+            context: context
+        )
+
+        // Wait up to 2s for async callback + cold block import + modal navigation.
+        for _ in 0..<40 {
+            if nav.presentedModal != nil { break }
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+
+        let modal = try XCTUnwrap(nav.presentedModal)
+        if case .document(let modalDoc) = modal.destination {
+            XCTAssertEqual(modalDoc.title, "Trip Receipt")
+            XCTAssertEqual(modalDoc.state["totalText"], .string("$24.50"))
+        } else {
+            XCTFail("Expected .document modal destination after cold import resolution")
+        }
+        XCTAssertNotNil(cache.cachedScreen(id: "receiptTpl"))
     }
 }

@@ -62,7 +62,7 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
         onConfirm: [AGUIAction],
         onCancel: [AGUIAction]?
     )
-    case setAuthToken(token: String?, tokenKey: String?)
+    case setAuthToken(token: String?, tokenKey: String?, fromStateKey: String? = nil)
     case clearAuthToken(tokenKey: String?)
     case requestPermission(
         permission: AGUIPermissionType,
@@ -135,6 +135,7 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
         case onCancel
         case token
         case tokenKey
+        case fromStateKey
     }
 
     public init(from decoder: Decoder) throws {
@@ -333,7 +334,8 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
         case "setAuthToken":
             let token = try container.decodeIfPresent(String.self, forKey: .token)
             let tokenKey = try container.decodeIfPresent(String.self, forKey: .tokenKey)
-            self = .setAuthToken(token: token, tokenKey: tokenKey)
+            let fromStateKey = try container.decodeIfPresent(String.self, forKey: .fromStateKey)
+            self = .setAuthToken(token: token, tokenKey: tokenKey, fromStateKey: fromStateKey)
 
         case "clearAuthToken":
             let tokenKey = try container.decodeIfPresent(String.self, forKey: .tokenKey)
@@ -553,10 +555,11 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
             try Self.encodeOptionalActions(onConfirm, to: &container, forKey: .onConfirm)
             try Self.encodeOptionalActions(onCancel, to: &container, forKey: .onCancel)
 
-        case .setAuthToken(let token, let tokenKey):
+        case .setAuthToken(let token, let tokenKey, let fromStateKey):
             try container.encode("setAuthToken", forKey: .type)
             try container.encodeIfPresent(token, forKey: .token)
             try container.encodeIfPresent(tokenKey, forKey: .tokenKey)
+            try container.encodeIfPresent(fromStateKey, forKey: .fromStateKey)
 
         case .clearAuthToken(let tokenKey):
             try container.encode("clearAuthToken", forKey: .type)

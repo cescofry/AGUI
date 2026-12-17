@@ -24,7 +24,8 @@ class ValidatePayloadTests(unittest.TestCase):
         targets = [
             REPO_ROOT / "AGUI-Samples" / "Samples" / "showcase.json",
             REPO_ROOT / "AGUI-Samples" / "Samples" / "v03-feature-lab.json",
-            REPO_ROOT / "AGUI-Samples" / "Samples" / "remote-demo.json",
+            REPO_ROOT / "AGUI-Samples" / "Samples" / "v04-feature-lab.json",
+            REPO_ROOT / "skills" / "agui-backend-authoring" / "examples" / "taxi-v04-cloud-run" / "taxi-v04-app.json",
             REPO_ROOT / "skills" / "agui-payload-authoring" / "examples" / "validated-form.json",
             REPO_ROOT / "skills" / "agui-payload-authoring" / "examples" / "blind-car-finder-app.json",
             REPO_ROOT / "skills" / "agui-payload-authoring" / "examples" / "blind-car-finder-report-received.json",

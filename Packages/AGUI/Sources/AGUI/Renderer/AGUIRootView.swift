@@ -151,6 +151,10 @@ public struct AGUIRootView: View {
                 context: actionContext
             )
         }
+        .onChange(of: document) { _, updatedDocument in
+            let cached = blockResolver.resolveCachedSynchronously(updatedDocument.imports, sourceURL: sourceURL)
+            effectiveDocument = updatedDocument.applyingResolvedBlocks(cached)
+        }
         .task(id: document.id) {
             guard !document.imports.isEmpty else { return }
             let result = await blockResolver.resolveAll(

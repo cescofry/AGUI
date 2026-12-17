@@ -129,6 +129,21 @@ extension AGUIStateStore {
                     }
                 }
 
+                var callbackContext = context
+                if let imports = directive.imports, !imports.isEmpty {
+                    let resolver = context.blockResolver ?? AGUIBlockResolver()
+                    let importResult = await resolver.resolveAll(
+                        imports,
+                        sourceURL: context.sourceURL,
+                        networkController: controller,
+                        policy: .cacheFirst
+                    )
+                    guard isCurrent() else { return }
+                    if !importResult.resolved.isEmpty, let doc = callbackContext.document {
+                        callbackContext.document = doc.applyingResolvedBlocks(importResult.resolved)
+                    }
+                }
+
                 var clearUpdates: [String: AGUIValue] = [:]
                 if let loadingKey, !loadingKey.isEmpty {
                     clearUpdates[loadingKey] = .bool(false)
@@ -140,10 +155,10 @@ extension AGUIStateStore {
                     self.merge(clearUpdates)
                 }
 
-                self.applyServerResponse(directive, context: context)
+                self.applyServerResponse(directive, context: callbackContext)
 
                 if let onSuccess, !onSuccess.isEmpty {
-                    self.execute(onSuccess, context: context)
+                    self.execute(onSuccess, context: callbackContext)
                 }
             } catch is CancellationError {
                 if isCurrent(), let loadingKey, !loadingKey.isEmpty {
@@ -245,12 +260,13 @@ extension AGUIStateStore {
                 blockCache: childContext.blockResolver?.cache ?? .shared
             )
         } else if let templateRef = response.templateRef, !templateRef.isEmpty {
-            let cache = childContext.blockResolver?.cache ?? .shared
+            let resolver = childContext.blockResolver ?? AGUIBlockResolver()
+            let cache = resolver.cache
+            let presentation = response.presentation ?? .push
             if var templateScreen = childContext.document?.screens[templateRef] ?? cache.cachedScreen(id: templateRef) {
                 if let responseState = response.state, !responseState.isEmpty {
                     templateScreen.state.merge(responseState) { _, newer in newer }
                 }
-                let presentation = response.presentation ?? .push
                 childContext.navigation?.navigate(
                     presentation: presentation,
                     destination: .inlineScreen(
@@ -265,6 +281,44 @@ extension AGUIStateStore {
                     scope: childContext.scope,
                     blockCache: cache
                 )
+            } else if let imports = response.imports, !imports.isEmpty {
+                let baseContext = childContext
+                let controller = baseContext.networkController ?? AGUINetworkController.shared
+                let responseState = response.state
+                let responseScreenId = response.screenId
+                requestScheduler.run(id: nil, cancelPrevious: false) { [weak self] isCurrent in
+                    guard let self else { return }
+                    let result = await resolver.resolveAll(
+                        imports,
+                        sourceURL: baseContext.sourceURL,
+                        networkController: controller,
+                        policy: .cacheFirst
+                    )
+                    guard isCurrent() else { return }
+                    var updatedContext = baseContext
+                    if !result.resolved.isEmpty, let doc = updatedContext.document {
+                        updatedContext.document = doc.applyingResolvedBlocks(result.resolved)
+                    }
+                    if var templateScreen = updatedContext.document?.screens[templateRef] ?? cache.cachedScreen(id: templateRef) {
+                        if let responseState, !responseState.isEmpty {
+                            templateScreen.state.merge(responseState) { _, newer in newer }
+                        }
+                        updatedContext.navigation?.navigate(
+                            presentation: presentation,
+                            destination: .inlineScreen(
+                                screen: templateScreen,
+                                screenId: responseScreenId ?? templateRef,
+                                title: templateScreen.title
+                            ),
+                            data: nil,
+                            fromDocument: updatedContext.document,
+                            store: self,
+                            sourceURL: updatedContext.sourceURL,
+                            scope: updatedContext.scope,
+                            blockCache: cache
+                        )
+                    }
+                }
             }
         }
     }
@@ -420,10 +474,18 @@ extension AGUIStateStore {
     func executeSetAuthToken(
         token: String?,
         tokenKey: String?,
+        fromStateKey: String? = nil,
         context: AGUIActionExecutionContext
     ) {
         guard let appId = context.document?.id, !appId.isEmpty else { return }
-        let resolvedToken = token.map { interpolate($0, scope: context.scope) }
+        let resolvedToken: String?
+        if let token {
+            resolvedToken = interpolate(token, scope: context.scope)
+        } else if let fromStateKey, !fromStateKey.isEmpty {
+            resolvedToken = value(forPath: fromStateKey, scope: context.scope)?.displayString
+        } else {
+            resolvedToken = nil
+        }
         let store = context.secureStore ?? .shared
         store.setToken(
             resolvedToken,

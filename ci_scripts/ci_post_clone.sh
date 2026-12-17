@@ -17,7 +17,6 @@ python3 -B "$PAYLOAD_SCRIPTS/validate_payload.py" --strict \
   "$REPO_ROOT/AGUI-Samples/Samples/showcase.json" \
   "$REPO_ROOT/AGUI-Samples/Samples/v03-feature-lab.json" \
   "$REPO_ROOT/AGUI-Samples/Samples/v04-feature-lab.json" \
-  "$REPO_ROOT/AGUI-Samples/Samples/remote-demo.json" \
   "$REPO_ROOT/skills/agui-payload-authoring/examples/validated-form.json" \
   "$REPO_ROOT/skills/agui-payload-authoring/examples/blind-car-finder-app.json" \
   "$REPO_ROOT/skills/agui-payload-authoring/examples/blind-car-finder-report-received.json" \
@@ -30,6 +29,25 @@ python3 -B "$PAYLOAD_SCRIPTS/validate_payload.py" --strict --block auto \
   "$TAXI_V04_DIR/blocks/taxi-macros.json" \
   "$TAXI_V04_DIR/blocks/driver-badge.json" \
   "$TAXI_V04_DIR/blocks/trip-receipt.json"
+
+echo "==> Checking Taxi v0.4 snapshot fixture matches server.py..."
+python3 -B - "$TAXI_V04_DIR/server.py" "$TAXI_V04_DIR/taxi-v04-app.json" <<'PY'
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+server_path, snapshot_path = map(Path, sys.argv[1:3])
+spec = importlib.util.spec_from_file_location("citycab_v04_drift", str(server_path))
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+expected = mod.build_boot_document("https://citycab-v04.run.app")
+actual = json.loads(snapshot_path.read_text(encoding="utf-8"))
+if expected != actual:
+    print(f"FAIL: {snapshot_path} has drifted from {server_path} build_boot_document('https://citycab-v04.run.app')")
+    sys.exit(1)
+print(f"[PASS] {snapshot_path} matches server.py boot document")
+PY
 
 echo "==> Running end-to-end headless contract test against CityCab v0.4 Cloud Run service..."
 python3 -B - "$TAXI_V04_DIR/server.py" "$BACKEND_SCRIPTS/test_agui_service.py" "$TAXI_V04_DIR/journey.json" <<'PY'

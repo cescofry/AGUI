@@ -34,4 +34,4 @@
    - Only merge a branch into `main` after `Branch Check` passes with 0 errors and 0 test failures (or when instructed by the user).
 4. **Release branches are strictly opt-in (user-directed only):**
    - **NEVER** create or push a branch starting with `release` unless the user **explicitly** asks to cut a release / send to TestFlight.
-   - When instructed to release, read `<current_version>` from `MARKETING_VERSION` in `AGUI-Samples.xcodeproj/project.pbxproj`, cut/fast-forward `release-<current_version>` (e.g. `release-1.0`), push it, and verify `Release Publish` succeeds.
+   - When instructed to release, read `<current_version>` from `MARKETING_VERSION` in `AGUI-Samples.xcodeproj/project.pbxproj`, cut/fast-forward `release-<current_version>` (e.g. `release-1.0`), push it, and verify `Release Publish` succeeds. Note: Xcode Cloud's `Release Publish` path filter may skip pushes whose commits modify *only* `AGUI-Samples/` without touching `Packages/AGUI/`.

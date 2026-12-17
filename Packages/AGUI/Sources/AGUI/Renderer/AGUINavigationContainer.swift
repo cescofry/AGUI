@@ -170,21 +170,8 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
                 .transition(options?.transition?.swiftUITransition ?? .opacity)
                 .zIndex(Double(index + 1))
             }
-
-            if let toast = navigationController.activeToast {
-                VStack {
-                    Spacer()
-                    AGUIToastBannerView(toast: toast) {
-                        navigationController.dismissToast()
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 20)
-                }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-                .zIndex(1000)
-            }
         }
-        .animation(.snappy(duration: 0.25), value: navigationController.activeToast?.id)
+        .modifier(AGUIFeedbackPresenterModifier(navigationController: navigationController))
         .sheet(item: $navigationController.presentedModal) { modalRoute in
             AGUIModalHostView(
                 rootRoute: modalRoute,
@@ -217,58 +204,6 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
             }
         } message: {
             Text(activePermissionPrompt?.purpose ?? "")
-        }
-        .alert(
-            navigationController.activeAlert?.title ?? "",
-            isPresented: Binding(
-                get: {
-                    if let alert = navigationController.activeAlert {
-                        return !alert.isConfirmationDialog
-                    }
-                    return false
-                },
-                set: { isPresented in
-                    if !isPresented {
-                        navigationController.dismissAlert()
-                    }
-                }
-            )
-        ) {
-            if let alert = navigationController.activeAlert, !alert.isConfirmationDialog {
-                ForEach(Array(alert.buttons.enumerated()), id: \.offset) { _, button in
-                    Button(button.label, role: button.role?.swiftUIRole) {
-                        navigationController.triggerAlertButton(button)
-                    }
-                }
-            }
-        } message: {
-            if let message = navigationController.activeAlert?.message, !message.isEmpty {
-                Text(message)
-            }
-        }
-        .confirmationDialog(
-            navigationController.activeAlert?.title ?? "",
-            isPresented: Binding(
-                get: { navigationController.activeAlert?.isConfirmationDialog == true },
-                set: { isPresented in
-                    if !isPresented {
-                        navigationController.dismissAlert()
-                    }
-                }
-            ),
-            titleVisibility: .visible
-        ) {
-            if let alert = navigationController.activeAlert, alert.isConfirmationDialog {
-                ForEach(Array(alert.buttons.enumerated()), id: \.offset) { _, button in
-                    Button(button.label, role: button.role?.swiftUIRole) {
-                        navigationController.triggerAlertButton(button)
-                    }
-                }
-            }
-        } message: {
-            if let message = navigationController.activeAlert?.message, !message.isEmpty {
-                Text(message)
-            }
         }
     }
 
@@ -510,6 +445,82 @@ private struct AGUIModalHostView: View {
                 onJavaScriptLog: onJavaScriptLog,
                 resourceBundle: resourceBundle
             )
+        }
+        .modifier(AGUIFeedbackPresenterModifier(navigationController: modalController))
+    }
+}
+
+private struct AGUIFeedbackPresenterModifier: ViewModifier {
+    let navigationController: AGUINavigationController
+
+    func body(content: Content) -> some View {
+        ZStack {
+            content
+            if let toast = navigationController.activeToast {
+                VStack {
+                    Spacer()
+                    AGUIToastBannerView(toast: toast) {
+                        navigationController.dismissToast()
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 20)
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .zIndex(1000)
+            }
+        }
+        .animation(.snappy(duration: 0.25), value: navigationController.activeToast?.id)
+        .alert(
+            navigationController.activeAlert?.title ?? "",
+            isPresented: Binding(
+                get: {
+                    if let alert = navigationController.activeAlert {
+                        return !alert.isConfirmationDialog
+                    }
+                    return false
+                },
+                set: { isPresented in
+                    if !isPresented {
+                        navigationController.dismissAlert()
+                    }
+                }
+            )
+        ) {
+            if let alert = navigationController.activeAlert, !alert.isConfirmationDialog {
+                ForEach(Array(alert.buttons.enumerated()), id: \.offset) { _, button in
+                    Button(button.label, role: button.role?.swiftUIRole) {
+                        navigationController.triggerAlertButton(button)
+                    }
+                }
+            }
+        } message: {
+            if let message = navigationController.activeAlert?.message, !message.isEmpty {
+                Text(message)
+            }
+        }
+        .confirmationDialog(
+            navigationController.activeAlert?.title ?? "",
+            isPresented: Binding(
+                get: { navigationController.activeAlert?.isConfirmationDialog == true },
+                set: { isPresented in
+                    if !isPresented {
+                        navigationController.dismissAlert()
+                    }
+                }
+            ),
+            titleVisibility: .visible
+        ) {
+            if let alert = navigationController.activeAlert, alert.isConfirmationDialog {
+                ForEach(Array(alert.buttons.enumerated()), id: \.offset) { _, button in
+                    Button(button.label, role: button.role?.swiftUIRole) {
+                        navigationController.triggerAlertButton(button)
+                    }
+                }
+            }
+        } message: {
+            if let message = navigationController.activeAlert?.message, !message.isEmpty {
+                Text(message)
+            }
         }
     }
 }

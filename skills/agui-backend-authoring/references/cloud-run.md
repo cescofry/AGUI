@@ -108,7 +108,7 @@ gcloud run deploy my-agui-app \
   --allow-unauthenticated \
   --max-instances 1
 ```
-*(Omit `--max-instances 1` once backed by Firestore/DB.)*
+*(Omit `--max-instances 1` once backed by Firestore/DB. Note: on a brand-new GCP project, Artifact Registry IAM can take ~45–60 seconds to propagate after `gcloud services enable artifactregistry.googleapis.com`; if the first `gcloud run deploy --source .` returns `PERMISSION_DENIED` on `artifactregistry.repositories.get`, wait ~60s and retry.)*
 
 After deployment:
 1. Verify health: `curl https://<service-url>/health`

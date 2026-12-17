@@ -165,8 +165,8 @@ extension AGUIStateStore {
                 context: context
             )
 
-        case .setAuthToken(let token, let tokenKey):
-            executeSetAuthToken(token: token, tokenKey: tokenKey, context: context)
+        case .setAuthToken(let token, let tokenKey, let fromStateKey):
+            executeSetAuthToken(token: token, tokenKey: tokenKey, fromStateKey: fromStateKey, context: context)
 
         case .clearAuthToken(let tokenKey):
             executeClearAuthToken(tokenKey: tokenKey, context: context)

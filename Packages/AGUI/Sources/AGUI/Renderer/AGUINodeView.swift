@@ -174,6 +174,7 @@ struct AGUINodeView: View {
 
         case .screenSlot(let screenId, let screenIdBind, let data):
             AGUIScreenSlotView(
+                slotId: node.id,
                 screenId: screenId,
                 screenIdBind: screenIdBind,
                 data: data,

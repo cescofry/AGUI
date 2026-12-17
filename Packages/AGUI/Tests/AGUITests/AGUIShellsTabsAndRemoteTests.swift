@@ -239,4 +239,40 @@ final class AGUIShellsTabsAndRemoteTests: XCTestCase {
         XCTAssertEqual(doc.refresh?.interval, 4)
         XCTAssertEqual(doc.styles["yellow"]?.backgroundColor, "#F5C400")
     }
+
+    func testScreenSlotOverridePrefersSlotIdThenResolvedScreenId() {
+        let bySlot = AGUISlotUpdate(screenId: "fromSlotId", state: ["source": .string("slotId")])
+        let byResolved = AGUISlotUpdate(screenId: "fromResolved", state: ["source": .string("resolved")])
+        let byStatic = AGUISlotUpdate(screenId: "fromStatic", state: ["source": .string("static")])
+
+        let overrides: [String: AGUISlotUpdate] = [
+            "drawer_stage": bySlot,
+            "tracking_stage": byResolved,
+            "home_stage": byStatic
+        ]
+
+        let hitSlot = AGUIScreenSlotView.resolveSlotOverride(
+            slotId: "drawer_stage",
+            screenId: "home_stage",
+            resolvedScreenId: "tracking_stage",
+            overrides: overrides
+        )
+        XCTAssertEqual(hitSlot, bySlot)
+
+        let hitResolved = AGUIScreenSlotView.resolveSlotOverride(
+            slotId: "unmatched_slot",
+            screenId: "home_stage",
+            resolvedScreenId: "tracking_stage",
+            overrides: overrides
+        )
+        XCTAssertEqual(hitResolved, byResolved)
+
+        let hitStatic = AGUIScreenSlotView.resolveSlotOverride(
+            slotId: nil,
+            screenId: "home_stage",
+            resolvedScreenId: "other_stage",
+            overrides: overrides
+        )
+        XCTAssertEqual(hitStatic, byStatic)
+    }
 }

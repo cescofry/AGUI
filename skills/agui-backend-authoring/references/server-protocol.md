@@ -16,7 +16,7 @@ Every AGUI `callback`, `remotePayload`, `remoteSlot`, and block request sends:
 | `X-AGUI-Cached-Blocks` | `taxi-theme@1, driver-card@2` | Comma-separated `id@version` tokens currently resident in the device's `AGUIBlockCache`. Servers can inspect this to avoid resending cached screens/blocks and instead return `templateRef` + `state`. |
 | `Idempotency-Key` | `<UUID>` | Sent on mutating callbacks (`POST`/`PUT`/`PATCH`/`DELETE`) so backends can safely deduplicate retries. |
 | `If-None-Match` | `"sha256-abc123"` | Sent when revalidating cached boot documents or unversioned blocks. Return `304 Not Modified` with an empty body if unchanged. |
-| `Authorization` | `Bearer <token>` | Attached automatically when a token was stored via `setAuthToken` for this `document.id`. |
+| `Authorization` | `Bearer <token>` | Attached automatically when a token was stored via `setAuthToken` for this `document.id` **and** the target host matches `document.networkDomains`. |
 
 ---
 

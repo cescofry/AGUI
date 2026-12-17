@@ -4,6 +4,7 @@ import SwiftUI
 /// with its own isolated `AGUIStateStore`, `lifecycle`, and `bindings` while sharing `$app`, navigation,
 /// network, and permissions with the host mini-app.
 struct AGUIScreenSlotView: View {
+    let slotId: String?
     let screenId: String?
     let screenIdBind: String?
     let data: AGUINavigationData?
@@ -11,6 +12,26 @@ struct AGUIScreenSlotView: View {
     let store: AGUIStateStore
     let actionContext: AGUIActionExecutionContext
     let resourceBundle: Bundle
+
+    init(
+        slotId: String? = nil,
+        screenId: String?,
+        screenIdBind: String?,
+        data: AGUINavigationData?,
+        document: AGUIDocument,
+        store: AGUIStateStore,
+        actionContext: AGUIActionExecutionContext,
+        resourceBundle: Bundle
+    ) {
+        self.slotId = slotId
+        self.screenId = screenId
+        self.screenIdBind = screenIdBind
+        self.data = data
+        self.document = document
+        self.store = store
+        self.actionContext = actionContext
+        self.resourceBundle = resourceBundle
+    }
 
     private var resolvedScreenId: String? {
         if let screenIdBind, !screenIdBind.isEmpty,
@@ -21,14 +42,31 @@ struct AGUIScreenSlotView: View {
         return screenId
     }
 
-    private var slotOverride: AGUISlotUpdate? {
-        if let activeID = resolvedScreenId, let direct = store.slotOverrides[activeID] {
+    static func resolveSlotOverride(
+        slotId: String?,
+        screenId: String?,
+        resolvedScreenId: String?,
+        overrides: [String: AGUISlotUpdate]
+    ) -> AGUISlotUpdate? {
+        if let slotId, !slotId.isEmpty, let bySlotId = overrides[slotId] {
+            return bySlotId
+        }
+        if let activeID = resolvedScreenId, let direct = overrides[activeID] {
             return direct
         }
-        if let screenId, let named = store.slotOverrides[screenId] {
+        if let screenId, let named = overrides[screenId] {
             return named
         }
         return nil
+    }
+
+    private var slotOverride: AGUISlotUpdate? {
+        Self.resolveSlotOverride(
+            slotId: slotId,
+            screenId: screenId,
+            resolvedScreenId: resolvedScreenId,
+            overrides: store.slotOverrides
+        )
     }
 
     private func resolveScreenDocument(for activeID: String) -> AGUIDocument? {
@@ -233,7 +271,7 @@ struct AGUIRemoteSlotView: View {
             }
         }
         .animation(.easeInOut(duration: 0.22), value: isLoaded)
-        .task(id: "\(rawURL)#\(reloadToken.uuidString)") {
+        .task(id: "\(request.url)#\(reloadToken.uuidString)") {
             await loader.load(
                 request: request,
                 using: network,
