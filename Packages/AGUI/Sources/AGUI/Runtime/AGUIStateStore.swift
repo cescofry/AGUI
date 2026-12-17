@@ -13,15 +13,19 @@ public final class AGUIStateStore {
     public let appState: AGUIAppStateStore
     public private(set) var activationInput: [String: AGUIValue] = [:]
     public private(set) var isActive: Bool = false
+    public private(set) var hasMounted: Bool = false
     public private(set) var bindings: [AGUIBinding]
+    public internal(set) var slotOverrides: [String: AGUISlotUpdate] = [:]
     public internal(set) var javascriptLogs: [AGUIJavaScriptLogEntry] = []
 
     @ObservationIgnored public var onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)?
+    @ObservationIgnored public var minimumRefreshInterval: Double = AGUIRefreshController.defaultMinimumInterval
 
     private let initialValues: [String: AGUIValue]
     @ObservationIgnored let jsEngine: AGUIJavaScriptEngine
     @ObservationIgnored private let timerScheduler = AGUITimerScheduler()
     @ObservationIgnored let requestScheduler = AGUIRequestScheduler()
+    @ObservationIgnored let refreshController = AGUIRefreshController()
     @ObservationIgnored private var prefetchScheduler: AGUIPrefetchScheduler?
     @ObservationIgnored private var appStateObserverID: UUID?
     @ObservationIgnored weak var observedPermissionManager: AGUIPermissionManager?
@@ -61,6 +65,7 @@ public final class AGUIStateStore {
         }
         stopLocationUpdatesInternal()
         prefetchScheduler?.cancelAll()
+        refreshController.stop()
         if let permissionObserverID {
             observedPermissionManager?.removeObserver(permissionObserverID)
         }
@@ -76,6 +81,14 @@ public final class AGUIStateStore {
 
     public var activePrefetchKeys: Set<String> {
         prefetchScheduler?.activePrefetchKeys ?? []
+    }
+
+    public var activeRefreshPolicy: AGUIRefreshPolicy? {
+        refreshController.activePolicy
+    }
+
+    public var isRefreshingPolicyActive: Bool {
+        refreshController.isRunning
     }
 
     public subscript(key: String) -> AGUIValue? {
@@ -235,6 +248,17 @@ public final class AGUIStateStore {
         attachPermissionObserver(for: activationContext)
         syncLocationState(context: activationContext, notifyBindings: false)
 
+        if !hasMounted {
+            hasMounted = true
+            if let mountActions = lifecycle?.onMount, !mountActions.isEmpty {
+                let wasEvaluating = isEvaluatingBindings
+                isEvaluatingBindings = true
+                execute(mountActions, context: activationContext)
+                pendingChangedKeys.removeAll()
+                isEvaluatingBindings = wasEvaluating
+            }
+        }
+
         if let actions = lifecycle?.willActivate, !actions.isEmpty {
             let wasEvaluating = isEvaluatingBindings
             isEvaluatingBindings = true
@@ -244,6 +268,12 @@ public final class AGUIStateStore {
         }
 
         evaluateAllBindings(context: activationContext)
+
+        if refreshController.activePolicy != nil {
+            resumeRefreshIfNeeded(context: activationContext)
+        } else if let policy = activationContext.document?.refresh {
+            startRefresh(policy: policy, context: activationContext)
+        }
     }
 
     /// Deactivates the screen, runs `lifecycle.willDeactivate`, and cancels all active timers and network requests.
@@ -255,6 +285,7 @@ public final class AGUIStateStore {
             cancelAllTimers()
             cancelAllRequests()
             cancelAllPrefetches()
+            refreshController.pause()
             return
         }
         isActive = false
@@ -266,6 +297,7 @@ public final class AGUIStateStore {
         cancelAllTimers()
         cancelAllRequests()
         cancelAllPrefetches()
+        refreshController.pause()
         stopLocationUpdatesInternal()
     }
 

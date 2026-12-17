@@ -20,12 +20,14 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
     public var actions: [String: [AGUIAction]]
     public var imports: [AGUIBlockReference]
     public var prefetch: [AGUIBlockReference]
+    public var refresh: AGUIRefreshPolicy?
     public var screens: [String: AGUIScreen]
     public var lifecycle: AGUILifecycle?
     public var bindings: [AGUIBinding]
     public var mockServices: [AGUIMockServiceEndpoint]
     public var mockServerState: [String: AGUIValue]
     public var permissions: [AGUIPermissionDeclaration]
+    public var networkDomains: [String]
     public var root: AGUINode
 
     public init(
@@ -45,12 +47,14 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         actions: [String: [AGUIAction]] = [:],
         imports: [AGUIBlockReference] = [],
         prefetch: [AGUIBlockReference] = [],
+        refresh: AGUIRefreshPolicy? = nil,
         screens: [String: AGUIScreen] = [:],
         lifecycle: AGUILifecycle? = nil,
         bindings: [AGUIBinding] = [],
         mockServices: [AGUIMockServiceEndpoint] = [],
         mockServerState: [String: AGUIValue] = [:],
         permissions: [AGUIPermissionDeclaration] = [],
+        networkDomains: [String] = [],
         root: AGUINode
     ) {
         self.schemaVersion = schemaVersion
@@ -69,12 +73,14 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         self.actions = actions
         self.imports = imports
         self.prefetch = prefetch
+        self.refresh = refresh
         self.screens = screens
         self.lifecycle = lifecycle
         self.bindings = bindings
         self.mockServices = mockServices
         self.mockServerState = mockServerState
         self.permissions = permissions
+        self.networkDomains = networkDomains
         self.root = root
     }
 
@@ -95,12 +101,14 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         case actions
         case imports
         case prefetch
+        case refresh
         case screens
         case lifecycle
         case bindings
         case mockServices
         case mockServerState
         case permissions
+        case networkDomains
         case root
     }
 
@@ -125,12 +133,14 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         self.actions = try container.decodeIfPresent(AGUINamedActionMap.self, forKey: .actions)?.map ?? [:]
         self.imports = try container.decodeIfPresent([AGUIBlockReference].self, forKey: .imports) ?? []
         self.prefetch = try container.decodeIfPresent([AGUIBlockReference].self, forKey: .prefetch) ?? []
+        self.refresh = try container.decodeIfPresent(AGUIRefreshPolicy.self, forKey: .refresh)
         self.screens = try container.decodeIfPresent([String: AGUIScreen].self, forKey: .screens) ?? [:]
         self.lifecycle = try container.decodeIfPresent(AGUILifecycle.self, forKey: .lifecycle)
         self.bindings = try container.decodeIfPresent([AGUIBinding].self, forKey: .bindings) ?? []
         self.mockServices = try container.decodeIfPresent([AGUIMockServiceEndpoint].self, forKey: .mockServices) ?? []
         self.mockServerState = try container.decodeIfPresent([String: AGUIValue].self, forKey: .mockServerState) ?? [:]
         self.permissions = try container.decodeIfPresent([AGUIPermissionDeclaration].self, forKey: .permissions) ?? []
+        self.networkDomains = try container.decodeIfPresent([String].self, forKey: .networkDomains) ?? []
         self.root = try container.decode(AGUINode.self, forKey: .root)
     }
 
@@ -170,6 +180,7 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         if !prefetch.isEmpty {
             try container.encode(prefetch, forKey: .prefetch)
         }
+        try container.encodeIfPresent(refresh, forKey: .refresh)
         if !screens.isEmpty {
             try container.encode(screens, forKey: .screens)
         }
@@ -185,6 +196,9 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         }
         if !permissions.isEmpty {
             try container.encode(permissions, forKey: .permissions)
+        }
+        if !networkDomains.isEmpty {
+            try container.encode(networkDomains, forKey: .networkDomains)
         }
         try container.encode(root, forKey: .root)
     }
@@ -299,12 +313,14 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
             actions: actions.merging(screen.actions) { _, screenAction in screenAction },
             imports: screen.imports,
             prefetch: screen.prefetch,
+            refresh: screen.refresh,
             screens: screens,
             lifecycle: screen.lifecycle,
             bindings: screen.bindings,
             mockServices: mockServices,
             mockServerState: mockServerState,
             permissions: permissions,
+            networkDomains: networkDomains,
             root: screen.root
         )
     }

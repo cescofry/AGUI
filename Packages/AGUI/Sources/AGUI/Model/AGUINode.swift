@@ -163,6 +163,7 @@ public struct AGUINode: Codable, Equatable, Sendable {
     public var visibleWhen: String?
     public var disabledWhen: String?
     public var onTap: [AGUIAction]?
+    public var onRefresh: [AGUIAction]?
     public var contextMenu: [AGUIMenuAction]?
     public var longPressTooltip: AGUILongPressTooltip?
     public var matchedGeometryId: String?
@@ -179,6 +180,7 @@ public struct AGUINode: Codable, Equatable, Sendable {
         visibleWhen: String? = nil,
         disabledWhen: String? = nil,
         onTap: [AGUIAction]? = nil,
+        onRefresh: [AGUIAction]? = nil,
         contextMenu: [AGUIMenuAction]? = nil,
         longPressTooltip: AGUILongPressTooltip? = nil,
         matchedGeometryId: String? = nil,
@@ -194,6 +196,7 @@ public struct AGUINode: Codable, Equatable, Sendable {
         self.visibleWhen = visibleWhen
         self.disabledWhen = disabledWhen
         self.onTap = onTap
+        self.onRefresh = onRefresh
         self.contextMenu = contextMenu
         self.longPressTooltip = longPressTooltip
         self.matchedGeometryId = matchedGeometryId
@@ -211,6 +214,7 @@ public struct AGUINode: Codable, Equatable, Sendable {
         case visibleWhen
         case disabledWhen
         case onTap
+        case onRefresh
         case contextMenu
         case longPressTooltip
         case matchedGeometryId
@@ -343,6 +347,7 @@ public struct AGUINode: Codable, Equatable, Sendable {
         self.visibleWhen = try container.decodeIfPresent(String.self, forKey: .visibleWhen)
         self.disabledWhen = try container.decodeIfPresent(String.self, forKey: .disabledWhen)
         self.onTap = try Self.decodeOptionalActions(from: container, forKey: .onTap)
+        self.onRefresh = try Self.decodeOptionalActions(from: container, forKey: .onRefresh)
         self.contextMenu = try container.decodeIfPresent([AGUIMenuAction].self, forKey: .contextMenu)
         self.longPressTooltip = try container.decodeIfPresent(AGUILongPressTooltip.self, forKey: .longPressTooltip)
         self.matchedGeometryId = try container.decodeIfPresent(String.self, forKey: .matchedGeometryId)
@@ -679,6 +684,7 @@ public struct AGUINode: Codable, Equatable, Sendable {
         try container.encodeIfPresent(visibleWhen, forKey: .visibleWhen)
         try container.encodeIfPresent(disabledWhen, forKey: .disabledWhen)
         try Self.encodeOptionalActions(onTap, to: &container, forKey: .onTap)
+        try Self.encodeOptionalActions(onRefresh, to: &container, forKey: .onRefresh)
         if let contextMenu, !contextMenu.isEmpty {
             try container.encode(contextMenu, forKey: .contextMenu)
         }

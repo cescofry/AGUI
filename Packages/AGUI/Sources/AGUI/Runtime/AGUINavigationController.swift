@@ -50,6 +50,7 @@ public struct AGUIActionExecutionContext {
     public var networkController: (any AGUINetworkControlling)?
     public var permissionManager: AGUIPermissionManager?
     public var blockResolver: AGUIBlockResolver?
+    public var secureStore: AGUISecureStore?
     public var activationInput: [String: AGUIValue]
     public var scope: AGUIEvaluationScope
     public var macroDepth: Int
@@ -62,6 +63,7 @@ public struct AGUIActionExecutionContext {
         networkController: (any AGUINetworkControlling)? = nil,
         permissionManager: AGUIPermissionManager? = nil,
         blockResolver: AGUIBlockResolver? = nil,
+        secureStore: AGUISecureStore? = nil,
         activationInput: [String: AGUIValue] = [:],
         scope: AGUIEvaluationScope = .empty,
         macroDepth: Int = 0
@@ -73,6 +75,7 @@ public struct AGUIActionExecutionContext {
         self.networkController = networkController
         self.permissionManager = permissionManager
         self.blockResolver = blockResolver
+        self.secureStore = secureStore
         self.activationInput = activationInput
         self.scope = scope
         self.macroDepth = macroDepth
@@ -85,6 +88,11 @@ public final class AGUINavigationController {
     public var path: [AGUINavigationRoute] = []
     public var presentedModal: AGUINavigationRoute?
     public var overlayStack: [AGUINavigationRoute] = []
+    public var activeToast: AGUIToastMessage?
+    public var activeAlert: AGUIAlertPresentation?
+
+    @ObservationIgnored public private(set) var activeAlertHandler: ((AGUIAlertButton) -> Void)?
+    @ObservationIgnored private var toastDismissTask: Task<Void, Never>?
 
     public weak var parent: AGUINavigationController?
     public let onRootDismiss: (() -> Void)?
@@ -148,6 +156,49 @@ public final class AGUINavigationController {
 
     public func dismissModal() {
         presentedModal = nil
+    }
+
+    public func showToast(_ toast: AGUIToastMessage) {
+        toastDismissTask?.cancel()
+        activeToast = toast
+        guard toast.duration > 0 else { return }
+        let toastId = toast.id
+        let nanos = UInt64(toast.duration * 1_000_000_000)
+        toastDismissTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: nanos)
+            guard !Task.isCancelled, let self, self.activeToast?.id == toastId else { return }
+            self.activeToast = nil
+        }
+    }
+
+    public func dismissToast() {
+        toastDismissTask?.cancel()
+        toastDismissTask = nil
+        activeToast = nil
+    }
+
+    public func presentAlert(
+        _ alert: AGUIAlertPresentation,
+        store: AGUIStateStore,
+        context: AGUIActionExecutionContext
+    ) {
+        activeAlertHandler = { [weak store] button in
+            guard !button.actions.isEmpty else { return }
+            store?.execute(button.actions, context: context)
+        }
+        activeAlert = alert
+    }
+
+    public func triggerAlertButton(_ button: AGUIAlertButton) {
+        let handler = activeAlertHandler
+        activeAlert = nil
+        activeAlertHandler = nil
+        handler?(button)
+    }
+
+    public func dismissAlert() {
+        activeAlert = nil
+        activeAlertHandler = nil
     }
 
     public func dismiss() {
@@ -243,6 +294,38 @@ public final class AGUINavigationController {
                     sourceURL: sourceURL
                 )
             }
+
+        case .inlineScreen(let screen, let screenId, let titleOverride):
+            let resolvedId = screenId ?? "inline"
+            let screenDoc: AGUIDocument
+            if let document {
+                screenDoc = document.makeScreenDocument(screen: screen, screenId: resolvedId)
+            } else {
+                screenDoc = AGUIDocument(
+                    id: resolvedId,
+                    title: screen.title ?? "Screen",
+                    navigationBarDisplayMode: screen.navigationBarDisplayMode,
+                    overlayOptions: screen.overlayOptions,
+                    state: screen.state,
+                    styles: screen.styles,
+                    artifacts: screen.artifacts,
+                    blocks: screen.blocks,
+                    actions: screen.actions,
+                    imports: screen.imports,
+                    prefetch: screen.prefetch,
+                    refresh: screen.refresh,
+                    lifecycle: screen.lifecycle,
+                    bindings: screen.bindings,
+                    root: screen.root
+                )
+            }
+            let resolvedTitle = titleOverride.map { store.interpolate($0, scope: scope) } ?? screenDoc.title
+            return AGUINavigationRoute(
+                destination: .document(screenDoc),
+                title: resolvedTitle,
+                input: input,
+                sourceURL: sourceURL
+            )
 
         case .remotePayload(let rawURL, let method, let headers, let encoding, let title):
             let interpolatedURL = store.interpolate(rawURL, scope: scope).trimmingCharacters(in: .whitespacesAndNewlines)

@@ -88,8 +88,9 @@ public struct AGUINavigationData: Codable, Equatable, Hashable, Sendable {
 }
 
 /// Target destination for a `navigate` action.
-public enum AGUINavigationDestination: Codable, Equatable, Hashable, Sendable {
+public enum AGUINavigationDestination: Codable, Equatable, Sendable {
     case screen(screenId: String, title: String? = nil)
+    case inlineScreen(screen: AGUIScreen, screenId: String? = nil, title: String? = nil)
     case remotePayload(
         url: String,
         method: AGUIHTTPMethod? = nil,
@@ -103,6 +104,7 @@ public enum AGUINavigationDestination: Codable, Equatable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case type
         case screenId
+        case screen
         case url
         case method
         case headers
@@ -119,6 +121,12 @@ public enum AGUINavigationDestination: Codable, Equatable, Hashable, Sendable {
             let screenId = try container.decode(String.self, forKey: .screenId)
             let title = try container.decodeIfPresent(String.self, forKey: .title)
             self = .screen(screenId: screenId, title: title)
+
+        case "inlineScreen":
+            let screen = try container.decode(AGUIScreen.self, forKey: .screen)
+            let screenId = try container.decodeIfPresent(String.self, forKey: .screenId)
+            let title = try container.decodeIfPresent(String.self, forKey: .title)
+            self = .inlineScreen(screen: screen, screenId: screenId, title: title)
 
         case "remotePayload":
             let url = try container.decode(String.self, forKey: .url)
@@ -150,6 +158,12 @@ public enum AGUINavigationDestination: Codable, Equatable, Hashable, Sendable {
         case .screen(let screenId, let title):
             try container.encode("screen", forKey: .type)
             try container.encode(screenId, forKey: .screenId)
+            try container.encodeIfPresent(title, forKey: .title)
+
+        case .inlineScreen(let screen, let screenId, let title):
+            try container.encode("inlineScreen", forKey: .type)
+            try container.encode(screen, forKey: .screen)
+            try container.encodeIfPresent(screenId, forKey: .screenId)
             try container.encodeIfPresent(title, forKey: .title)
 
         case .remotePayload(let url, let method, let headers, let encoding, let title):

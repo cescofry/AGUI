@@ -114,6 +114,63 @@ extension AGUIStateStore {
         case .cancelRequest(let id):
             cancelRequest(id: id)
 
+        case .callback(
+            let id,
+            let event,
+            let endpoint,
+            let method,
+            let headers,
+            let data,
+            let includeAppState,
+            let loadingKey,
+            let errorKey,
+            let cancelPrevious,
+            let onSuccess,
+            let onError
+        ):
+            executeCallback(
+                id: id,
+                event: event,
+                rawEndpoint: endpoint,
+                method: method,
+                headers: headers,
+                data: data,
+                includeAppState: includeAppState,
+                loadingKey: loadingKey,
+                errorKey: errorKey,
+                cancelPrevious: cancelPrevious,
+                onSuccess: onSuccess,
+                onError: onError,
+                context: context
+            )
+
+        case .stopRefresh:
+            stopRefresh()
+
+        case .toast(let message, let style, let duration):
+            executeToast(message: message, style: style, duration: duration, context: context)
+
+        case .alert(let title, let message, let buttons):
+            executeAlert(title: title, message: message, buttons: buttons, context: context)
+
+        case .confirm(let title, let message, let confirmLabel, let cancelLabel, let confirmRole, let onConfirm, let onCancel):
+            executeConfirm(
+                title: title,
+                message: message,
+                confirmLabel: confirmLabel,
+                cancelLabel: cancelLabel,
+                confirmRole: confirmRole,
+                onConfirm: onConfirm,
+                onCancel: onCancel,
+                context: context
+            )
+
+        case .setAuthToken(let token, let tokenKey):
+            executeSetAuthToken(token: token, tokenKey: tokenKey, context: context)
+
+        case .clearAuthToken(let tokenKey):
+            executeClearAuthToken(tokenKey: tokenKey, context: context)
+
         case .requestPermission(let permission, let statusKey, let onGranted, let onDenied):
             executeRequestPermission(
                 permission: permission,

@@ -61,9 +61,12 @@ public struct AGUIRootView: View {
             )
         )
         self._resolvedNetworkController = State(
-            initialValue: AGUIMockServiceNetworkController.wrapIfNeeded(
+            initialValue: AGUIDomainGuardNetworkController.wrapIfNeeded(
                 document: mergedDocument,
-                fallback: networkController
+                wrapped: AGUIMockServiceNetworkController.wrapIfNeeded(
+                    document: mergedDocument,
+                    fallback: networkController
+                )
             )
         )
     }
@@ -101,9 +104,12 @@ public struct AGUIRootView: View {
         self._effectiveDocument = State(initialValue: mergedDocument)
         self._store = State(initialValue: store)
         self._resolvedNetworkController = State(
-            initialValue: AGUIMockServiceNetworkController.wrapIfNeeded(
+            initialValue: AGUIDomainGuardNetworkController.wrapIfNeeded(
                 document: mergedDocument,
-                fallback: networkController
+                wrapped: AGUIMockServiceNetworkController.wrapIfNeeded(
+                    document: mergedDocument,
+                    fallback: networkController
+                )
             )
         )
     }

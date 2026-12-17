@@ -51,9 +51,12 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
             initialValue: AGUIAppStateStore(document: document)
         )
         self._effectiveNetworkController = State(
-            initialValue: AGUIMockServiceNetworkController.wrapIfNeeded(
+            initialValue: AGUIDomainGuardNetworkController.wrapIfNeeded(
                 document: document,
-                fallback: networkController
+                wrapped: AGUIMockServiceNetworkController.wrapIfNeeded(
+                    document: document,
+                    fallback: networkController
+                )
             )
         )
     }

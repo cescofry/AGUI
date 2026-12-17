@@ -21,7 +21,34 @@ struct AGUIScreenSlotView: View {
         return screenId
     }
 
+    private var slotOverride: AGUISlotUpdate? {
+        if let activeID = resolvedScreenId, let direct = store.slotOverrides[activeID] {
+            return direct
+        }
+        if let screenId, let named = store.slotOverrides[screenId] {
+            return named
+        }
+        return nil
+    }
+
     private func resolveScreenDocument(for activeID: String) -> AGUIDocument? {
+        if let override = slotOverride {
+            if var screen = override.screen {
+                if let extraState = override.state {
+                    screen.state.merge(extraState) { _, newer in newer }
+                }
+                return document.makeScreenDocument(screen: screen, screenId: override.screenId ?? activeID)
+            }
+            if let templateRef = override.templateRef {
+                let cache = actionContext.blockResolver?.cache ?? .shared
+                if var template = document.screens[templateRef] ?? cache.cachedScreen(id: templateRef) {
+                    if let extraState = override.state {
+                        template.state.merge(extraState) { _, newer in newer }
+                    }
+                    return document.makeScreenDocument(screen: template, screenId: override.screenId ?? templateRef)
+                }
+            }
+        }
         if let local = document.makeScreenDocument(screenId: activeID) {
             return local
         }
@@ -33,7 +60,15 @@ struct AGUIScreenSlotView: View {
     }
 
     var body: some View {
-        if let activeID = resolvedScreenId,
+        if let overrideNode = slotOverride?.node {
+            AGUINodeView(
+                node: overrideNode,
+                document: document,
+                store: store,
+                actionContext: actionContext,
+                resourceBundle: resourceBundle
+            )
+        } else if let activeID = resolvedScreenId,
            let screenDoc = resolveScreenDocument(for: activeID) {
             let input = data?.resolve(from: store, scope: actionContext.scope) ?? [:]
             AGUIRootView(

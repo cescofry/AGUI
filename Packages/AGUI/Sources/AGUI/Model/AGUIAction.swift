@@ -36,6 +36,34 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
         onError: [AGUIAction]?
     )
     case cancelRequest(id: String)
+    case callback(
+        id: String?,
+        event: String?,
+        endpoint: String,
+        method: AGUIHTTPMethod?,
+        headers: [String: String]?,
+        data: AGUINavigationData?,
+        includeAppState: [String]?,
+        loadingKey: String?,
+        errorKey: String?,
+        cancelPrevious: Bool?,
+        onSuccess: [AGUIAction]?,
+        onError: [AGUIAction]?
+    )
+    case stopRefresh
+    case toast(message: String, style: AGUIToastStyle?, duration: Double?)
+    case alert(title: String, message: String?, buttons: [AGUIAlertButton]?)
+    case confirm(
+        title: String,
+        message: String?,
+        confirmLabel: String?,
+        cancelLabel: String?,
+        confirmRole: AGUIButtonRole?,
+        onConfirm: [AGUIAction],
+        onCancel: [AGUIAction]?
+    )
+    case setAuthToken(token: String?, tokenKey: String?)
+    case clearAuthToken(tokenKey: String?)
     case requestPermission(
         permission: AGUIPermissionType,
         statusKey: String?,
@@ -92,6 +120,21 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
         case targetKey
         case animation
         case blocks
+        case event
+        case endpoint
+        case includeAppState
+        case message
+        case style
+        case duration
+        case title
+        case buttons
+        case confirmLabel
+        case cancelLabel
+        case confirmRole
+        case onConfirm
+        case onCancel
+        case token
+        case tokenKey
     }
 
     public init(from decoder: Decoder) throws {
@@ -215,6 +258,86 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
         case "cancelRequest":
             let id = try container.decode(String.self, forKey: .id)
             self = .cancelRequest(id: id)
+
+        case "callback":
+            let id = try container.decodeIfPresent(String.self, forKey: .id)
+            let event = try container.decodeIfPresent(String.self, forKey: .event)
+            let endpointValue = try container.decodeIfPresent(String.self, forKey: .endpoint)
+                ?? container.decodeIfPresent(String.self, forKey: .url)
+            guard let endpoint = endpointValue else {
+                throw DecodingError.keyNotFound(
+                    CodingKeys.endpoint,
+                    DecodingError.Context(
+                        codingPath: decoder.codingPath,
+                        debugDescription: "callback action requires 'endpoint' or 'url'."
+                    )
+                )
+            }
+            let method = try container.decodeIfPresent(AGUIHTTPMethod.self, forKey: .method)
+            let headers = try container.decodeIfPresent([String: String].self, forKey: .headers)
+            let data = try container.decodeIfPresent(AGUINavigationData.self, forKey: .data)
+            let includeAppState = try container.decodeIfPresent([String].self, forKey: .includeAppState)
+            let loadingKey = try container.decodeIfPresent(String.self, forKey: .loadingKey)
+            let errorKey = try container.decodeIfPresent(String.self, forKey: .errorKey)
+            let cancelPrevious = try container.decodeIfPresent(Bool.self, forKey: .cancelPrevious)
+            let onSuccess = try Self.decodeOptionalActions(from: container, forKey: .onSuccess)
+            let onError = try Self.decodeOptionalActions(from: container, forKey: .onError)
+            self = .callback(
+                id: id,
+                event: event,
+                endpoint: endpoint,
+                method: method,
+                headers: headers,
+                data: data,
+                includeAppState: includeAppState,
+                loadingKey: loadingKey,
+                errorKey: errorKey,
+                cancelPrevious: cancelPrevious,
+                onSuccess: onSuccess,
+                onError: onError
+            )
+
+        case "stopRefresh":
+            self = .stopRefresh
+
+        case "toast":
+            let message = try container.decode(String.self, forKey: .message)
+            let style = try container.decodeIfPresent(AGUIToastStyle.self, forKey: .style)
+            let duration = try container.decodeIfPresent(Double.self, forKey: .duration)
+            self = .toast(message: message, style: style, duration: duration)
+
+        case "alert":
+            let title = try container.decode(String.self, forKey: .title)
+            let message = try container.decodeIfPresent(String.self, forKey: .message)
+            let buttons = try container.decodeIfPresent([AGUIAlertButton].self, forKey: .buttons)
+            self = .alert(title: title, message: message, buttons: buttons)
+
+        case "confirm", "confirmationDialog":
+            let title = try container.decode(String.self, forKey: .title)
+            let message = try container.decodeIfPresent(String.self, forKey: .message)
+            let confirmLabel = try container.decodeIfPresent(String.self, forKey: .confirmLabel)
+            let cancelLabel = try container.decodeIfPresent(String.self, forKey: .cancelLabel)
+            let confirmRole = try container.decodeIfPresent(AGUIButtonRole.self, forKey: .confirmRole)
+            let onConfirm = try Self.decodeOptionalActions(from: container, forKey: .onConfirm) ?? []
+            let onCancel = try Self.decodeOptionalActions(from: container, forKey: .onCancel)
+            self = .confirm(
+                title: title,
+                message: message,
+                confirmLabel: confirmLabel,
+                cancelLabel: cancelLabel,
+                confirmRole: confirmRole,
+                onConfirm: onConfirm,
+                onCancel: onCancel
+            )
+
+        case "setAuthToken":
+            let token = try container.decodeIfPresent(String.self, forKey: .token)
+            let tokenKey = try container.decodeIfPresent(String.self, forKey: .tokenKey)
+            self = .setAuthToken(token: token, tokenKey: tokenKey)
+
+        case "clearAuthToken":
+            let tokenKey = try container.decodeIfPresent(String.self, forKey: .tokenKey)
+            self = .clearAuthToken(tokenKey: tokenKey)
 
         case "requestPermission":
             let permission = try container.decode(AGUIPermissionType.self, forKey: .permission)
@@ -376,6 +499,68 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
         case .cancelRequest(let id):
             try container.encode("cancelRequest", forKey: .type)
             try container.encode(id, forKey: .id)
+
+        case .callback(
+            let id,
+            let event,
+            let endpoint,
+            let method,
+            let headers,
+            let data,
+            let includeAppState,
+            let loadingKey,
+            let errorKey,
+            let cancelPrevious,
+            let onSuccess,
+            let onError
+        ):
+            try container.encode("callback", forKey: .type)
+            try container.encodeIfPresent(id, forKey: .id)
+            try container.encodeIfPresent(event, forKey: .event)
+            try container.encode(endpoint, forKey: .endpoint)
+            try container.encodeIfPresent(method, forKey: .method)
+            try container.encodeIfPresent(headers, forKey: .headers)
+            try container.encodeIfPresent(data, forKey: .data)
+            try container.encodeIfPresent(includeAppState, forKey: .includeAppState)
+            try container.encodeIfPresent(loadingKey, forKey: .loadingKey)
+            try container.encodeIfPresent(errorKey, forKey: .errorKey)
+            try container.encodeIfPresent(cancelPrevious, forKey: .cancelPrevious)
+            try Self.encodeOptionalActions(onSuccess, to: &container, forKey: .onSuccess)
+            try Self.encodeOptionalActions(onError, to: &container, forKey: .onError)
+
+        case .stopRefresh:
+            try container.encode("stopRefresh", forKey: .type)
+
+        case .toast(let message, let style, let duration):
+            try container.encode("toast", forKey: .type)
+            try container.encode(message, forKey: .message)
+            try container.encodeIfPresent(style, forKey: .style)
+            try container.encodeIfPresent(duration, forKey: .duration)
+
+        case .alert(let title, let message, let buttons):
+            try container.encode("alert", forKey: .type)
+            try container.encode(title, forKey: .title)
+            try container.encodeIfPresent(message, forKey: .message)
+            try container.encodeIfPresent(buttons, forKey: .buttons)
+
+        case .confirm(let title, let message, let confirmLabel, let cancelLabel, let confirmRole, let onConfirm, let onCancel):
+            try container.encode("confirm", forKey: .type)
+            try container.encode(title, forKey: .title)
+            try container.encodeIfPresent(message, forKey: .message)
+            try container.encodeIfPresent(confirmLabel, forKey: .confirmLabel)
+            try container.encodeIfPresent(cancelLabel, forKey: .cancelLabel)
+            try container.encodeIfPresent(confirmRole, forKey: .confirmRole)
+            try Self.encodeOptionalActions(onConfirm, to: &container, forKey: .onConfirm)
+            try Self.encodeOptionalActions(onCancel, to: &container, forKey: .onCancel)
+
+        case .setAuthToken(let token, let tokenKey):
+            try container.encode("setAuthToken", forKey: .type)
+            try container.encodeIfPresent(token, forKey: .token)
+            try container.encodeIfPresent(tokenKey, forKey: .tokenKey)
+
+        case .clearAuthToken(let tokenKey):
+            try container.encode("clearAuthToken", forKey: .type)
+            try container.encodeIfPresent(tokenKey, forKey: .tokenKey)
 
         case .requestPermission(let permission, let statusKey, let onGranted, let onDenied):
             try container.encode("requestPermission", forKey: .type)

@@ -148,7 +148,7 @@ public final class AGUIMockServiceNetworkController: AGUINetworkControlling, @un
             throw error
 
         case .success(let mockResult):
-            guard (200...299).contains(mockResult.statusCode) else {
+            guard (200...299).contains(mockResult.statusCode) || mockResult.statusCode == 304 else {
                 let snippet = Self.bodySnippet(from: mockResult.data)
                 let httpError = AGUINetworkError.httpError(
                     statusCode: mockResult.statusCode,

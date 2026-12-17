@@ -1,31 +1,40 @@
 import Foundation
 
-/// Lifecycle hooks executed when an AGUI document or embedded screen activates or deactivates.
+/// Lifecycle hooks executed when an AGUI document or embedded screen mounts, activates, or deactivates.
 public struct AGUILifecycle: Codable, Equatable, Sendable {
+    /// Executed strictly once per screen instance on its first activation (before `willActivate`).
+    public var onMount: [AGUIAction]
     public var willActivate: [AGUIAction]
     public var willDeactivate: [AGUIAction]
 
     public init(
+        onMount: [AGUIAction] = [],
         willActivate: [AGUIAction] = [],
         willDeactivate: [AGUIAction] = []
     ) {
+        self.onMount = onMount
         self.willActivate = willActivate
         self.willDeactivate = willDeactivate
     }
 
     private enum CodingKeys: String, CodingKey {
+        case onMount
         case willActivate
         case willDeactivate
     }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.onMount = try Self.decodeActions(from: container, forKey: .onMount)
         self.willActivate = try Self.decodeActions(from: container, forKey: .willActivate)
         self.willDeactivate = try Self.decodeActions(from: container, forKey: .willDeactivate)
     }
 
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
+        if !onMount.isEmpty {
+            try container.encode(onMount, forKey: .onMount)
+        }
         if !willActivate.isEmpty {
             try container.encode(willActivate, forKey: .willActivate)
         }
@@ -70,6 +79,7 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
     public var actions: [String: [AGUIAction]]
     public var imports: [AGUIBlockReference]
     public var prefetch: [AGUIBlockReference]
+    public var refresh: AGUIRefreshPolicy?
     public var lifecycle: AGUILifecycle?
     public var bindings: [AGUIBinding]
     public var root: AGUINode
@@ -85,6 +95,7 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
         actions: [String: [AGUIAction]] = [:],
         imports: [AGUIBlockReference] = [],
         prefetch: [AGUIBlockReference] = [],
+        refresh: AGUIRefreshPolicy? = nil,
         lifecycle: AGUILifecycle? = nil,
         bindings: [AGUIBinding] = [],
         root: AGUINode
@@ -99,6 +110,7 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
         self.actions = actions
         self.imports = imports
         self.prefetch = prefetch
+        self.refresh = refresh
         self.lifecycle = lifecycle
         self.bindings = bindings
         self.root = root
@@ -115,6 +127,7 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
         case actions
         case imports
         case prefetch
+        case refresh
         case lifecycle
         case bindings
         case root
@@ -135,6 +148,7 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
         self.actions = try container.decodeIfPresent(AGUINamedActionMap.self, forKey: .actions)?.map ?? [:]
         self.imports = try container.decodeIfPresent([AGUIBlockReference].self, forKey: .imports) ?? []
         self.prefetch = try container.decodeIfPresent([AGUIBlockReference].self, forKey: .prefetch) ?? []
+        self.refresh = try container.decodeIfPresent(AGUIRefreshPolicy.self, forKey: .refresh)
         self.lifecycle = try container.decodeIfPresent(AGUILifecycle.self, forKey: .lifecycle)
         self.bindings = try container.decodeIfPresent([AGUIBinding].self, forKey: .bindings) ?? []
         self.root = try container.decode(AGUINode.self, forKey: .root)
@@ -166,6 +180,7 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
         if !prefetch.isEmpty {
             try container.encode(prefetch, forKey: .prefetch)
         }
+        try container.encodeIfPresent(refresh, forKey: .refresh)
         try container.encodeIfPresent(lifecycle, forKey: .lifecycle)
         if !bindings.isEmpty {
             try container.encode(bindings, forKey: .bindings)
