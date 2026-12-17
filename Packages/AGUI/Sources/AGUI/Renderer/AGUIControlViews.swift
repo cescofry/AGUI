@@ -7,6 +7,35 @@ import UIKit
 import AppKit
 #endif
 
+// MARK: - Keyboard Dismissal
+
+/// Resigns the active software keyboard on iOS without affecting macOS compilation.
+public enum AGUIKeyboard {
+    public static func dismiss() {
+        #if canImport(UIKit)
+        if Thread.isMainThread {
+            MainActor.assumeIsolated {
+                UIApplication.shared.sendAction(
+                    #selector(UIResponder.resignFirstResponder),
+                    to: nil,
+                    from: nil,
+                    for: nil
+                )
+            }
+        } else {
+            Task { @MainActor in
+                UIApplication.shared.sendAction(
+                    #selector(UIResponder.resignFirstResponder),
+                    to: nil,
+                    from: nil,
+                    for: nil
+                )
+            }
+        }
+        #endif
+    }
+}
+
 // MARK: - Link URL Resolution
 
 public enum AGUILinkResolver {
@@ -118,6 +147,7 @@ struct AGUITextFieldView: View {
             .modifier(OptionalAutocorrectionModifier(disabled: autocorrectionDisabled))
             .modifier(OptionalSubmitLabelModifier(submitLabel: submitLabel))
             .onSubmit {
+                isFocused = false
                 if let onSubmit, !onSubmit.isEmpty {
                     store.execute(onSubmit, context: actionContext)
                 }

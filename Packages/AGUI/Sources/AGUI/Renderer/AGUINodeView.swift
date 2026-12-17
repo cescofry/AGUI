@@ -97,6 +97,7 @@ struct AGUINodeView: View {
                     }
                 }
             }
+            .scrollDismissesKeyboard(.interactively)
             .modifier(OptionalRefreshableModifier(
                 actions: node.onRefresh,
                 store: store,
@@ -228,6 +229,7 @@ struct AGUINodeView: View {
         case .button(let label, let systemImage, let actions, let role):
             let resolvedLabel = store.interpolate(label, scope: actionContext.scope)
             Button(role: role?.swiftUIRole) {
+                AGUIKeyboard.dismiss()
                 store.execute(actions, context: actionContext)
             } label: {
                 if stylesButtonLabelInternally {
@@ -527,6 +529,7 @@ private struct OptionalTapActionModifier: ViewModifier {
                 .contentShape(Rectangle())
                 .onTapGesture {
                     guard !isDisabled else { return }
+                    AGUIKeyboard.dismiss()
                     store.execute(actions, context: actionContext)
                 }
         } else {

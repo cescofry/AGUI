@@ -105,6 +105,14 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
                     ToolbarItem(placement: .primaryAction) {
                         rootAccessory()
                     }
+                    #if os(iOS)
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("Done") {
+                            AGUIKeyboard.dismiss()
+                        }
+                    }
+                    #endif
                 }
                 .modifier(HiddenRootHostBarModifier(
                     isHiddenBar: document.navigationBarDisplayMode == .hidden,
@@ -467,6 +475,14 @@ private struct AGUIModalHostView: View {
                         modalController.dismiss()
                     }
                 }
+                #if os(iOS)
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") {
+                        AGUIKeyboard.dismiss()
+                    }
+                }
+                #endif
             }
             .navigationDestination(for: AGUINavigationRoute.self) { route in
                 AGUIRouteDestinationView(

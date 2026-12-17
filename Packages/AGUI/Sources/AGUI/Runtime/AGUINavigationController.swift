@@ -118,6 +118,7 @@ public final class AGUINavigationController {
     }
 
     public func push(_ route: AGUINavigationRoute) {
+        AGUIKeyboard.dismiss()
         if !overlayStack.isEmpty {
             withAnimation(.easeOut(duration: 0.22)) {
                 overlayStack.removeAll()
@@ -127,10 +128,12 @@ public final class AGUINavigationController {
     }
 
     public func presentModal(_ route: AGUINavigationRoute) {
+        AGUIKeyboard.dismiss()
         presentedModal = route
     }
 
     public func presentOverlay(_ route: AGUINavigationRoute) {
+        AGUIKeyboard.dismiss()
         let animation = Self.overlayAnimation(for: route)
         withAnimation(animation) {
             overlayStack.append(route)
@@ -146,6 +149,7 @@ public final class AGUINavigationController {
     }
 
     public func pop() {
+        AGUIKeyboard.dismiss()
         if !overlayStack.isEmpty {
             dismissOverlay()
         } else if !path.isEmpty {
@@ -214,6 +218,7 @@ public final class AGUINavigationController {
     }
 
     public func dismiss() {
+        AGUIKeyboard.dismiss()
         if !overlayStack.isEmpty {
             dismissOverlay()
         } else if presentedModal != nil {

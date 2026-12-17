@@ -43,11 +43,18 @@ struct AGUITabView: View {
                     return tabs.first?.id ?? ""
                 },
                 set: { newValue in
+                    AGUIKeyboard.dismiss()
                     store.set(selectionBind, to: .string(newValue))
                 }
             )
         }
-        return $localSelection
+        return Binding(
+            get: { localSelection },
+            set: { newValue in
+                AGUIKeyboard.dismiss()
+                localSelection = newValue
+            }
+        )
     }
 
     var body: some View {

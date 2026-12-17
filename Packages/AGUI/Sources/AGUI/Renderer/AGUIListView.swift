@@ -144,6 +144,7 @@ struct AGUIListView: View {
                         ))
                     }
                 }
+                .scrollDismissesKeyboard(.interactively)
                 .modifier(AGUIListStyleModifier(token: listStyle))
                 .modifier(OptionalRefreshableModifier(
                     actions: onRefresh,
@@ -181,6 +182,7 @@ private struct OptionalRowTapModifier: ViewModifier {
             content
                 .contentShape(Rectangle())
                 .onTapGesture {
+                    AGUIKeyboard.dismiss()
                     store.execute(actions, context: actionContext)
                 }
         } else {
