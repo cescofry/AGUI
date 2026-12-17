@@ -319,6 +319,11 @@ public final class AGUIBlockCache: @unchecked Sendable {
         return list.sorted { $0.lastAccessedAt > $1.lastAccessedAt }
     }
 
+    /// Returns `true` when no external blocks are currently stored in the cache.
+    public var isEmpty: Bool {
+        lock.withLock { entriesByKey.isEmpty }
+    }
+
     /// Returns current hit/miss/304/size statistics.
     public func stats() -> AGUIBlockCacheStats {
         lock.lock()

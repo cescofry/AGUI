@@ -136,7 +136,7 @@ struct ContentView: View {
                             Button("Import JSON File…", systemImage: "doc.badge.plus") {
                                 isShowingFileImporter = true
                             }
-                            if AGUIBlockCache.shared.stats().entryCount > 0 {
+                            if !AGUIBlockCache.shared.isEmpty {
                                 Divider()
                                 Button("Clear Block Cache", systemImage: "internaldrive", role: .destructive) {
                                     AGUIBlockCache.shared.clearAll()
@@ -458,38 +458,35 @@ private struct PayloadCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
+            HStack(spacing: 6) {
                 Image(systemName: payload.document.icon ?? "rectangle.3.group.fill")
                     .font(.title2)
                     .foregroundStyle(.tint)
                     .frame(width: 40, height: 40)
                     .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
 
-                Spacer()
+                Spacer(minLength: 4)
 
                 if isSelecting {
                     if payload.isBundled {
-                        Label("Sample", systemImage: "lock.fill")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(Color.gray.opacity(0.14), in: Capsule())
+                        badgePill(
+                            title: "Sample",
+                            systemImage: "lock.fill",
+                            foreground: .secondary,
+                            background: Color.gray.opacity(0.14)
+                        )
                     } else {
                         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                             .font(.title3)
                             .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
                     }
                 } else {
-                    Label(payload.source.badgeLabel, systemImage: payload.source.systemImage)
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(payload.isLiveURL ? .green : .secondary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(
-                            (payload.isLiveURL ? Color.green.opacity(0.14) : Color.gray.opacity(0.14)),
-                            in: Capsule()
-                        )
+                    badgePill(
+                        title: payload.source.badgeLabel,
+                        systemImage: payload.source.systemImage,
+                        foreground: payload.isLiveURL ? .green : .secondary,
+                        background: payload.isLiveURL ? Color.green.opacity(0.14) : Color.gray.opacity(0.14)
+                    )
                 }
             }
 
@@ -535,6 +532,27 @@ private struct PayloadCardView: View {
                 )
         )
         .opacity(isSelecting && payload.isBundled ? 0.55 : 1.0)
+    }
+
+    private func badgePill(
+        title: String,
+        systemImage: String,
+        foreground: Color,
+        background: Color
+    ) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: systemImage)
+                .font(.caption2.weight(.semibold))
+            Text(title)
+                .font(.caption2.weight(.semibold))
+                .lineLimit(1)
+        }
+        .foregroundStyle(foreground)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(background, in: Capsule())
+        .fixedSize(horizontal: true, vertical: false)
+        .layoutPriority(1)
     }
 
     private var cardBackgroundColor: Color {
