@@ -94,6 +94,9 @@ final class PayloadLibraryStore {
         if let v03Lab = loadBundledPayload(named: "v03-feature-lab") {
             loaded.append(v03Lab)
         }
+        if let v04Lab = loadBundledPayload(named: "v04-feature-lab") {
+            loaded.append(v04Lab)
+        }
         loaded.append(contentsOf: loadPersistedPayloads())
         payloads = loaded
     }

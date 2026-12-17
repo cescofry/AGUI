@@ -15,6 +15,7 @@
 		A00000020000000000000043 /* ImportPayloadURLSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000020000000000000042 /* ImportPayloadURLSheet.swift */; };
 		A0000002000000000000001A /* showcase.json in Resources */ = {isa = PBXBuildFile; fileRef = A00000020000000000000019 /* showcase.json */; };
 		A0000002000000000000003B /* v03-feature-lab.json in Resources */ = {isa = PBXBuildFile; fileRef = A0000002000000000000003A /* v03-feature-lab.json */; };
+		A0000002000000000000005B /* v04-feature-lab.json in Resources */ = {isa = PBXBuildFile; fileRef = A0000002000000000000005A /* v04-feature-lab.json */; };
 		A00000030000000000000011 /* AGUI_SamplesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000030000000000000010 /* AGUI_SamplesTests.swift */; };
 		A00000030000000000000025 /* validated-form.json in Resources */ = {isa = PBXBuildFile; fileRef = A00000030000000000000024 /* validated-form.json */; };
 		A00000030000000000000027 /* blind-car-finder-app.json in Resources */ = {isa = PBXBuildFile; fileRef = A00000030000000000000026 /* blind-car-finder-app.json */; };
@@ -44,6 +45,7 @@
 		A00000020000000000000042 /* ImportPayloadURLSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportPayloadURLSheet.swift; sourceTree = "<group>"; };
 		A00000020000000000000019 /* showcase.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = showcase.json; sourceTree = "<group>"; };
 		A0000002000000000000003A /* v03-feature-lab.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "v03-feature-lab.json"; sourceTree = "<group>"; };
+		A0000002000000000000005A /* v04-feature-lab.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "v04-feature-lab.json"; sourceTree = "<group>"; };
 		A00000030000000000000005 /* AGUI-SamplesTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "AGUI-SamplesTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		A00000030000000000000010 /* AGUI_SamplesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AGUI_SamplesTests.swift; sourceTree = "<group>"; };
 		A00000030000000000000024 /* validated-form.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "validated-form.json"; sourceTree = "<group>"; };
@@ -110,6 +112,7 @@
 			children = (
 				A00000020000000000000019 /* showcase.json */,
 				A0000002000000000000003A /* v03-feature-lab.json */,
+				A0000002000000000000005A /* v04-feature-lab.json */,
 			);
 			path = Samples;
 			sourceTree = "<group>";
@@ -227,6 +230,7 @@
 				A00000020000000000000015 /* Assets.xcassets in Resources */,
 				A0000002000000000000001A /* showcase.json in Resources */,
 				A0000002000000000000003B /* v03-feature-lab.json in Resources */,
+				A0000002000000000000005B /* v04-feature-lab.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

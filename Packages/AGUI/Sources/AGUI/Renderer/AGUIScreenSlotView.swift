@@ -91,3 +91,156 @@ struct AGUIScreenSlotView: View {
         }
     }
 }
+
+/// Inline remote slot view that hydrates a screen fragment or document from a backend URL
+/// using the same 3-tier Zero-Wait resolution order (warm `AGUIBlockCache` → local `shell` → default loader)
+/// without disturbing the host screen's navigation bar or sibling views.
+struct AGUIRemoteSlotView: View {
+    let rawURL: String
+    let method: AGUIHTTPMethod?
+    let headers: [String: String]?
+    let data: AGUINavigationData?
+    let shell: AGUIShellSpecification?
+    let cacheBlockId: String?
+    let document: AGUIDocument
+    let store: AGUIStateStore
+    let actionContext: AGUIActionExecutionContext
+    let resourceBundle: Bundle
+
+    @State private var loader = AGUIRemotePayloadLoader()
+    @State private var reloadToken = UUID()
+
+    private var blockResolver: AGUIBlockResolver {
+        actionContext.blockResolver ?? AGUIBlockResolver()
+    }
+
+    private var resolvedInput: [String: AGUIValue] {
+        data?.resolve(from: store, scope: actionContext.scope) ?? [:]
+    }
+
+    private var resolvedRequest: AGUINetworkRequest {
+        let interpolatedURL = store.interpolate(rawURL, scope: actionContext.scope)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        var resolvedHeaders: [String: String] = [:]
+        if let headers {
+            for (key, value) in headers {
+                resolvedHeaders[key] = store.interpolate(value, scope: actionContext.scope)
+            }
+        }
+        if let cachedHeader = blockResolver.cache.cachedBlocksHeaderValue(),
+           !resolvedHeaders.keys.contains(where: { $0.caseInsensitiveCompare(AGUIBlockCache.cachedBlocksHeaderName) == .orderedSame }) {
+            resolvedHeaders[AGUIBlockCache.cachedBlocksHeaderName] = cachedHeader
+        }
+        return AGUINetworkRequest(
+            url: interpolatedURL,
+            baseURL: actionContext.sourceURL,
+            method: method ?? .get,
+            headers: resolvedHeaders,
+            parameters: resolvedInput,
+            encoding: .automatic
+        )
+    }
+
+    private var cachedDocument: AGUIDocument? {
+        guard let cacheBlockId, !cacheBlockId.isEmpty,
+              let cachedScreen = blockResolver.cache.cachedScreen(id: cacheBlockId) else {
+            return nil
+        }
+        return document.makeScreenDocument(screen: cachedScreen, screenId: cacheBlockId)
+    }
+
+    private var shellDocument: AGUIDocument? {
+        AGUINavigationController.resolveShellDocument(
+            shell: shell,
+            title: nil,
+            fromDocument: document,
+            blockCache: blockResolver.cache
+        )
+    }
+
+    private var isLoaded: Bool {
+        if case .loaded = loader.state { return true }
+        return false
+    }
+
+    var body: some View {
+        let request = resolvedRequest
+        let input = resolvedInput
+        let network = actionContext.networkController ?? AGUINetworkController.shared
+        let permissions = actionContext.permissionManager ?? .shared
+
+        Group {
+            switch loader.state {
+            case .idle, .loading:
+                if let warmDoc = cachedDocument ?? shellDocument {
+                    AGUIRootView(
+                        document: warmDoc,
+                        navigationTitle: nil,
+                        sourceURL: try? request.resolvedURL(),
+                        activationInput: input,
+                        appState: store.appState,
+                        navigationController: actionContext.navigation,
+                        networkController: network,
+                        permissionManager: permissions,
+                        blockResolver: blockResolver,
+                        actionRegistry: actionContext.registry,
+                        onJavaScriptLog: store.onJavaScriptLog,
+                        resourceBundle: resourceBundle
+                    )
+                    .transition(.opacity)
+                } else {
+                    VStack(spacing: 8) {
+                        ProgressView()
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 80)
+                }
+
+            case .loaded(let loadedDoc, let finalURL):
+                AGUIRootView(
+                    document: loadedDoc,
+                    navigationTitle: nil,
+                    sourceURL: finalURL ?? actionContext.sourceURL,
+                    activationInput: input,
+                    appState: store.appState,
+                    navigationController: actionContext.navigation,
+                    networkController: network,
+                    permissionManager: permissions,
+                    blockResolver: blockResolver,
+                    actionRegistry: actionContext.registry,
+                    onJavaScriptLog: store.onJavaScriptLog,
+                    resourceBundle: resourceBundle
+                )
+                .id(loadedDoc.id + (finalURL?.absoluteString ?? ""))
+                .transition(.opacity)
+
+            case .failed(let message):
+                VStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.icloud")
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                    Text(message)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                    Button("Retry") {
+                        reloadToken = UUID()
+                    }
+                    .font(.caption.weight(.semibold))
+                    .buttonStyle(.bordered)
+                }
+                .padding(16)
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.22), value: isLoaded)
+        .task(id: "\(rawURL)#\(reloadToken.uuidString)") {
+            await loader.load(
+                request: request,
+                using: network,
+                parentDocument: document,
+                blockCache: blockResolver.cache,
+                cacheBlockId: cacheBlockId
+            )
+        }
+    }
+}

@@ -96,7 +96,9 @@ public enum AGUINavigationDestination: Codable, Equatable, Sendable {
         method: AGUIHTTPMethod? = nil,
         headers: [String: String]? = nil,
         encoding: AGUIParameterEncoding? = nil,
-        title: String? = nil
+        title: String? = nil,
+        shell: AGUIShellSpecification? = nil,
+        cacheBlockId: String? = nil
     )
     case webView(url: String, title: String? = nil)
     case unknown(type: String)
@@ -110,6 +112,8 @@ public enum AGUINavigationDestination: Codable, Equatable, Sendable {
         case headers
         case encoding
         case title
+        case shell
+        case cacheBlockId
     }
 
     public init(from decoder: Decoder) throws {
@@ -134,12 +138,16 @@ public enum AGUINavigationDestination: Codable, Equatable, Sendable {
             let headers = try container.decodeIfPresent([String: String].self, forKey: .headers)
             let encoding = try container.decodeIfPresent(AGUIParameterEncoding.self, forKey: .encoding)
             let title = try container.decodeIfPresent(String.self, forKey: .title)
+            let shell = try container.decodeIfPresent(AGUIShellSpecification.self, forKey: .shell)
+            let cacheBlockId = try container.decodeIfPresent(String.self, forKey: .cacheBlockId)
             self = .remotePayload(
                 url: url,
                 method: method,
                 headers: headers,
                 encoding: encoding,
-                title: title
+                title: title,
+                shell: shell,
+                cacheBlockId: cacheBlockId
             )
 
         case "webView":
@@ -166,13 +174,15 @@ public enum AGUINavigationDestination: Codable, Equatable, Sendable {
             try container.encodeIfPresent(screenId, forKey: .screenId)
             try container.encodeIfPresent(title, forKey: .title)
 
-        case .remotePayload(let url, let method, let headers, let encoding, let title):
+        case .remotePayload(let url, let method, let headers, let encoding, let title, let shell, let cacheBlockId):
             try container.encode("remotePayload", forKey: .type)
             try container.encode(url, forKey: .url)
             try container.encodeIfPresent(method, forKey: .method)
             try container.encodeIfPresent(headers, forKey: .headers)
             try container.encodeIfPresent(encoding, forKey: .encoding)
             try container.encodeIfPresent(title, forKey: .title)
+            try container.encodeIfPresent(shell, forKey: .shell)
+            try container.encodeIfPresent(cacheBlockId, forKey: .cacheBlockId)
 
         case .webView(let url, let title):
             try container.encode("webView", forKey: .type)

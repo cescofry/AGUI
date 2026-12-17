@@ -97,6 +97,11 @@ struct AGUINodeView: View {
                     }
                 }
             }
+            .modifier(OptionalRefreshableModifier(
+                actions: node.onRefresh,
+                store: store,
+                actionContext: actionContext
+            ))
 
         case .spacer(let minLength):
             Spacer(minLength: minLength.map { CGFloat($0) })
@@ -128,6 +133,7 @@ struct AGUINodeView: View {
                 onItemTap: onItemTap,
                 leadingSwipeActions: leadingSwipeActions,
                 trailingSwipeActions: trailingSwipeActions,
+                onRefresh: node.onRefresh,
                 document: document,
                 store: store,
                 actionContext: actionContext,
@@ -170,6 +176,30 @@ struct AGUINodeView: View {
                 screenId: screenId,
                 screenIdBind: screenIdBind,
                 data: data,
+                document: document,
+                store: store,
+                actionContext: actionContext,
+                resourceBundle: resourceBundle
+            )
+
+        case .remoteSlot(let url, let method, let headers, let data, let shell, let cacheBlockId):
+            AGUIRemoteSlotView(
+                rawURL: url,
+                method: method,
+                headers: headers,
+                data: data,
+                shell: shell,
+                cacheBlockId: cacheBlockId,
+                document: document,
+                store: store,
+                actionContext: actionContext,
+                resourceBundle: resourceBundle
+            )
+
+        case .tabs(let selectionBind, let tabs):
+            AGUITabView(
+                selectionBind: selectionBind,
+                tabs: tabs,
                 document: document,
                 store: store,
                 actionContext: actionContext,
@@ -389,6 +419,16 @@ struct AGUINodeView: View {
 
         case .blockRef(let ref, let props, let fallback):
             renderBlockRef(ref: ref, props: props, fallback: fallback)
+
+        case .skeleton(let shape, let lines, let lineSpacing, let width, let height, let cornerRadius):
+            AGUISkeletonView(
+                shape: shape,
+                lines: lines,
+                lineSpacing: lineSpacing,
+                width: width,
+                height: height,
+                cornerRadius: cornerRadius
+            )
 
         case .unknown(let type):
             HStack(spacing: 8) {
@@ -640,6 +680,24 @@ private struct OptionalStyleModifier: ViewModifier {
     func body(content: Content) -> some View {
         if enabled {
             content.aguiStyle(style)
+        } else {
+            content
+        }
+    }
+}
+
+struct OptionalRefreshableModifier: ViewModifier {
+    let actions: [AGUIAction]?
+    let store: AGUIStateStore
+    let actionContext: AGUIActionExecutionContext
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let actions, !actions.isEmpty {
+            content.refreshable {
+                store.execute(actions, context: actionContext)
+                try? await Task.sleep(nanoseconds: 250_000_000)
+            }
         } else {
             content
         }

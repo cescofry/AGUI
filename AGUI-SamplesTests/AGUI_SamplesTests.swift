@@ -125,6 +125,17 @@ final class AGUI_SamplesTests: XCTestCase {
         XCTAssertEqual(lab.document.mockServices.count, 3)
         XCTAssertEqual(lab.document.persistedAppStateKeys, ["primaryPin", "secondaryPin"])
         assertZeroUnknowns(in: lab.document, fileName: "v03-feature-lab.json")
+
+        // Verify v0.4 Feature Lab bundled payload decodes cleanly with zero unknowns
+        let v04Lab = try XCTUnwrap(library.payloads.first(where: { $0.id == "agui-v0.4-feature-lab" }))
+        XCTAssertTrue(v04Lab.isBundled)
+        XCTAssertEqual(v04Lab.document.schemaVersion, "0.4")
+        XCTAssertEqual(v04Lab.document.imports.count, 1)
+        XCTAssertEqual(v04Lab.document.prefetch.count, 1)
+        XCTAssertEqual(v04Lab.document.blocks.count, 1)
+        XCTAssertEqual(v04Lab.document.actions.count, 1)
+        XCTAssertEqual(v04Lab.document.mockServices.count, 8)
+        assertZeroUnknowns(in: v04Lab.document, fileName: "v04-feature-lab.json")
     }
 
     // MARK: - PayloadLibraryStore Tests
@@ -597,8 +608,20 @@ final class AGUI_SamplesTests: XCTestCase {
                 checkActions(actions)
             case .textField(_, _, _, _, _, _, _, _, _, _, _, let onSubmit):
                 if let onSubmit { checkActions(onSubmit) }
+            case .tabs(_, let tabs):
+                for tab in tabs {
+                    if let node = tab.node { checkNode(node) }
+                    if case .node(let shellNode) = tab.shell { checkNode(shellNode) }
+                }
+            case .remoteSlot(_, _, _, _, let shell, _):
+                if case .node(let shellNode) = shell { checkNode(shellNode) }
+            case .blockRef(_, _, let fallback):
+                if let fallback { checkNode(fallback) }
             default:
                 break
+            }
+            if let onRefresh = node.onRefresh {
+                checkActions(onRefresh)
             }
         }
 

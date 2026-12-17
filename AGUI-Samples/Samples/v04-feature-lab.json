@@ -1,0 +1,571 @@
+{
+  "schemaVersion": "0.4",
+  "id": "agui-v0.4-feature-lab",
+  "title": "AGUI v0.4 Feature Lab",
+  "description": "Zero-wait shells, skeleton shimmer, external cached blocks, prefetch, stateless callbacks, payload refresh, tabs, and native toasts/alerts.",
+  "icon": "sparkles.rectangle.stack.fill",
+  "appState": {
+    "activeLabTab": "hydration",
+    "lastSubmittedNote": "",
+    "macroTapCount": 0,
+    "refreshBadge": ""
+  },
+  "imports": [
+    {
+      "id": "lab-theme",
+      "kind": "styles",
+      "url": "https://lab.agui.local/blocks/theme.json",
+      "version": "v1",
+      "priority": "high"
+    }
+  ],
+  "prefetch": [
+    {
+      "id": "instantReceipt",
+      "kind": "screen",
+      "url": "https://lab.agui.local/screens/instant-receipt.json",
+      "version": "v1",
+      "priority": "high"
+    }
+  ],
+  "blocks": {
+    "metricCard": {
+      "type": "vstack",
+      "alignment": "leading",
+      "spacing": 4,
+      "style": "card",
+      "children": [
+        {
+          "type": "text",
+          "text": "{{$props.label}}",
+          "inlineStyle": { "font": "caption", "foregroundColor": "secondary" }
+        },
+        {
+          "type": "text",
+          "text": "{{$props.value}}",
+          "inlineStyle": { "font": "title3", "fontWeight": "bold", "foregroundColor": "{{$props.accent}}" }
+        }
+      ]
+    }
+  },
+  "actions": {
+    "recordQuickTap": [
+      { "type": "increment", "key": "$app.macroTapCount", "amount": 1 },
+      { "type": "toast", "message": "Macro '{{$params.source}}' executed!", "style": "info", "duration": 2.2 }
+    ]
+  },
+  "styles": {
+    "card": {
+      "backgroundColor": "secondarySystemBackground",
+      "padding": 14,
+      "cornerRadius": 14,
+      "maxWidth": "infinity",
+      "frameAlignment": "leading"
+    },
+    "sectionTitle": {
+      "font": "headline",
+      "fontWeight": "bold"
+    },
+    "captionText": {
+      "font": "caption",
+      "foregroundColor": "secondary"
+    },
+    "primaryCTA": {
+      "font": "subheadline",
+      "fontWeight": "semibold",
+      "foregroundColor": "#FFFFFF",
+      "backgroundColor": "#2563EB",
+      "padding": { "top": 12, "leading": 16, "bottom": 12, "trailing": 16 },
+      "cornerRadius": 12,
+      "maxWidth": "infinity",
+      "buttonStyle": "plain"
+    },
+    "secondaryCTA": {
+      "font": "subheadline",
+      "fontWeight": "semibold",
+      "foregroundColor": "#111827",
+      "backgroundColor": "#F5C400",
+      "padding": { "top": 12, "leading": 16, "bottom": 12, "trailing": 16 },
+      "cornerRadius": 12,
+      "maxWidth": "infinity",
+      "buttonStyle": "plain"
+    },
+    "dangerCTA": {
+      "font": "subheadline",
+      "fontWeight": "semibold",
+      "foregroundColor": "#FFFFFF",
+      "backgroundColor": "#DC2626",
+      "padding": { "top": 12, "leading": 16, "bottom": 12, "trailing": 16 },
+      "cornerRadius": 12,
+      "maxWidth": "infinity",
+      "buttonStyle": "plain"
+    },
+    "errorText": {
+      "font": "caption",
+      "fontWeight": "semibold",
+      "foregroundColor": "red"
+    }
+  },
+  "mockServerState": {
+    "jobStep": 0,
+    "refreshCount": 0
+  },
+  "mockServices": [
+    {
+      "id": "themeBlock",
+      "method": "GET",
+      "host": "lab.agui.local",
+      "pathPattern": "/blocks/theme.json",
+      "delayMs": 120,
+      "script": "return { status: 200, headers: { ETag: '\"lab-theme-v1\"' }, body: { blockVersion: '0.4', id: 'lab-theme', kind: 'styles', styles: { importedBanner: { backgroundColor: '#1E293B', foregroundColor: '#F8FAFC', padding: 14, cornerRadius: 14, maxWidth: 'infinity', frameAlignment: 'leading' } } } };"
+    },
+    {
+      "id": "instantReceiptBlock",
+      "method": "GET",
+      "host": "lab.agui.local",
+      "pathPattern": "/screens/instant-receipt.json",
+      "delayMs": 180,
+      "script": "return { status: 200, headers: { ETag: '\"receipt-v1\"' }, body: { blockVersion: '0.4', id: 'instantReceipt', kind: 'screen', screen: { title: 'Pre-Cached Receipt', root: { type: 'scroll', children: [ { type: 'vstack', alignment: 'leading', spacing: 14, inlineStyle: { padding: 16 }, children: [ { type: 'text', text: '0ms Pre-Cached Screen', inlineStyle: { font: 'title2', fontWeight: 'bold' } }, { type: 'text', text: 'This screen was warmed into AGUIBlockCache via post-render prefetch and mounted instantly without any spinner or network wait.', style: 'captionText' }, { type: 'vstack', alignment: 'leading', spacing: 6, style: 'card', children: [ { type: 'text', text: 'Order: #AG-402', inlineStyle: { font: 'headline' } }, { type: 'text', text: 'Total: $14.80 • Paid via Apple Pay', style: 'captionText' } ] }, { type: 'button', label: 'Back to Lab', style: 'primaryCTA', action: { type: 'pop' } } ] } ] } } } };"
+    },
+    {
+      "id": "remoteOrderDetail",
+      "method": "GET",
+      "host": "lab.agui.local",
+      "pathPattern": "/screens/order-detail",
+      "delayMs": 850,
+      "script": "var title = (request.query && request.query.orderTitle) || 'Espresso + Croissant'; var code = (request.query && request.query.orderCode) || '#AG-402'; return { title: title, state: { orderTitle: title, orderCode: code, barista: 'Elena M.', eta: 'Ready in 3 mins' }, root: { type: 'scroll', children: [ { type: 'vstack', alignment: 'leading', spacing: 14, inlineStyle: { padding: 16 }, children: [ { type: 'hstack', spacing: 10, children: [ { type: 'image', systemName: 'cup.and.saucer.fill', inlineStyle: { foregroundColor: '#2563EB', width: 28, height: 28 } }, { type: 'vstack', alignment: 'leading', spacing: 2, children: [ { type: 'text', text: '{{orderTitle}}', inlineStyle: { font: 'title3', fontWeight: 'bold' } }, { type: 'text', text: 'Order {{orderCode}} • Hydrated from Server', style: 'captionText' } ] } ] }, { type: 'vstack', alignment: 'leading', spacing: 8, style: 'card', children: [ { type: 'text', text: 'Prepared by {{barista}}', inlineStyle: { font: 'headline' } }, { type: 'text', text: '{{eta}}', inlineStyle: { font: 'subheadline', foregroundColor: 'green', fontWeight: 'semibold' } }, { type: 'text', text: 'Notice how this fragment inherited all app styles without re-sending them.', style: 'captionText' } ] }, { type: 'button', label: 'Show Success Toast', style: 'secondaryCTA', action: { type: 'toast', message: 'Hydrated screen {{orderCode}} is live!', style: 'success' } }, { type: 'button', label: 'Done', style: 'primaryCTA', action: { type: 'pop' } } ] } ] } };"
+    },
+    {
+      "id": "remoteBannerSlot",
+      "method": "GET",
+      "host": "lab.agui.local",
+      "pathPattern": "/slots/banner",
+      "delayMs": 700,
+      "script": "return { root: { type: 'hstack', spacing: 10, style: 'importedBanner', children: [ { type: 'image', systemName: 'bolt.horizontal.circle.fill', inlineStyle: { foregroundColor: '#F5C400', width: 22, height: 22 } }, { type: 'vstack', alignment: 'leading', spacing: 2, children: [ { type: 'text', text: 'Remote ScreenSlot Hydrated', inlineStyle: { font: 'subheadline', fontWeight: 'bold', foregroundColor: '#FFFFFF' } }, { type: 'text', text: 'Rendered inline with an instant skeleton shell + imported theme block.', inlineStyle: { font: 'caption', foregroundColor: '#CBD5E1' } } ] } ] } };"
+    },
+    {
+      "id": "submitFeedbackCallback",
+      "method": "POST",
+      "host": "lab.agui.local",
+      "pathPattern": "/callbacks/feedback",
+      "delayMs": 320,
+      "script": "var payload = (request.body && request.body.payload) || {}; var note = String(payload.customerNote || '').trim(); if (note.length < 4) { return { aguiResponse: '0.4', state: { noteError: 'Server requires at least 4 characters.' }, actions: [ { type: 'toast', message: 'Server validation failed — check note', style: 'error' } ] }; } return { aguiResponse: '0.4', state: { noteError: '', customerNote: '', submittedNote: note }, appState: { lastSubmittedNote: note }, actions: [ { type: 'toast', message: 'Saved via stateless callback!', style: 'success' } ], templateRef: 'confirmationTpl', presentation: 'push' };"
+    },
+    {
+      "id": "liveProgressRefresh",
+      "method": "GET",
+      "host": "lab.agui.local",
+      "pathPattern": "/live/progress",
+      "delayMs": 150,
+      "script": "serverState.jobStep = Math.min((serverState.jobStep || 0) + 1, 4); var step = serverState.jobStep; var labels = ['Queued', 'Assigning courier…', 'Preparing order…', 'Out for delivery…', 'Delivered!']; var progress = step / 4.0; if (step >= 4) { return { aguiResponse: '0.4', state: { jobStep: step, jobProgress: 1.0, jobLabel: labels[step], isJobComplete: true }, appState: { refreshBadge: 'Done' }, refresh: null, actions: [ { type: 'toast', message: 'Server returned refresh: null — auto-stopped!', style: 'success' } ] }; } return { aguiResponse: '0.4', state: { jobStep: step, jobProgress: progress, jobLabel: labels[step], isJobComplete: false }, appState: { refreshBadge: String(step) + '/4' } };"
+    },
+    {
+      "id": "restartLiveJob",
+      "method": "POST",
+      "host": "lab.agui.local",
+      "pathPattern": "/live/restart",
+      "delayMs": 120,
+      "script": "serverState.jobStep = 0; return { aguiResponse: '0.4', state: { jobStep: 0, jobProgress: 0.0, jobLabel: 'Restarted — waiting for next tick…', isJobComplete: false }, appState: { refreshBadge: 'Live' }, refresh: { interval: 2, endpoint: 'https://lab.agui.local/live/progress', method: 'GET' }, actions: [ { type: 'toast', message: 'Restarted 2s server-controlled refresh', style: 'info' } ] };"
+    },
+    {
+      "id": "pullToRefreshFeed",
+      "method": "POST",
+      "host": "lab.agui.local",
+      "pathPattern": "/live/feed-refresh",
+      "delayMs": 200,
+      "script": "serverState.refreshCount = (serverState.refreshCount || 0) + 1; var n = serverState.refreshCount; return { aguiResponse: '0.4', state: { feedItems: [ { id: 'f1', title: 'Sync #' + n + ' completed', detail: 'Fetched via native pull-to-refresh' }, { id: 'f2', title: 'Block cache active', detail: 'X-AGUI-Cached-Blocks sent automatically' } ] }, actions: [ { type: 'toast', message: 'Refreshed feed (#' + n + ')', style: 'success', duration: 1.8 } ] };"
+    }
+  ],
+  "screens": {
+    "hydrationTab": {
+      "title": "Hydration",
+      "root": {
+        "type": "scroll",
+        "children": [
+          {
+            "type": "vstack",
+            "alignment": "leading",
+            "spacing": 14,
+            "inlineStyle": { "padding": 16 },
+            "children": [
+              { "type": "text", "text": "Zero-Wait Hydration & Blocks", "style": "sectionTitle" },
+              {
+                "type": "remoteSlot",
+                "url": "https://lab.agui.local/slots/banner",
+                "shell": {
+                  "type": "vstack",
+                  "alignment": "leading",
+                  "spacing": 8,
+                  "style": "card",
+                  "children": [
+                    { "type": "skeleton", "shape": "rect", "height": 14, "width": 160 },
+                    { "type": "skeleton", "shape": "text", "lines": 2 }
+                  ]
+                }
+              },
+              {
+                "type": "hstack",
+                "spacing": 10,
+                "children": [
+                  {
+                    "type": "blockRef",
+                    "ref": "metricCard",
+                    "props": { "label": "Macro Taps", "value": "{{$app.macroTapCount}}", "accent": "#2563EB" }
+                  },
+                  {
+                    "type": "blockRef",
+                    "ref": "metricCard",
+                    "props": { "label": "Schema", "value": "v0.4", "accent": "#16A34A" }
+                  }
+                ]
+              },
+              {
+                "type": "vstack",
+                "alignment": "leading",
+                "spacing": 10,
+                "style": "card",
+                "children": [
+                  { "type": "text", "text": "1. Cold Remote Push + Instant Shell", "inlineStyle": { "font": "subheadline", "fontWeight": "bold" } },
+                  { "type": "text", "text": "Pushes a remote screen with 850ms latency. Frame 0 renders the known title + shimmer skeleton, then crossfades into the live fragment.", "style": "captionText" },
+                  {
+                    "type": "button",
+                    "label": "Open Order (Instant Shell)",
+                    "style": "primaryCTA",
+                    "action": {
+                      "type": "navigate",
+                      "presentation": "push",
+                      "destination": {
+                        "type": "remotePayload",
+                        "url": "https://lab.agui.local/screens/order-detail",
+                        "method": "GET",
+                        "title": "Order Details",
+                        "shell": "orderShell"
+                      },
+                      "data": {
+                        "static": {
+                          "orderTitle": "Espresso + Croissant",
+                          "orderCode": "#AG-402"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "vstack",
+                "alignment": "leading",
+                "spacing": 10,
+                "style": "card",
+                "children": [
+                  { "type": "text", "text": "2. Post-Render Prefetch (0ms Push)", "inlineStyle": { "font": "subheadline", "fontWeight": "bold" } },
+                  { "type": "text", "text": "Root warmed 'instantReceipt' into AGUIBlockCache after launch. Tapping pushes at 0ms with zero spinner.", "style": "captionText" },
+                  {
+                    "type": "button",
+                    "label": "Open Pre-Cached Receipt",
+                    "style": "secondaryCTA",
+                    "action": {
+                      "type": "navigate",
+                      "presentation": "push",
+                      "destination": { "type": "screen", "screenId": "instantReceipt" }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "orderShell": {
+      "title": "Order Details",
+      "root": {
+        "type": "vstack",
+        "alignment": "leading",
+        "spacing": 14,
+        "inlineStyle": { "padding": 16 },
+        "children": [
+          {
+            "type": "hstack",
+            "spacing": 10,
+            "children": [
+              { "type": "skeleton", "shape": "circle", "width": 32, "height": 32 },
+              {
+                "type": "vstack",
+                "alignment": "leading",
+                "spacing": 4,
+                "children": [
+                  { "type": "text", "text": "{{$input.orderTitle}}", "inlineStyle": { "font": "title3", "fontWeight": "bold" } },
+                  { "type": "text", "text": "Loading {{$input.orderCode}}…", "style": "captionText" }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "vstack",
+            "alignment": "leading",
+            "spacing": 10,
+            "style": "card",
+            "children": [
+              { "type": "skeleton", "shape": "rect", "height": 18, "width": 180 },
+              { "type": "skeleton", "shape": "text", "lines": 3, "lineSpacing": 8 }
+            ]
+          },
+          { "type": "skeleton", "shape": "capsule", "height": 44 },
+          { "type": "spacer" }
+        ]
+      }
+    },
+    "callbacksTab": {
+      "title": "Callbacks",
+      "state": {
+        "customerNote": "",
+        "noteError": "",
+        "isSubmitting": false
+      },
+      "root": {
+        "type": "scroll",
+        "children": [
+          {
+            "type": "vstack",
+            "alignment": "leading",
+            "spacing": 14,
+            "inlineStyle": { "padding": 16 },
+            "children": [
+              { "type": "text", "text": "Stateless Callbacks & Directives", "style": "sectionTitle" },
+              {
+                "type": "vstack",
+                "alignment": "leading",
+                "spacing": 10,
+                "style": "card",
+                "children": [
+                  { "type": "text", "text": "Try submitting fewer than 4 chars for a server validation error + toast, or 4+ chars to push a hydrated templateRef screen.", "style": "captionText" },
+                  {
+                    "type": "textField",
+                    "placeholder": "Enter delivery note (4+ chars)…",
+                    "bind": "customerNote",
+                    "textFieldStyle": "roundedBorder",
+                    "clearButton": true
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{noteError}}",
+                    "style": "errorText",
+                    "visibleWhen": "noteError"
+                  },
+                  {
+                    "type": "button",
+                    "label": "Submit Callback",
+                    "style": "primaryCTA",
+                    "disabledWhen": "isSubmitting",
+                    "action": {
+                      "type": "callback",
+                      "id": "submitFeedback",
+                      "event": "feedback.submit",
+                      "endpoint": "https://lab.agui.local/callbacks/feedback",
+                      "method": "POST",
+                      "data": { "fromState": ["customerNote"] },
+                      "loadingKey": "isSubmitting",
+                      "errorKey": "noteError"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "vstack",
+                "alignment": "leading",
+                "spacing": 10,
+                "style": "card",
+                "children": [
+                  { "type": "text", "text": "Native Feedback & Action Macros", "inlineStyle": { "font": "subheadline", "fontWeight": "bold" } },
+                  {
+                    "type": "button",
+                    "label": "Run Named Action Macro ({{$app.macroTapCount}})",
+                    "style": "secondaryCTA",
+                    "action": {
+                      "type": "invokeAction",
+                      "name": "recordQuickTap",
+                      "data": { "static": { "source": "Callbacks Tab" } }
+                    }
+                  },
+                  {
+                    "type": "button",
+                    "label": "Show Native Alert",
+                    "style": "primaryCTA",
+                    "action": {
+                      "type": "alert",
+                      "title": "AGUI v0.4 Alert",
+                      "message": "Triggered declaratively from JSON or a server directive.",
+                      "buttons": [
+                        { "label": "Great", "role": "cancel" }
+                      ]
+                    }
+                  },
+                  {
+                    "type": "button",
+                    "label": "Destructive Confirmation Dialog",
+                    "style": "dangerCTA",
+                    "action": {
+                      "type": "confirm",
+                      "title": "Clear Saved Note?",
+                      "message": "This resets the shared $app.lastSubmittedNote value.",
+                      "confirmLabel": "Clear Note",
+                      "cancelLabel": "Keep",
+                      "confirmRole": "destructive",
+                      "onConfirm": [
+                        { "type": "setAppState", "key": "lastSubmittedNote", "value": "" },
+                        { "type": "toast", "message": "Saved note cleared", "style": "warning" }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "confirmationTpl": {
+      "title": "Submitted",
+      "state": {
+        "submittedNote": ""
+      },
+      "root": {
+        "type": "vstack",
+        "alignment": "leading",
+        "spacing": 16,
+        "inlineStyle": { "padding": 20 },
+        "children": [
+          { "type": "image", "systemName": "checkmark.seal.fill", "inlineStyle": { "foregroundColor": "green", "width": 44, "height": 44 } },
+          { "type": "text", "text": "Hydrated Confirmation", "inlineStyle": { "font": "title2", "fontWeight": "bold" } },
+          { "type": "text", "text": "The server returned only { templateRef: 'confirmationTpl', state: { submittedNote } } — zero duplicated layout JSON!", "style": "captionText" },
+          {
+            "type": "vstack",
+            "alignment": "leading",
+            "spacing": 4,
+            "style": "card",
+            "children": [
+              { "type": "text", "text": "Saved Note", "style": "captionText" },
+              { "type": "text", "text": "{{submittedNote}}", "inlineStyle": { "font": "headline" } }
+            ]
+          },
+          { "type": "button", "label": "Done", "style": "primaryCTA", "action": { "type": "pop" } },
+          { "type": "spacer" }
+        ]
+      }
+    },
+    "liveRefreshTab": {
+      "title": "Live Refresh",
+      "state": {
+        "mountCount": 0,
+        "activateCount": 0,
+        "jobStep": 0,
+        "jobProgress": 0.0,
+        "jobLabel": "Starting 2s server-controlled refresh…",
+        "isJobComplete": false,
+        "feedItems": [
+          { "id": "f0", "title": "Pull down to refresh this list", "detail": "Triggers native SwiftUI .refreshable callback" }
+        ]
+      },
+      "lifecycle": {
+        "onMount": { "type": "increment", "key": "mountCount", "amount": 1 },
+        "willActivate": { "type": "increment", "key": "activateCount", "amount": 1 }
+      },
+      "refresh": {
+        "interval": 2,
+        "endpoint": "https://lab.agui.local/live/progress",
+        "method": "GET"
+      },
+      "root": {
+        "type": "vstack",
+        "alignment": "leading",
+        "spacing": 12,
+        "children": [
+          {
+            "type": "vstack",
+            "alignment": "leading",
+            "spacing": 10,
+            "inlineStyle": { "padding": { "top": 14, "leading": 16, "bottom": 4, "trailing": 16 } },
+            "children": [
+              { "type": "text", "text": "Payload-Driven Refresh & Lifecycle", "style": "sectionTitle" },
+              {
+                "type": "hstack",
+                "spacing": 10,
+                "children": [
+                  { "type": "blockRef", "ref": "metricCard", "props": { "label": "onMount (once)", "value": "{{mountCount}}", "accent": "#16A34A" } },
+                  { "type": "blockRef", "ref": "metricCard", "props": { "label": "willActivate", "value": "{{activateCount}}", "accent": "#2563EB" } }
+                ]
+              },
+              {
+                "type": "vstack",
+                "alignment": "leading",
+                "spacing": 8,
+                "style": "card",
+                "children": [
+                  { "type": "text", "text": "{{jobLabel}}", "inlineStyle": { "font": "subheadline", "fontWeight": "semibold" } },
+                  { "type": "progressView", "valueBind": "jobProgress", "total": 1.0, "progressStyle": "linear", "tint": "#2563EB" },
+                  {
+                    "type": "button",
+                    "label": "Restart 2s Live Refresh",
+                    "style": "secondaryCTA",
+                    "visibleWhen": "isJobComplete",
+                    "action": {
+                      "type": "callback",
+                      "endpoint": "https://lab.agui.local/live/restart",
+                      "method": "POST"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "list",
+            "itemsBind": "feedItems",
+            "itemIdKey": "id",
+            "listStyle": "insetGrouped",
+            "onRefresh": {
+              "type": "callback",
+              "event": "feed.refresh",
+              "endpoint": "https://lab.agui.local/live/feed-refresh",
+              "method": "POST"
+            },
+            "itemTemplate": {
+              "type": "vstack",
+              "alignment": "leading",
+              "spacing": 2,
+              "children": [
+                { "type": "text", "text": "{{$item.title}}", "inlineStyle": { "font": "subheadline", "fontWeight": "semibold" } },
+                { "type": "text", "text": "{{$item.detail}}", "style": "captionText" }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "root": {
+    "type": "tabs",
+    "selectionBind": "$app.activeLabTab",
+    "tabs": [
+      {
+        "id": "hydration",
+        "title": "Hydration",
+        "systemImage": "shippingbox.fill",
+        "screenId": "hydrationTab"
+      },
+      {
+        "id": "callbacks",
+        "title": "Callbacks",
+        "systemImage": "arrow.triangle.2.circlepath",
+        "screenId": "callbacksTab"
+      },
+      {
+        "id": "liveRefresh",
+        "title": "Live",
+        "systemImage": "clock.arrow.circlepath",
+        "badgeBind": "$app.refreshBadge",
+        "screenId": "liveRefreshTab"
+      }
+    ]
+  }
+}

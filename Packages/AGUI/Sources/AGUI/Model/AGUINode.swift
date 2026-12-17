@@ -39,6 +39,18 @@ public indirect enum AGUINodeKind: Equatable, Sendable {
         screenIdBind: String?,
         data: AGUINavigationData?
     )
+    case remoteSlot(
+        url: String,
+        method: AGUIHTTPMethod?,
+        headers: [String: String]?,
+        data: AGUINavigationData?,
+        shell: AGUIShellSpecification?,
+        cacheBlockId: String?
+    )
+    case tabs(
+        selectionBind: String?,
+        tabs: [AGUITabItem]
+    )
 
     // Views
     case text(text: String, lineLimit: Int?, multilineAlignment: AGUIAlignment?)
@@ -146,6 +158,14 @@ public indirect enum AGUINodeKind: Equatable, Sendable {
         ref: String,
         props: [String: AGUIValue]?,
         fallback: AGUINode?
+    )
+    case skeleton(
+        shape: AGUISkeletonShape?,
+        lines: Int?,
+        lineSpacing: Double?,
+        width: Double?,
+        height: Double?,
+        cornerRadius: Double?
     )
 
     // Forward-compatibility fallback
@@ -335,6 +355,19 @@ public struct AGUINode: Codable, Equatable, Sendable {
         case ref
         case props
         case fallback
+
+        // Skeleton, Tabs & RemoteSlot keys
+        case shape
+        case lines
+        case lineSpacing
+        case width
+        case height
+        case selectionBind
+        case tabs
+        case method
+        case headers
+        case shell
+        case cacheBlockId
     }
 
     public init(from decoder: Decoder) throws {
@@ -439,14 +472,51 @@ public struct AGUINode: Codable, Equatable, Sendable {
             )
 
         case "screenSlot", "embeddedScreen":
-            let screenId = try container.decodeIfPresent(String.self, forKey: .screenId)
-            let screenIdBind = try container.decodeIfPresent(String.self, forKey: .screenIdBind)
+            if let remoteURL = try container.decodeIfPresent(String.self, forKey: .url), !remoteURL.isEmpty {
+                let method = try container.decodeIfPresent(AGUIHTTPMethod.self, forKey: .method)
+                let headers = try container.decodeIfPresent([String: String].self, forKey: .headers)
+                let data = try container.decodeIfPresent(AGUINavigationData.self, forKey: .data)
+                let shell = try container.decodeIfPresent(AGUIShellSpecification.self, forKey: .shell)
+                let cacheBlockId = try container.decodeIfPresent(String.self, forKey: .cacheBlockId)
+                self.kind = .remoteSlot(
+                    url: remoteURL,
+                    method: method,
+                    headers: headers,
+                    data: data,
+                    shell: shell,
+                    cacheBlockId: cacheBlockId
+                )
+            } else {
+                let screenId = try container.decodeIfPresent(String.self, forKey: .screenId)
+                let screenIdBind = try container.decodeIfPresent(String.self, forKey: .screenIdBind)
+                let data = try container.decodeIfPresent(AGUINavigationData.self, forKey: .data)
+                self.kind = .screenSlot(
+                    screenId: screenId,
+                    screenIdBind: screenIdBind,
+                    data: data
+                )
+            }
+
+        case "remoteSlot":
+            let remoteURL = try container.decode(String.self, forKey: .url)
+            let method = try container.decodeIfPresent(AGUIHTTPMethod.self, forKey: .method)
+            let headers = try container.decodeIfPresent([String: String].self, forKey: .headers)
             let data = try container.decodeIfPresent(AGUINavigationData.self, forKey: .data)
-            self.kind = .screenSlot(
-                screenId: screenId,
-                screenIdBind: screenIdBind,
-                data: data
+            let shell = try container.decodeIfPresent(AGUIShellSpecification.self, forKey: .shell)
+            let cacheBlockId = try container.decodeIfPresent(String.self, forKey: .cacheBlockId)
+            self.kind = .remoteSlot(
+                url: remoteURL,
+                method: method,
+                headers: headers,
+                data: data,
+                shell: shell,
+                cacheBlockId: cacheBlockId
             )
+
+        case "tabs", "tabView":
+            let selectionBind = try container.decodeIfPresent(String.self, forKey: .selectionBind)
+            let tabs = try container.decodeIfPresent([AGUITabItem].self, forKey: .tabs) ?? []
+            self.kind = .tabs(selectionBind: selectionBind, tabs: tabs)
 
         case "text":
             let text = try container.decode(String.self, forKey: .text)
@@ -667,6 +737,22 @@ public struct AGUINode: Codable, Equatable, Sendable {
             let fallback = try container.decodeIfPresent(AGUINode.self, forKey: .fallback)
             self.kind = .blockRef(ref: ref, props: props, fallback: fallback)
 
+        case "skeleton", "shimmer":
+            let shape = try container.decodeIfPresent(AGUISkeletonShape.self, forKey: .shape)
+            let lines = try container.decodeIfPresent(Int.self, forKey: .lines)
+            let lineSpacing = try container.decodeIfPresent(Double.self, forKey: .lineSpacing)
+            let width = try container.decodeIfPresent(Double.self, forKey: .width)
+            let height = try container.decodeIfPresent(Double.self, forKey: .height)
+            let cornerRadius = try container.decodeIfPresent(Double.self, forKey: .cornerRadius)
+            self.kind = .skeleton(
+                shape: shape,
+                lines: lines,
+                lineSpacing: lineSpacing,
+                width: width,
+                height: height,
+                cornerRadius: cornerRadius
+            )
+
         default:
             self.kind = .unknown(type: rawType)
         }
@@ -784,6 +870,20 @@ public struct AGUINode: Codable, Equatable, Sendable {
             try container.encodeIfPresent(screenId, forKey: .screenId)
             try container.encodeIfPresent(screenIdBind, forKey: .screenIdBind)
             try container.encodeIfPresent(data, forKey: .data)
+
+        case .remoteSlot(let url, let method, let headers, let data, let shell, let cacheBlockId):
+            try container.encode("remoteSlot", forKey: .type)
+            try container.encode(url, forKey: .url)
+            try container.encodeIfPresent(method, forKey: .method)
+            try container.encodeIfPresent(headers, forKey: .headers)
+            try container.encodeIfPresent(data, forKey: .data)
+            try container.encodeIfPresent(shell, forKey: .shell)
+            try container.encodeIfPresent(cacheBlockId, forKey: .cacheBlockId)
+
+        case .tabs(let selectionBind, let tabs):
+            try container.encode("tabs", forKey: .type)
+            try container.encodeIfPresent(selectionBind, forKey: .selectionBind)
+            try container.encode(tabs, forKey: .tabs)
 
         case .text(let text, let lineLimit, let multilineAlignment):
             try container.encode("text", forKey: .type)
@@ -946,6 +1046,15 @@ public struct AGUINode: Codable, Equatable, Sendable {
             try container.encode(ref, forKey: .ref)
             try container.encodeIfPresent(props, forKey: .props)
             try container.encodeIfPresent(fallback, forKey: .fallback)
+
+        case .skeleton(let shape, let lines, let lineSpacing, let width, let height, let cornerRadius):
+            try container.encode("skeleton", forKey: .type)
+            try container.encodeIfPresent(shape, forKey: .shape)
+            try container.encodeIfPresent(lines, forKey: .lines)
+            try container.encodeIfPresent(lineSpacing, forKey: .lineSpacing)
+            try container.encodeIfPresent(width, forKey: .width)
+            try container.encodeIfPresent(height, forKey: .height)
+            try container.encodeIfPresent(cornerRadius, forKey: .cornerRadius)
 
         case .unknown(let type):
             try container.encode(type, forKey: .type)

@@ -162,7 +162,21 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
                 .transition(options?.transition?.swiftUITransition ?? .opacity)
                 .zIndex(Double(index + 1))
             }
+
+            if let toast = navigationController.activeToast {
+                VStack {
+                    Spacer()
+                    AGUIToastBannerView(toast: toast) {
+                        navigationController.dismissToast()
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 20)
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .zIndex(1000)
+            }
         }
+        .animation(.snappy(duration: 0.25), value: navigationController.activeToast?.id)
         .sheet(item: $navigationController.presentedModal) { modalRoute in
             AGUIModalHostView(
                 rootRoute: modalRoute,
@@ -195,6 +209,58 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
             }
         } message: {
             Text(activePermissionPrompt?.purpose ?? "")
+        }
+        .alert(
+            navigationController.activeAlert?.title ?? "",
+            isPresented: Binding(
+                get: {
+                    if let alert = navigationController.activeAlert {
+                        return !alert.isConfirmationDialog
+                    }
+                    return false
+                },
+                set: { isPresented in
+                    if !isPresented {
+                        navigationController.dismissAlert()
+                    }
+                }
+            )
+        ) {
+            if let alert = navigationController.activeAlert, !alert.isConfirmationDialog {
+                ForEach(Array(alert.buttons.enumerated()), id: \.offset) { _, button in
+                    Button(button.label, role: button.role?.swiftUIRole) {
+                        navigationController.triggerAlertButton(button)
+                    }
+                }
+            }
+        } message: {
+            if let message = navigationController.activeAlert?.message, !message.isEmpty {
+                Text(message)
+            }
+        }
+        .confirmationDialog(
+            navigationController.activeAlert?.title ?? "",
+            isPresented: Binding(
+                get: { navigationController.activeAlert?.isConfirmationDialog == true },
+                set: { isPresented in
+                    if !isPresented {
+                        navigationController.dismissAlert()
+                    }
+                }
+            ),
+            titleVisibility: .visible
+        ) {
+            if let alert = navigationController.activeAlert, alert.isConfirmationDialog {
+                ForEach(Array(alert.buttons.enumerated()), id: \.offset) { _, button in
+                    Button(button.label, role: button.role?.swiftUIRole) {
+                        navigationController.triggerAlertButton(button)
+                    }
+                }
+            }
+        } message: {
+            if let message = navigationController.activeAlert?.message, !message.isEmpty {
+                Text(message)
+            }
         }
     }
 
@@ -303,6 +369,10 @@ private struct AGUIRouteDestinationView: View {
                 request: request,
                 fallbackTitle: route.title,
                 activationInput: route.input,
+                shellDocument: route.shellDocument,
+                cachedDocument: route.cachedDocument,
+                parentDocument: route.parentDocument,
+                cacheBlockId: route.cacheBlockId,
                 appState: appState,
                 navigationController: navigationController,
                 networkController: networkController,
@@ -468,5 +538,47 @@ private struct HiddenRootHostBarModifier<RootAccessory: View>: ViewModifier {
         #else
         content
         #endif
+    }
+}
+
+private struct AGUIToastBannerView: View {
+    let toast: AGUIToastMessage
+    let onDismiss: () -> Void
+
+    private var iconName: String {
+        switch toast.style {
+        case .info: return "info.circle.fill"
+        case .success: return "checkmark.circle.fill"
+        case .warning: return "exclamationmark.triangle.fill"
+        case .error: return "xmark.octagon.fill"
+        }
+    }
+
+    private var tintColor: Color {
+        switch toast.style {
+        case .info: return .blue
+        case .success: return .green
+        case .warning: return .orange
+        case .error: return .red
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: iconName)
+                .foregroundStyle(tintColor)
+                .font(.body.weight(.semibold))
+            Text(toast.message)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.leading)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(Color.black.opacity(0.86), in: Capsule())
+        .shadow(color: Color.black.opacity(0.22), radius: 10, x: 0, y: 4)
+        .onTapGesture {
+            onDismiss()
+        }
     }
 }

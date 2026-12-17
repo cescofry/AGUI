@@ -19,6 +19,7 @@ struct AGUIListView: View {
     let onItemTap: [AGUIAction]?
     let leadingSwipeActions: [AGUISwipeAction]?
     let trailingSwipeActions: [AGUISwipeAction]?
+    let onRefresh: [AGUIAction]?
     let document: AGUIDocument
     let store: AGUIStateStore
     let actionContext: AGUIActionExecutionContext
@@ -39,6 +40,7 @@ struct AGUIListView: View {
         onItemTap: [AGUIAction]?,
         leadingSwipeActions: [AGUISwipeAction]?,
         trailingSwipeActions: [AGUISwipeAction]?,
+        onRefresh: [AGUIAction]? = nil,
         document: AGUIDocument,
         store: AGUIStateStore,
         actionContext: AGUIActionExecutionContext,
@@ -56,6 +58,7 @@ struct AGUIListView: View {
         self.onItemTap = onItemTap
         self.leadingSwipeActions = leadingSwipeActions
         self.trailingSwipeActions = trailingSwipeActions
+        self.onRefresh = onRefresh
         self.document = document
         self.store = store
         self.actionContext = actionContext
@@ -142,6 +145,11 @@ struct AGUIListView: View {
                     }
                 }
                 .modifier(AGUIListStyleModifier(token: listStyle))
+                .modifier(OptionalRefreshableModifier(
+                    actions: onRefresh,
+                    store: store,
+                    actionContext: actionContext
+                ))
             }
         }
         .onAppear {

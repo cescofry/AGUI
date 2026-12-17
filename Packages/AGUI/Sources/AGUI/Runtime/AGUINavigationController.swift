@@ -17,19 +17,31 @@ public struct AGUINavigationRoute: Identifiable, Hashable, Sendable {
     public let title: String?
     public let input: [String: AGUIValue]
     public let sourceURL: URL?
+    public let shellDocument: AGUIDocument?
+    public let cachedDocument: AGUIDocument?
+    public let parentDocument: AGUIDocument?
+    public let cacheBlockId: String?
 
     public init(
         id: UUID = UUID(),
         destination: AGUIRouteDestination,
         title: String? = nil,
         input: [String: AGUIValue] = [:],
-        sourceURL: URL? = nil
+        sourceURL: URL? = nil,
+        shellDocument: AGUIDocument? = nil,
+        cachedDocument: AGUIDocument? = nil,
+        parentDocument: AGUIDocument? = nil,
+        cacheBlockId: String? = nil
     ) {
         self.id = id
         self.destination = destination
         self.title = title
         self.input = input
         self.sourceURL = sourceURL
+        self.shellDocument = shellDocument
+        self.cachedDocument = cachedDocument
+        self.parentDocument = parentDocument
+        self.cacheBlockId = cacheBlockId
     }
 
     public static func == (lhs: AGUINavigationRoute, rhs: AGUINavigationRoute) -> Bool {
@@ -327,13 +339,17 @@ public final class AGUINavigationController {
                 sourceURL: sourceURL
             )
 
-        case .remotePayload(let rawURL, let method, let headers, let encoding, let title):
+        case .remotePayload(let rawURL, let method, let headers, let encoding, let title, let shell, let cacheBlockId):
             let interpolatedURL = store.interpolate(rawURL, scope: scope).trimmingCharacters(in: .whitespacesAndNewlines)
             var resolvedHeaders: [String: String] = [:]
             if let headers {
                 for (key, value) in headers {
                     resolvedHeaders[key] = store.interpolate(value, scope: scope)
                 }
+            }
+            if let cachedHeader = blockCache.cachedBlocksHeaderValue(),
+               !resolvedHeaders.keys.contains(where: { $0.caseInsensitiveCompare(AGUIBlockCache.cachedBlocksHeaderName) == .orderedSame }) {
+                resolvedHeaders[AGUIBlockCache.cachedBlocksHeaderName] = cachedHeader
             }
             let request = AGUINetworkRequest(
                 url: interpolatedURL,
@@ -344,11 +360,34 @@ public final class AGUINavigationController {
                 encoding: encoding ?? .automatic
             )
             let resolvedTitle = title.map { store.interpolate($0, scope: scope) }
+
+            // Tier 1: Zero-wait warm screen hit from AGUIBlockCache (if `cacheBlockId` is declared).
+            let cachedDoc: AGUIDocument?
+            if let cacheBlockId, !cacheBlockId.isEmpty,
+               let warmScreen = blockCache.cachedScreen(id: cacheBlockId),
+               let document {
+                cachedDoc = document.makeScreenDocument(screen: warmScreen, screenId: cacheBlockId)
+            } else {
+                cachedDoc = nil
+            }
+
+            // Tier 2: Zero-wait local/inline minimal shell (rendered on frame 0 if cache misses).
+            let shellDoc = Self.resolveShellDocument(
+                shell: shell,
+                title: resolvedTitle,
+                fromDocument: document,
+                blockCache: blockCache
+            )
+
             return AGUINavigationRoute(
                 destination: .remotePayload(request),
                 title: resolvedTitle,
                 input: input,
-                sourceURL: try? request.resolvedURL()
+                sourceURL: try? request.resolvedURL(),
+                shellDocument: shellDoc,
+                cachedDocument: cachedDoc,
+                parentDocument: document,
+                cacheBlockId: cacheBlockId
             )
 
         case .webView(let rawURL, let title):
@@ -392,6 +431,49 @@ public final class AGUINavigationController {
                 title: "Navigation Error",
                 input: input,
                 sourceURL: sourceURL
+            )
+        }
+    }
+
+    /// Materializes a zero-wait minimal shell `AGUIDocument` from a local screen ID, cached screen block, or inline node tree.
+    public static func resolveShellDocument(
+        shell: AGUIShellSpecification?,
+        title: String? = nil,
+        fromDocument document: AGUIDocument?,
+        blockCache: AGUIBlockCache = .shared
+    ) -> AGUIDocument? {
+        guard let shell else { return nil }
+        switch shell {
+        case .screenId(let screenId):
+            if let local = document?.makeScreenDocument(screenId: screenId) {
+                return local
+            }
+            if let cached = blockCache.cachedScreen(id: screenId) {
+                if let document {
+                    return document.makeScreenDocument(screen: cached, screenId: screenId)
+                }
+                return AGUIDocument(
+                    id: screenId,
+                    title: title ?? cached.title ?? "Loading",
+                    state: cached.state,
+                    styles: cached.styles,
+                    artifacts: cached.artifacts,
+                    blocks: cached.blocks,
+                    actions: cached.actions,
+                    root: cached.root
+                )
+            }
+            return nil
+
+        case .node(let node):
+            let shellScreen = AGUIScreen(title: title, root: node)
+            if let document {
+                return document.makeScreenDocument(screen: shellScreen, screenId: "shell")
+            }
+            return AGUIDocument(
+                id: "shell",
+                title: title ?? "Loading",
+                root: node
             )
         }
     }
