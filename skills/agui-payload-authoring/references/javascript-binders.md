@@ -1,4 +1,4 @@
-# AGUI v0.3 JavaScript Binders, Actions & Mock Handlers Reference
+# AGUI v0.4 JavaScript Binders, Actions & Mock Handlers Reference
 
 All JavaScript in AGUI executes inside an isolated, strict-mode `JavaScriptCore` sandbox (`'use strict'`).
 

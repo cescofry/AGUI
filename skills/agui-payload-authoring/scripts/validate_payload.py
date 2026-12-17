@@ -1,18 +1,14 @@
 #!/usr/bin/env python3
 """
-Zero-dependency validator for AGUI (Agent Driven UI) v0.3 JSON payloads
-(backward-compatible with v0.2).
-
-Checks:
-  - JSON syntax and AGUI v0.2 / v0.3 envelope structure
-  - Known node, action, binding, artifact, permission, mockService, and navigation types
-  - Required fields and enum tokens across all views, styles, animations, and actions
-  - Cross-references: named styles, artifactIds, embedded screenIds, declared permissions
-  - Template tokens ({{key}}) and visibleWhen/disabledWhen/styleWhen references
-  - Reactive JavaScript binder, imperative JS action, and mockService script hygiene
+Zero-dependency validator for AGUI (Agent Driven UI) v0.4 JSON payloads, external
+blocks, screen fragments, and AGUIServerResponse directives (backward-compatible
+with v0.2 and v0.3).
 
 Usage:
   python3 validate_payload.py [--strict] <payload.json> [<payload2.json> ...]
+  python3 validate_payload.py --block <auto|styles|artifacts|actions|node|screen> [--strict] <block.json>
+  python3 validate_payload.py --response [--strict] <response.json>
+  python3 validate_payload.py --screen [--strict] <screen-fragment.json>
 """
 
 import argparse
@@ -24,7 +20,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 TEMPLATE_RE = re.compile(r"\{\{\s*([^}]+?)\s*\}\}")
 
-SUPPORTED_SCHEMA_VERSIONS = {"0.2", "0.3"}
+SUPPORTED_SCHEMA_VERSIONS = {"0.2", "0.3", "0.4"}
 
 ALIGNMENTS = {
     "leading", "center", "trailing", "top", "bottom",
@@ -54,6 +50,10 @@ PROGRESS_STYLES = {"automatic", "linear", "circular"}
 MAP_MARKER_STYLES = {"marker", "pin", "pill", "icon"}
 MAP_CAMERA_MODES = {"manual", "region", "fitMarkers", "followUser"}
 PERMISSION_TYPES = {"locationWhenInUse", "location"}
+BLOCK_KINDS = {"styles", "artifacts", "actions", "node", "screen"}
+BLOCK_PRIORITIES = {"high", "normal", "low"}
+SKELETON_SHAPES = {"rect", "rectangle", "roundedRectangle", "capsule", "circle", "text", "lines"}
+TOAST_STYLES = {"info", "success", "warning", "error"}
 
 STYLE_KEYS = {
     "font", "fontSize", "fontWeight", "foregroundColor", "backgroundColor",
@@ -71,15 +71,17 @@ HEX_COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
 
 NODE_TYPES = {
     "vstack", "hstack", "zstack", "scroll", "spacer",
-    "list", "table", "drawer", "bottomSheet", "screenSlot", "embeddedScreen",
+    "list", "table", "drawer", "bottomSheet", "screenSlot", "embeddedScreen", "remoteSlot",
+    "tabs", "tabView",
     "text", "image", "button", "divider", "progressView", "progress",
+    "blockRef", "componentRef", "skeleton", "shimmer",
     "toggle", "textField", "textArea", "textarea",
     "picker", "datePicker", "slider", "link", "map",
     "webView", "webview",
 }
 SHARED_NODE_KEYS = {
     "id", "type", "style", "styles", "inlineStyle", "styleWhen",
-    "visibleWhen", "disabledWhen", "onTap", "contextMenu", "longPressTooltip",
+    "visibleWhen", "disabledWhen", "onTap", "onRefresh", "contextMenu", "longPressTooltip",
     "matchedGeometryId", "transitionId", "transition", "animation",
 }
 LIST_KEYS = SHARED_NODE_KEYS | {
@@ -92,7 +94,11 @@ DRAWER_KEYS = SHARED_NODE_KEYS | {
     "dragIndicator", "interactiveBackground", "cornerRadius", "backgroundColor",
     "background", "footer", "children",
 }
-SCREEN_SLOT_KEYS = SHARED_NODE_KEYS | {"screenId", "screenIdBind", "data"}
+REMOTE_SLOT_KEYS = SHARED_NODE_KEYS | {"url", "method", "headers", "data", "shell", "cacheBlockId"}
+SCREEN_SLOT_KEYS = REMOTE_SLOT_KEYS | {"screenId", "screenIdBind"}
+TABS_KEYS = SHARED_NODE_KEYS | {"selectionBind", "tabs"}
+BLOCK_REF_KEYS = SHARED_NODE_KEYS | {"ref", "props", "fallback"}
+SKELETON_KEYS = SHARED_NODE_KEYS | {"shape", "lines", "lineSpacing", "width", "height", "cornerRadius"}
 PROGRESS_KEYS = SHARED_NODE_KEYS | {"label", "value", "valueBind", "total", "progressStyle", "tint"}
 
 NODE_ALLOWED_KEYS = {
@@ -107,12 +113,19 @@ NODE_ALLOWED_KEYS = {
     "bottomSheet": DRAWER_KEYS,
     "screenSlot": SCREEN_SLOT_KEYS,
     "embeddedScreen": SCREEN_SLOT_KEYS,
+    "remoteSlot": REMOTE_SLOT_KEYS,
+    "tabs": TABS_KEYS,
+    "tabView": TABS_KEYS,
     "text": SHARED_NODE_KEYS | {"text", "lineLimit", "multilineAlignment"},
     "image": SHARED_NODE_KEYS | {"artifactId", "systemName", "url", "contentMode", "renderingMode"},
     "button": SHARED_NODE_KEYS | {"label", "systemImage", "action", "actions", "role"},
     "divider": SHARED_NODE_KEYS,
     "progressView": PROGRESS_KEYS,
     "progress": PROGRESS_KEYS,
+    "blockRef": BLOCK_REF_KEYS,
+    "componentRef": BLOCK_REF_KEYS,
+    "skeleton": SKELETON_KEYS,
+    "shimmer": SKELETON_KEYS,
     "toggle": SHARED_NODE_KEYS | {"label", "bind", "systemImage", "toggleStyle"},
     "textField": SHARED_NODE_KEYS | {
         "placeholder", "label", "bind", "secure", "keyboardType",
@@ -143,12 +156,15 @@ ACTION_TYPES = {
     "navigate", "pop", "dismiss", "popToRoot",
     "startTimer", "cancelTimer",
     "httpRequest", "fetch", "cancelRequest",
+    "callback", "stopRefresh", "toast", "alert", "confirm", "confirmationDialog",
+    "setAuthToken", "clearAuthToken",
+    "invokeAction", "callAction", "prefetch",
     "requestPermission", "startLocationUpdates", "stopLocationUpdates", "fetchCurrentLocation",
     "javascript", "js", "custom",
 }
 HTTP_METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE"}
 PARAM_ENCODINGS = {"automatic", "query", "jsonBody"}
-BUILTIN_NAMESPACES = {"$input", "$app", "$location"}
+BUILTIN_NAMESPACES = {"$input", "$app", "$location", "$props", "$params"}
 
 
 class ValidationReport:
@@ -398,6 +414,22 @@ def collect_written_state_keys(
                 record_key(action.get(k))
             for sub in _iter_actions(action.get("onSuccess")) + _iter_actions(action.get("onError")):
                 inspect_action(sub)
+        elif atype == "callback":
+            has_dynamic_js = True
+            for k in ("loadingKey", "errorKey"):
+                record_key(action.get(k))
+            for sub in _iter_actions(action.get("onSuccess")) + _iter_actions(action.get("onError")):
+                inspect_action(sub)
+        elif atype in {"invokeAction", "callAction"}:
+            has_dynamic_js = True
+        elif atype in {"confirm", "confirmationDialog"}:
+            for sub in _iter_actions(action.get("onConfirm")) + _iter_actions(action.get("onCancel")):
+                inspect_action(sub)
+        elif atype == "alert":
+            for btn in action.get("buttons", []) if isinstance(action.get("buttons"), list) else []:
+                if isinstance(btn, dict):
+                    for sub in _iter_actions(btn.get("action")) + _iter_actions(btn.get("actions")):
+                        inspect_action(sub)
         elif atype == "requestPermission":
             record_key(action.get("statusKey"))
             for sub in _iter_actions(action.get("onGranted")) + _iter_actions(action.get("onDenied")):
@@ -425,7 +457,7 @@ def collect_written_state_keys(
             return
         for bind_field in (
             "bind", "itemsBind", "detentBind", "isPresentedBind",
-            "valueBind", "markersBind", "polylinesBind", "regionBind", "screenIdBind",
+            "valueBind", "markersBind", "polylinesBind", "regionBind", "screenIdBind", "selectionBind",
         ):
             record_key(node.get(bind_field))
 
@@ -438,7 +470,7 @@ def collect_written_state_keys(
                 for k in ("loadingKey", "errorKey"):
                     record_key(remote.get(k))
 
-        for act_field in ("action", "actions", "onTap", "onItemTap", "onSubmit"):
+        for act_field in ("action", "actions", "onTap", "onRefresh", "onItemTap", "onSubmit"):
             for act in _iter_actions(node.get(act_field)):
                 inspect_action(act)
 
@@ -449,12 +481,16 @@ def collect_written_state_keys(
         if isinstance(tooltip, dict):
             inspect_menu_entries(tooltip.get("actions"))
 
-        for child_field in ("itemTemplate", "emptyState", "background", "footer"):
+        for child_field in ("itemTemplate", "emptyState", "background", "footer", "fallback"):
             if isinstance(node.get(child_field), dict):
                 inspect_node(node[child_field])
         if isinstance(node.get("children"), list):
             for child in node["children"]:
                 inspect_node(child)
+        if isinstance(node.get("tabs"), list):
+            for tab in node["tabs"]:
+                if isinstance(tab, dict) and isinstance(tab.get("node"), dict):
+                    inspect_node(tab["node"])
 
     for binding in bindings:
         if isinstance(binding, dict):
@@ -464,7 +500,7 @@ def collect_written_state_keys(
                 has_dynamic_js = True
 
     if isinstance(lifecycle, dict):
-        for hook in ("willActivate", "willDeactivate"):
+        for hook in ("onMount", "willActivate", "willDeactivate"):
             for act in _iter_actions(lifecycle.get(hook)):
                 inspect_action(act)
 
@@ -568,6 +604,130 @@ def validate_navigation_data(
                     check_template_tokens(sv, f"{loc}.static.{sk}", known_keys, has_dynamic_js, report, in_list_scope)
 
 
+def validate_block_reference(ref: Any, loc: str, report: ValidationReport) -> Optional[Tuple[str, str]]:
+    if not isinstance(ref, dict):
+        report.error(loc, "Block reference must be an object.")
+        return None
+    allowed = {"id", "kind", "url", "hash", "version", "priority", "headers"}
+    for key in ref:
+        if key not in allowed:
+            report.error(f"{loc}.{key}", f"Unknown block reference property '{key}'.")
+    bid = ref.get("id")
+    if not isinstance(bid, str) or not bid.strip():
+        report.error(f"{loc}.id", "Block reference requires non-empty string 'id'.")
+        bid = None
+    kind = ref.get("kind")
+    if not isinstance(kind, str) or kind not in BLOCK_KINDS:
+        report.error(f"{loc}.kind", f"Invalid block kind '{kind}'. Expected one of {sorted(BLOCK_KINDS)}.")
+        kind = None
+    url = ref.get("url")
+    if not isinstance(url, str) or not url.strip():
+        report.error(f"{loc}.url", "Block reference requires non-empty string 'url'.")
+    if "priority" in ref and ref["priority"] not in BLOCK_PRIORITIES:
+        report.error(f"{loc}.priority", f"Invalid block priority '{ref['priority']}'.")
+    if "headers" in ref:
+        if not isinstance(ref["headers"], dict) or not all(isinstance(v, str) for v in ref["headers"].values()):
+            report.error(f"{loc}.headers", "Block reference 'headers' must be a string dictionary.")
+    if bid and kind:
+        return (bid, kind)
+    return None
+
+
+def validate_block_references(refs: Any, loc: str, report: ValidationReport) -> List[Tuple[str, str]]:
+    found: List[Tuple[str, str]] = []
+    if not isinstance(refs, list):
+        report.error(loc, "Expected an array of block references.")
+        return found
+    for idx, ref in enumerate(refs):
+        pair = validate_block_reference(ref, f"{loc}[{idx}]", report)
+        if pair:
+            found.append(pair)
+    return found
+
+
+def validate_refresh_policy(
+    policy: Any,
+    loc: str,
+    known_keys: Set[str],
+    has_dynamic_js: bool,
+    report: ValidationReport,
+) -> None:
+    if not isinstance(policy, dict):
+        report.error(loc, "refresh policy must be an object.")
+        return
+    allowed = {
+        "interval", "intervalSeconds", "endpoint", "url", "method",
+        "headers", "data", "includeAppState", "event", "stopWhen", "onlyWhileActive",
+    }
+    for key in policy:
+        if key not in allowed:
+            report.error(f"{loc}.{key}", f"Unknown refresh policy property '{key}'.")
+    interval = policy.get("interval", policy.get("intervalSeconds"))
+    if not is_number(interval) or interval <= 0:
+        report.error(f"{loc}.interval", "refresh policy requires positive number 'interval' (or 'intervalSeconds').")
+    endpoint = policy.get("endpoint", policy.get("url"))
+    if endpoint is not None:
+        if not isinstance(endpoint, str) or not endpoint.strip():
+            report.error(f"{loc}.endpoint", "refresh 'endpoint' must be a non-empty string.")
+        else:
+            check_template_tokens(endpoint, f"{loc}.endpoint", known_keys, has_dynamic_js, report)
+    if "method" in policy:
+        m = policy["method"]
+        if not isinstance(m, str) or m.upper() not in HTTP_METHODS:
+            report.error(f"{loc}.method", f"Invalid HTTP method '{m}'.")
+    if "headers" in policy:
+        if not isinstance(policy["headers"], dict) or not all(isinstance(v, str) for v in policy["headers"].values()):
+            report.error(f"{loc}.headers", "refresh 'headers' must be a string dictionary.")
+    if policy.get("data") is not None:
+        validate_navigation_data(policy["data"], f"{loc}.data", known_keys, has_dynamic_js, report)
+    if "includeAppState" in policy:
+        inc = policy["includeAppState"]
+        if not isinstance(inc, list) or not all(isinstance(k, str) and k for k in inc):
+            report.error(f"{loc}.includeAppState", "'includeAppState' must be an array of non-empty strings.")
+    if "stopWhen" in policy:
+        if not isinstance(policy["stopWhen"], str) or not policy["stopWhen"].strip():
+            report.error(f"{loc}.stopWhen", "refresh 'stopWhen' must be a non-empty string.")
+        else:
+            check_condition(policy["stopWhen"], f"{loc}.stopWhen", known_keys, has_dynamic_js, report)
+    if "onlyWhileActive" in policy and not isinstance(policy["onlyWhileActive"], bool):
+        report.error(f"{loc}.onlyWhileActive", "refresh 'onlyWhileActive' must be a boolean.")
+
+
+def validate_shell_spec(
+    shell: Any,
+    loc: str,
+    styles: Set[str],
+    artifacts: Set[str],
+    screen_ids: Set[str],
+    declared_permissions: Set[str],
+    known_keys: Set[str],
+    has_dynamic_js: bool,
+    report: ValidationReport,
+    in_list_scope: bool = False,
+    v04_ctx: Optional[Dict[str, Any]] = None,
+) -> None:
+    if isinstance(shell, str):
+        if not shell.strip():
+            report.error(loc, "Shell screenId string cannot be empty.")
+        elif shell not in screen_ids and not (v04_ctx or {}).get("allow_external_screens", False):
+            report.error(loc, f"Shell screenId '{shell}' is not defined in document.screens or screen imports/prefetch.")
+        return
+    if isinstance(shell, dict):
+        if "screenId" in shell and "type" not in shell:
+            sid = shell["screenId"]
+            if not isinstance(sid, str) or not sid.strip():
+                report.error(f"{loc}.screenId", "Shell 'screenId' must be a non-empty string.")
+            elif sid not in screen_ids and not (v04_ctx or {}).get("allow_external_screens", False):
+                report.error(f"{loc}.screenId", f"Shell screenId '{sid}' is not defined in document.screens or screen imports/prefetch.")
+            return
+        validate_node(
+            shell, loc, styles, artifacts, screen_ids, declared_permissions,
+            known_keys, has_dynamic_js, report, in_list_scope=in_list_scope, v04_ctx=v04_ctx,
+        )
+        return
+    report.error(loc, "shell must be a screenId string, { screenId }, or inline AGUINode object.")
+
+
 def validate_action_or_array(
     val: Any,
     loc: str,
@@ -577,13 +737,14 @@ def validate_action_or_array(
     has_dynamic_js: bool,
     report: ValidationReport,
     in_list_scope: bool = False,
+    v04_ctx: Optional[Dict[str, Any]] = None,
 ) -> None:
     if isinstance(val, dict):
-        validate_action(val, loc, screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope)
+        validate_action(val, loc, screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx)
     elif isinstance(val, list):
         for idx, act in enumerate(val):
             validate_action(
-                act, f"{loc}[{idx}]", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope
+                act, f"{loc}[{idx}]", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx
             )
     else:
         report.error(loc, "Expected an action object or an array of actions.")
@@ -598,6 +759,7 @@ def validate_action(
     has_dynamic_js: bool,
     report: ValidationReport,
     in_list_scope: bool = False,
+    v04_ctx: Optional[Dict[str, Any]] = None,
 ) -> None:
     if not isinstance(action, dict):
         report.error(loc, "Action must be an object.")
@@ -630,7 +792,7 @@ def validate_action(
         else:
             for idx, sub in enumerate(actions):
                 validate_action(
-                    sub, f"{loc}.actions[{idx}]", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope
+                    sub, f"{loc}.actions[{idx}]", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx
                 )
     elif atype == "animate":
         if "animation" in action:
@@ -647,7 +809,7 @@ def validate_action(
             report.error(loc, "animate requires 'action' or non-empty 'actions'.")
         for idx, sub in enumerate(sub_actions):
             validate_action(
-                sub, f"{loc}.actions[{idx}]", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope
+                sub, f"{loc}.actions[{idx}]", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx
             )
     elif atype == "navigate":
         pres = action.get("presentation", "push")
@@ -662,8 +824,13 @@ def validate_action(
                 sid = dest.get("screenId")
                 if not isinstance(sid, str) or not sid:
                     report.error(f"{loc}.destination.screenId", "screen destination requires 'screenId'.")
-                elif sid not in screen_ids:
+                elif sid not in screen_ids and not (v04_ctx or {}).get("allow_external_screens", False):
                     report.error(f"{loc}.destination.screenId", f"Screen '{sid}' does not exist in document.screens.")
+            elif dtype == "inlineScreen":
+                if not isinstance(dest.get("screen"), dict):
+                    report.error(f"{loc}.destination.screen", "inlineScreen destination requires 'screen' object.")
+                elif "root" not in dest["screen"]:
+                    report.error(f"{loc}.destination.screen.root", "inlineScreen.screen requires 'root' node.")
             elif dtype == "remotePayload":
                 url = dest.get("url")
                 if not isinstance(url, str) or not url.strip():
@@ -687,6 +854,21 @@ def validate_action(
                                 check_template_tokens(
                                     hv, f"{loc}.destination.headers.{hk}", known_keys, has_dynamic_js, report, in_list_scope
                                 )
+                if "shell" in dest:
+                    ctx_styles = (v04_ctx or {}).get("styles", set())
+                    ctx_artifacts = (v04_ctx or {}).get("artifacts", set())
+                    validate_shell_spec(
+                        dest["shell"], f"{loc}.destination.shell",
+                        ctx_styles, ctx_artifacts, screen_ids, declared_permissions,
+                        known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx,
+                    )
+                if "cacheBlockId" in dest and (not isinstance(dest["cacheBlockId"], str) or not dest["cacheBlockId"].strip()):
+                    report.error(f"{loc}.destination.cacheBlockId", "'cacheBlockId' must be a non-empty string.")
+                if (v04_ctx or {}).get("schema_version") == "0.4" and "shell" not in dest and "cacheBlockId" not in dest:
+                    report.warn(
+                        f"{loc}.destination",
+                        "v0.4 remotePayload navigation without 'shell' or 'cacheBlockId' will show a generic spinner; declare a minimal 'shell' or pre-cached block for 0ms native transitions.",
+                    )
             elif dtype == "webView":
                 url = dest.get("url")
                 if not isinstance(url, str) or not url.strip():
@@ -719,7 +901,7 @@ def validate_action(
             report.error(loc, "startTimer requires 'action' or non-empty 'actions'.")
         for idx, sub in enumerate(sub_actions):
             validate_action(
-                sub, f"{loc}.actions[{idx}]", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope
+                sub, f"{loc}.actions[{idx}]", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx
             )
     elif atype in {"cancelTimer", "cancelRequest"}:
         if not isinstance(action.get("id"), str) or not action["id"]:
@@ -760,7 +942,7 @@ def validate_action(
         for cb in ("onSuccess", "onError"):
             if cb in action:
                 validate_action_or_array(
-                    action[cb], f"{loc}.{cb}", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope
+                    action[cb], f"{loc}.{cb}", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx
                 )
     elif atype == "requestPermission":
         perm = action.get("permission")
@@ -778,7 +960,7 @@ def validate_action(
         for cb in ("onGranted", "onDenied"):
             if cb in action:
                 validate_action_or_array(
-                    action[cb], f"{loc}.{cb}", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope
+                    action[cb], f"{loc}.{cb}", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx
                 )
     elif atype == "startLocationUpdates":
         if "locationWhenInUse" not in declared_permissions:
@@ -793,7 +975,7 @@ def validate_action(
         for cb in ("onSuccess", "onError"):
             if cb in action:
                 validate_action_or_array(
-                    action[cb], f"{loc}.{cb}", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope
+                    action[cb], f"{loc}.{cb}", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx
                 )
     elif atype in {"javascript", "js"}:
         script = action.get("script")
@@ -804,6 +986,100 @@ def validate_action(
         if "inputs" in action:
             if not isinstance(action["inputs"], list) or not all(isinstance(k, str) for k in action["inputs"]):
                 report.error(f"{loc}.inputs", "javascript action 'inputs' must be an array of strings.")
+    elif atype == "callback":
+        allowed_cb_keys = {
+            "type", "id", "event", "endpoint", "url", "method", "headers",
+            "data", "includeAppState", "loadingKey", "errorKey",
+            "cancelPrevious", "onSuccess", "onError",
+        }
+        for key in action:
+            if key not in allowed_cb_keys:
+                report.error(f"{loc}.{key}", f"Unknown property '{key}' on 'callback' action.")
+        endpoint = action.get("endpoint", action.get("url"))
+        if not isinstance(endpoint, str) or not endpoint.strip():
+            report.error(f"{loc}.endpoint", "callback action requires non-empty string 'endpoint' or 'url'.")
+        else:
+            check_template_tokens(endpoint, f"{loc}.endpoint", known_keys, has_dynamic_js, report, in_list_scope)
+        if "method" in action:
+            m = action["method"]
+            if not isinstance(m, str) or m.upper() not in HTTP_METHODS:
+                report.error(f"{loc}.method", f"Invalid HTTP method '{m}'.")
+        if "headers" in action:
+            if not isinstance(action["headers"], dict) or not all(isinstance(v, str) for v in action["headers"].values()):
+                report.error(f"{loc}.headers", "callback 'headers' must be a string dictionary.")
+        if action.get("data") is not None:
+            validate_navigation_data(action["data"], f"{loc}.data", known_keys, has_dynamic_js, report, in_list_scope)
+        if "includeAppState" in action:
+            inc = action["includeAppState"]
+            if not isinstance(inc, list) or not all(isinstance(k, str) and k for k in inc):
+                report.error(f"{loc}.includeAppState", "'includeAppState' must be an array of non-empty strings.")
+        if "cancelPrevious" in action and not isinstance(action["cancelPrevious"], bool):
+            report.error(f"{loc}.cancelPrevious", "'cancelPrevious' must be a boolean.")
+        for cb in ("onSuccess", "onError"):
+            if cb in action:
+                validate_action_or_array(
+                    action[cb], f"{loc}.{cb}", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx
+                )
+    elif atype == "stopRefresh":
+        pass
+    elif atype == "toast":
+        if not isinstance(action.get("message"), str) or not action["message"].strip():
+            report.error(f"{loc}.message", "toast action requires non-empty string 'message'.")
+        else:
+            check_template_tokens(action["message"], f"{loc}.message", known_keys, has_dynamic_js, report, in_list_scope)
+        if "style" in action and action["style"] not in TOAST_STYLES:
+            report.error(f"{loc}.style", f"Invalid toast style '{action['style']}'.")
+        if "duration" in action and (not is_number(action["duration"]) or action["duration"] <= 0):
+            report.error(f"{loc}.duration", "toast 'duration' must be a positive number.")
+    elif atype == "alert":
+        if not isinstance(action.get("title"), str) or not action["title"].strip():
+            report.error(f"{loc}.title", "alert action requires non-empty string 'title'.")
+        else:
+            check_template_tokens(action["title"], f"{loc}.title", known_keys, has_dynamic_js, report, in_list_scope)
+        if isinstance(action.get("message"), str):
+            check_template_tokens(action["message"], f"{loc}.message", known_keys, has_dynamic_js, report, in_list_scope)
+        if "buttons" in action:
+            if not isinstance(action["buttons"], list):
+                report.error(f"{loc}.buttons", "alert 'buttons' must be an array.")
+            else:
+                for bidx, btn in enumerate(action["buttons"]):
+                    bloc = f"{loc}.buttons[{bidx}]"
+                    if not isinstance(btn, dict) or not isinstance(btn.get("label"), str) or not btn["label"]:
+                        report.error(bloc, "alert button requires non-empty string 'label'.")
+                        continue
+                    if "role" in btn and btn["role"] not in {"destructive", "cancel"}:
+                        report.error(f"{bloc}.role", f"Invalid button role '{btn['role']}'.")
+                    if "action" in btn:
+                        validate_action(btn["action"], f"{bloc}.action", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx)
+                    if "actions" in btn:
+                        validate_action_or_array(btn["actions"], f"{bloc}.actions", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx)
+    elif atype in {"confirm", "confirmationDialog"}:
+        if not isinstance(action.get("title"), str) or not action["title"].strip():
+            report.error(f"{loc}.title", f"{atype} requires non-empty string 'title'.")
+        if "confirmRole" in action and action["confirmRole"] not in {"destructive", "cancel"}:
+            report.error(f"{loc}.confirmRole", f"Invalid confirmRole '{action['confirmRole']}'.")
+        if "onConfirm" in action:
+            validate_action_or_array(action["onConfirm"], f"{loc}.onConfirm", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx)
+        if "onCancel" in action:
+            validate_action_or_array(action["onCancel"], f"{loc}.onCancel", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx)
+    elif atype in {"setAuthToken", "clearAuthToken"}:
+        if "tokenKey" in action and (not isinstance(action["tokenKey"], str) or not action["tokenKey"]):
+            report.error(f"{loc}.tokenKey", f"{atype} 'tokenKey' must be a non-empty string.")
+    elif atype in {"invokeAction", "callAction"}:
+        name = action.get("name")
+        if not isinstance(name, str) or not name.strip():
+            report.error(f"{loc}.name", f"{atype} requires non-empty string 'name'.")
+        elif v04_ctx is not None:
+            known_macros = v04_ctx.get("action_names", set())
+            if name not in known_macros and not v04_ctx.get("has_imported_actions", False):
+                report.error(f"{loc}.name", f"Named action macro '{name}' is not defined in document.actions.")
+        if action.get("data") is not None:
+            validate_navigation_data(action["data"], f"{loc}.data", known_keys, has_dynamic_js, report, in_list_scope)
+    elif atype == "prefetch":
+        if "blocks" not in action:
+            report.error(f"{loc}.blocks", "prefetch action requires 'blocks' array.")
+        else:
+            validate_block_references(action["blocks"], f"{loc}.blocks", report)
     elif atype == "custom":
         if not isinstance(action.get("name"), str) or not action["name"]:
             report.error(f"{loc}.name", "custom action requires non-empty string 'name'.")
@@ -850,6 +1126,7 @@ def validate_menu_actions(
     report: ValidationReport,
     in_list_scope: bool,
     is_swipe: bool = False,
+    v04_ctx: Optional[Dict[str, Any]] = None,
 ) -> None:
     if not isinstance(entries, list):
         report.error(loc, "Expected an array of actions.")
@@ -888,7 +1165,7 @@ def validate_menu_actions(
             report.warn(eloc, "Action entry has neither 'action' nor 'actions'.")
         for sidx, sub in enumerate(sub_actions):
             validate_action(
-                sub, f"{eloc}.actions[{sidx}]", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope
+                sub, f"{eloc}.actions[{sidx}]", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx
             )
 
 
@@ -965,6 +1242,7 @@ def validate_node(
     has_dynamic_js: bool,
     report: ValidationReport,
     in_list_scope: bool = False,
+    v04_ctx: Optional[Dict[str, Any]] = None,
 ) -> None:
     if not isinstance(node, dict):
         report.error(loc, "Node must be an object.")
@@ -980,11 +1258,14 @@ def validate_node(
         if key not in allowed_keys:
             report.error(f"{loc}.{key}", f"Unknown property '{key}' on '{ntype}' node.")
 
+    has_imported_styles = bool((v04_ctx or {}).get("has_imported_styles", False))
+    has_imported_artifacts = bool((v04_ctx or {}).get("has_imported_artifacts", False))
+
     # Shared properties
     if "style" in node:
         if not isinstance(node["style"], str):
             report.error(f"{loc}.style", "'style' must be a string.")
-        elif node["style"] not in styles:
+        elif node["style"] not in styles and not has_imported_styles:
             report.error(f"{loc}.style", f"Named style '{node['style']}' is not defined.")
     if "styles" in node:
         if not isinstance(node["styles"], list):
@@ -993,7 +1274,7 @@ def validate_node(
             for s in node["styles"]:
                 if not isinstance(s, str):
                     report.error(f"{loc}.styles", "Each item in 'styles' must be a string.")
-                elif s not in styles:
+                elif s not in styles and not has_imported_styles:
                     report.error(f"{loc}.styles", f"Named style '{s}' is not defined.")
     if "inlineStyle" in node:
         validate_style(node["inlineStyle"], f"{loc}.inlineStyle", report, known_keys, has_dynamic_js, in_list_scope)
@@ -1017,14 +1298,14 @@ def validate_node(
                 if "style" in cond_style:
                     if not isinstance(cond_style["style"], str):
                         report.error(f"{cloc}.style", "'style' must be a string.")
-                    elif cond_style["style"] not in styles:
+                    elif cond_style["style"] not in styles and not has_imported_styles:
                         report.error(f"{cloc}.style", f"Named style '{cond_style['style']}' is not defined.")
                 if "styles" in cond_style:
                     if not isinstance(cond_style["styles"], list):
                         report.error(f"{cloc}.styles", "'styles' must be an array.")
                     else:
                         for s in cond_style["styles"]:
-                            if not isinstance(s, str) or s not in styles:
+                            if not isinstance(s, str) or (s not in styles and not has_imported_styles):
                                 report.error(f"{cloc}.styles", f"Named style '{s}' is not defined.")
                 if "inlineStyle" in cond_style:
                     validate_style(
@@ -1042,12 +1323,16 @@ def validate_node(
             check_condition(node["disabledWhen"], f"{loc}.disabledWhen", known_keys, has_dynamic_js, report, in_list_scope)
     if "onTap" in node:
         validate_action_or_array(
-            node["onTap"], f"{loc}.onTap", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope
+            node["onTap"], f"{loc}.onTap", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx
+        )
+    if "onRefresh" in node:
+        validate_action_or_array(
+            node["onRefresh"], f"{loc}.onRefresh", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx
         )
     if "contextMenu" in node:
         validate_menu_actions(
             node["contextMenu"], f"{loc}.contextMenu", screen_ids, declared_permissions,
-            known_keys, has_dynamic_js, report, in_list_scope, is_swipe=False,
+            known_keys, has_dynamic_js, report, in_list_scope, is_swipe=False, v04_ctx=v04_ctx,
         )
     if "longPressTooltip" in node:
         tooltip = node["longPressTooltip"]
@@ -1065,7 +1350,7 @@ def validate_node(
             else:
                 validate_menu_actions(
                     tooltip["actions"], f"{tloc}.actions", screen_ids, declared_permissions,
-                    known_keys, has_dynamic_js, report, in_list_scope, is_swipe=False,
+                    known_keys, has_dynamic_js, report, in_list_scope, is_swipe=False, v04_ctx=v04_ctx,
                 )
     if "transition" in node:
         validate_transition(node["transition"], f"{loc}.transition", report)
@@ -1085,7 +1370,7 @@ def validate_node(
             for idx, child in enumerate(children):
                 validate_node(
                     child, f"{loc}.children[{idx}]", styles, artifacts, screen_ids,
-                    declared_permissions, known_keys, has_dynamic_js, report, in_list_scope,
+                    declared_permissions, known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx,
                 )
 
     elif ntype == "spacer":
@@ -1102,12 +1387,12 @@ def validate_node(
         else:
             validate_node(
                 node["itemTemplate"], f"{loc}.itemTemplate", styles, artifacts, screen_ids,
-                declared_permissions, known_keys, has_dynamic_js, report, in_list_scope=True,
+                declared_permissions, known_keys, has_dynamic_js, report, in_list_scope=True, v04_ctx=v04_ctx,
             )
         if "emptyState" in node:
             validate_node(
                 node["emptyState"], f"{loc}.emptyState", styles, artifacts, screen_ids,
-                declared_permissions, known_keys, has_dynamic_js, report, in_list_scope=in_list_scope,
+                declared_permissions, known_keys, has_dynamic_js, report, in_list_scope=in_list_scope, v04_ctx=v04_ctx,
             )
         if "listStyle" in node and node["listStyle"] not in LIST_STYLES:
             report.error(f"{loc}.listStyle", f"Invalid listStyle '{node['listStyle']}'.")
@@ -1120,17 +1405,17 @@ def validate_node(
         if "onItemTap" in node:
             validate_action_or_array(
                 node["onItemTap"], f"{loc}.onItemTap", screen_ids, declared_permissions,
-                known_keys, has_dynamic_js, report, in_list_scope=True,
+                known_keys, has_dynamic_js, report, in_list_scope=True, v04_ctx=v04_ctx,
             )
         if "leadingSwipeActions" in node:
             validate_menu_actions(
                 node["leadingSwipeActions"], f"{loc}.leadingSwipeActions", screen_ids, declared_permissions,
-                known_keys, has_dynamic_js, report, in_list_scope=True, is_swipe=True,
+                known_keys, has_dynamic_js, report, in_list_scope=True, is_swipe=True, v04_ctx=v04_ctx,
             )
         if "trailingSwipeActions" in node:
             validate_menu_actions(
                 node["trailingSwipeActions"], f"{loc}.trailingSwipeActions", screen_ids, declared_permissions,
-                known_keys, has_dynamic_js, report, in_list_scope=True, is_swipe=True,
+                known_keys, has_dynamic_js, report, in_list_scope=True, is_swipe=True, v04_ctx=v04_ctx,
             )
 
     elif ntype in {"drawer", "bottomSheet"}:
@@ -1158,12 +1443,12 @@ def validate_node(
         if "background" in node:
             validate_node(
                 node["background"], f"{loc}.background", styles, artifacts, screen_ids,
-                declared_permissions, known_keys, has_dynamic_js, report, in_list_scope,
+                declared_permissions, known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx,
             )
         if "footer" in node:
             validate_node(
                 node["footer"], f"{loc}.footer", styles, artifacts, screen_ids,
-                declared_permissions, known_keys, has_dynamic_js, report, in_list_scope,
+                declared_permissions, known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx,
             )
         children = node.get("children", [])
         if not isinstance(children, list):
@@ -1172,23 +1457,113 @@ def validate_node(
             for idx, child in enumerate(children):
                 validate_node(
                     child, f"{loc}.children[{idx}]", styles, artifacts, screen_ids,
-                    declared_permissions, known_keys, has_dynamic_js, report, in_list_scope,
+                    declared_permissions, known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx,
                 )
 
-    elif ntype in {"screenSlot", "embeddedScreen"}:
-        sid = node.get("screenId")
-        sid_bind = node.get("screenIdBind")
-        if not sid and not sid_bind:
-            report.error(loc, f"{ntype} requires 'screenId' or 'screenIdBind'.")
-        if sid is not None:
-            if not isinstance(sid, str) or not sid:
-                report.error(f"{loc}.screenId", "'screenId' must be a non-empty string.")
-            elif sid not in screen_ids:
-                report.error(f"{loc}.screenId", f"Screen '{sid}' does not exist in document.screens.")
-        if sid_bind is not None and (not isinstance(sid_bind, str) or not sid_bind):
-            report.error(f"{loc}.screenIdBind", "'screenIdBind' must be a non-empty string.")
-        if node.get("data") is not None:
-            validate_navigation_data(node["data"], f"{loc}.data", known_keys, has_dynamic_js, report, in_list_scope)
+    elif ntype in {"screenSlot", "embeddedScreen", "remoteSlot"}:
+        remote_url = node.get("url")
+        if ntype == "remoteSlot" or (isinstance(remote_url, str) and remote_url.strip()):
+            if not isinstance(remote_url, str) or not remote_url.strip():
+                report.error(f"{loc}.url", "remoteSlot requires non-empty string 'url'.")
+            else:
+                check_template_tokens(remote_url, f"{loc}.url", known_keys, has_dynamic_js, report, in_list_scope)
+            if "method" in node:
+                m = node["method"]
+                if not isinstance(m, str) or m.upper() not in HTTP_METHODS:
+                    report.error(f"{loc}.method", f"Invalid HTTP method '{m}'.")
+            if "headers" in node and (not isinstance(node["headers"], dict) or not all(isinstance(v, str) for v in node["headers"].values())):
+                report.error(f"{loc}.headers", "remoteSlot 'headers' must be a string dictionary.")
+            if "shell" in node:
+                validate_shell_spec(
+                    node["shell"], f"{loc}.shell", styles, artifacts, screen_ids, declared_permissions,
+                    known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx,
+                )
+            if "cacheBlockId" in node and (not isinstance(node["cacheBlockId"], str) or not node["cacheBlockId"].strip()):
+                report.error(f"{loc}.cacheBlockId", "'cacheBlockId' must be a non-empty string.")
+            if node.get("data") is not None:
+                validate_navigation_data(node["data"], f"{loc}.data", known_keys, has_dynamic_js, report, in_list_scope)
+        else:
+            sid = node.get("screenId")
+            sid_bind = node.get("screenIdBind")
+            if not sid and not sid_bind:
+                report.error(loc, f"{ntype} requires 'screenId', 'screenIdBind', or remote 'url'.")
+            if sid is not None:
+                if not isinstance(sid, str) or not sid:
+                    report.error(f"{loc}.screenId", "'screenId' must be a non-empty string.")
+                elif sid not in screen_ids and not (v04_ctx or {}).get("allow_external_screens", False):
+                    report.error(f"{loc}.screenId", f"Screen '{sid}' does not exist in document.screens.")
+            if sid_bind is not None and (not isinstance(sid_bind, str) or not sid_bind):
+                report.error(f"{loc}.screenIdBind", "'screenIdBind' must be a non-empty string.")
+            if node.get("data") is not None:
+                validate_navigation_data(node["data"], f"{loc}.data", known_keys, has_dynamic_js, report, in_list_scope)
+
+    elif ntype in {"tabs", "tabView"}:
+        if "selectionBind" in node and (not isinstance(node["selectionBind"], str) or not node["selectionBind"]):
+            report.error(f"{loc}.selectionBind", "tabs 'selectionBind' must be a non-empty string.")
+        tabs = node.get("tabs")
+        if not isinstance(tabs, list) or not tabs:
+            report.error(f"{loc}.tabs", "tabs node requires a non-empty 'tabs' array.")
+        else:
+            tab_allowed = {
+                "id", "title", "systemImage", "badge", "badgeBind",
+                "screenId", "url", "method", "headers", "shell", "cacheBlockId", "node", "data",
+            }
+            for tidx, tab in enumerate(tabs):
+                tloc = f"{loc}.tabs[{tidx}]"
+                if not isinstance(tab, dict):
+                    report.error(tloc, "Tab item must be an object.")
+                    continue
+                for tk in tab:
+                    if tk not in tab_allowed:
+                        report.error(f"{tloc}.{tk}", f"Unknown tab property '{tk}'.")
+                if not isinstance(tab.get("id"), str) or not tab["id"].strip():
+                    report.error(f"{tloc}.id", "Tab item requires non-empty string 'id'.")
+                if not isinstance(tab.get("title"), str) or not tab["title"].strip():
+                    report.error(f"{tloc}.title", "Tab item requires non-empty string 'title'.")
+                if not tab.get("screenId") and not tab.get("url") and not tab.get("node"):
+                    report.error(tloc, "Tab item requires one of 'screenId', 'url', or 'node'.")
+                if "screenId" in tab:
+                    if not isinstance(tab["screenId"], str) or not tab["screenId"].strip():
+                        report.error(f"{tloc}.screenId", "Tab 'screenId' must be a non-empty string.")
+                    elif tab["screenId"] not in screen_ids and not (v04_ctx or {}).get("allow_external_screens", False):
+                        report.error(f"{tloc}.screenId", f"Tab screenId '{tab['screenId']}' does not exist in document.screens.")
+                if "shell" in tab:
+                    validate_shell_spec(
+                        tab["shell"], f"{tloc}.shell", styles, artifacts, screen_ids, declared_permissions,
+                        known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx,
+                    )
+                if "node" in tab:
+                    validate_node(
+                        tab["node"], f"{tloc}.node", styles, artifacts, screen_ids, declared_permissions,
+                        known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx,
+                    )
+                if tab.get("data") is not None:
+                    validate_navigation_data(tab["data"], f"{tloc}.data", known_keys, has_dynamic_js, report, in_list_scope)
+
+    elif ntype in {"blockRef", "componentRef"}:
+        ref_id = node.get("ref")
+        if not isinstance(ref_id, str) or not ref_id.strip():
+            report.error(f"{loc}.ref", f"{ntype} requires non-empty string 'ref'.")
+        elif v04_ctx is not None and "{{" not in ref_id:
+            known_blocks = v04_ctx.get("block_ids", set())
+            if ref_id not in known_blocks and not v04_ctx.get("has_imported_nodes", False):
+                report.error(f"{loc}.ref", f"Node block '{ref_id}' is not defined in document.blocks or imports.")
+        if "props" in node and not isinstance(node["props"], dict):
+            report.error(f"{loc}.props", f"{ntype} 'props' must be an object.")
+        if "fallback" in node:
+            validate_node(
+                node["fallback"], f"{loc}.fallback", styles, artifacts, screen_ids, declared_permissions,
+                known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx,
+            )
+
+    elif ntype in {"skeleton", "shimmer"}:
+        if "shape" in node and node["shape"] not in SKELETON_SHAPES:
+            report.error(f"{loc}.shape", f"Invalid skeleton shape '{node['shape']}'.")
+        if "lines" in node and (not is_int(node["lines"]) or node["lines"] < 1):
+            report.error(f"{loc}.lines", "skeleton 'lines' must be a positive integer.")
+        for nkey in ("lineSpacing", "width", "height", "cornerRadius"):
+            if nkey in node and (not is_number(node[nkey]) or node[nkey] < 0):
+                report.error(f"{loc}.{nkey}", f"skeleton '{nkey}' must be a non-negative number.")
 
     elif ntype == "text":
         if not isinstance(node.get("text"), str):
@@ -1202,7 +1577,7 @@ def validate_node(
         has_src = any(isinstance(node.get(k), str) and node.get(k) for k in ("artifactId", "systemName", "url"))
         if not has_src:
             report.error(loc, "image node requires one of 'artifactId', 'systemName', or 'url'.")
-        if "artifactId" in node and node["artifactId"] not in artifacts:
+        if "artifactId" in node and node["artifactId"] not in artifacts and not has_imported_artifacts:
             report.error(f"{loc}.artifactId", f"Artifact '{node['artifactId']}' is not defined.")
         if isinstance(node.get("url"), str):
             check_template_tokens(node["url"], f"{loc}.url", known_keys, has_dynamic_js, report, in_list_scope)
@@ -1222,7 +1597,7 @@ def validate_node(
             report.error(f"{loc}.role", f"Invalid button role '{node['role']}'.")
         if "action" in node:
             validate_action(
-                node["action"], f"{loc}.action", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope
+                node["action"], f"{loc}.action", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx
             )
         if "actions" in node:
             if not isinstance(node["actions"], list):
@@ -1231,7 +1606,7 @@ def validate_node(
                 for idx, act in enumerate(node["actions"]):
                     validate_action(
                         act, f"{loc}.actions[{idx}]", screen_ids, declared_permissions,
-                        known_keys, has_dynamic_js, report, in_list_scope,
+                        known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx,
                     )
         if "action" not in node and "actions" not in node:
             report.warn(loc, "button node has neither 'action' nor 'actions'.")
@@ -1276,7 +1651,7 @@ def validate_node(
         if "onSubmit" in node:
             validate_action_or_array(
                 node["onSubmit"], f"{loc}.onSubmit", screen_ids, declared_permissions,
-                known_keys, has_dynamic_js, report, in_list_scope,
+                known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx,
             )
 
     elif ntype in {"textArea", "textarea"}:
@@ -1333,7 +1708,7 @@ def validate_node(
             check_template_tokens(node["label"], f"{loc}.label", known_keys, has_dynamic_js, report, in_list_scope)
         if not node.get("url") and not node.get("artifactId"):
             report.error(loc, "link node requires 'url' or 'artifactId'.")
-        if "artifactId" in node and node["artifactId"] not in artifacts:
+        if "artifactId" in node and node["artifactId"] not in artifacts and not has_imported_artifacts:
             report.error(f"{loc}.artifactId", f"Artifact '{node['artifactId']}' is not defined.")
         if isinstance(node.get("url"), str):
             check_template_tokens(node["url"], f"{loc}.url", known_keys, has_dynamic_js, report, in_list_scope)
@@ -1392,7 +1767,7 @@ def validate_node(
     elif ntype in {"webView", "webview"}:
         if not node.get("url") and not node.get("artifactId"):
             report.error(loc, "webView node requires 'url' or 'artifactId'.")
-        if "artifactId" in node and node["artifactId"] not in artifacts:
+        if "artifactId" in node and node["artifactId"] not in artifacts and not has_imported_artifacts:
             report.error(f"{loc}.artifactId", f"Artifact '{node['artifactId']}' is not defined.")
         if isinstance(node.get("url"), str):
             check_template_tokens(node["url"], f"{loc}.url", known_keys, has_dynamic_js, report, in_list_scope)
@@ -1406,18 +1781,19 @@ def validate_lifecycle(
     known_keys: Set[str],
     has_dynamic_js: bool,
     report: ValidationReport,
+    v04_ctx: Optional[Dict[str, Any]] = None,
 ) -> None:
     if not isinstance(lifecycle, dict):
         report.error(loc, "lifecycle must be an object.")
         return
     for key in lifecycle:
-        if key not in {"willActivate", "willDeactivate"}:
+        if key not in {"onMount", "willActivate", "willDeactivate"}:
             report.error(f"{loc}.{key}", f"Unknown lifecycle hook '{key}'.")
-    for hook in ("willActivate", "willDeactivate"):
+    for hook in ("onMount", "willActivate", "willDeactivate"):
         if hook not in lifecycle:
             continue
         validate_action_or_array(
-            lifecycle[hook], f"{loc}.{hook}", screen_ids, declared_permissions, known_keys, has_dynamic_js, report
+            lifecycle[hook], f"{loc}.{hook}", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, v04_ctx=v04_ctx
         )
 
 
@@ -1472,6 +1848,132 @@ def validate_permissions(permissions: Any, loc: str, report: ValidationReport) -
     return declared
 
 
+def _extract_block_ref_meta(refs: Any) -> Dict[str, Any]:
+    meta: Dict[str, Any] = {
+        "screen_ids": set(),
+        "node_ids": set(),
+        "has_styles": False,
+        "has_artifacts": False,
+        "has_actions": False,
+        "has_nodes": False,
+    }
+    if not isinstance(refs, list):
+        return meta
+    for ref in refs:
+        if not isinstance(ref, dict):
+            continue
+        kind = ref.get("kind")
+        rid = ref.get("id")
+        if kind == "styles":
+            meta["has_styles"] = True
+        elif kind == "artifacts":
+            meta["has_artifacts"] = True
+        elif kind == "actions":
+            meta["has_actions"] = True
+        elif kind == "node":
+            meta["has_nodes"] = True
+            if isinstance(rid, str) and rid.strip():
+                meta["node_ids"].add(rid)
+        elif kind == "screen":
+            if isinstance(rid, str) and rid.strip():
+                meta["screen_ids"].add(rid)
+    return meta
+
+
+def _validate_screen_body(
+    screen: Dict[str, Any],
+    sloc: str,
+    base_styles: Set[str],
+    base_artifacts: Set[str],
+    screen_ids: Set[str],
+    declared_permissions: Set[str],
+    base_v04_ctx: Dict[str, Any],
+    report: ValidationReport,
+) -> None:
+    allowed_screen_keys = {
+        "title", "navigationBarDisplayMode", "overlayOptions",
+        "state", "styles", "artifacts", "lifecycle", "bindings",
+        "imports", "prefetch", "refresh", "root",
+    }
+    for skey in screen:
+        if skey not in allowed_screen_keys:
+            report.warn(f"{sloc}.{skey}", f"Unknown screen property '{skey}' will be ignored by the runtime.")
+    if "root" not in screen:
+        report.error(f"{sloc}.root", "Screen requires 'root' node.")
+    if "navigationBarDisplayMode" in screen and screen["navigationBarDisplayMode"] not in NAV_BAR_DISPLAY_MODES:
+        report.error(
+            f"{sloc}.navigationBarDisplayMode",
+            f"Invalid navigationBarDisplayMode '{screen['navigationBarDisplayMode']}'.",
+        )
+    if "overlayOptions" in screen:
+        validate_overlay_options(screen["overlayOptions"], f"{sloc}.overlayOptions", report)
+
+    if "imports" in screen:
+        validate_block_references(screen["imports"], f"{sloc}.imports", report)
+    if "prefetch" in screen:
+        validate_block_references(screen["prefetch"], f"{sloc}.prefetch", report)
+
+    screen_imp = _extract_block_ref_meta(screen.get("imports"))
+    screen_pre = _extract_block_ref_meta(screen.get("prefetch"))
+
+    screen_styles = screen.get("styles", {})
+    if not isinstance(screen_styles, dict):
+        report.error(f"{sloc}.styles", "'styles' must be an object.")
+        screen_styles = {}
+    for sname, sstyle in screen_styles.items():
+        validate_style(sstyle, f"{sloc}.styles.{sname}", report)
+
+    screen_artifacts = screen.get("artifacts", {})
+    if not isinstance(screen_artifacts, dict):
+        report.error(f"{sloc}.artifacts", "'artifacts' must be an object.")
+        screen_artifacts = {}
+    for aname, aobj in screen_artifacts.items():
+        validate_artifact(aobj, f"{sloc}.artifacts.{aname}", report)
+
+    screen_state = screen.get("state", {})
+    if not isinstance(screen_state, dict):
+        report.error(f"{sloc}.state", "'state' must be an object.")
+        screen_state = {}
+
+    screen_bindings = screen.get("bindings", [])
+    if not isinstance(screen_bindings, list):
+        report.error(f"{sloc}.bindings", "'bindings' must be an array.")
+        screen_bindings = []
+
+    merged_styles = base_styles | set(screen_styles.keys())
+    merged_artifacts = base_artifacts | set(screen_artifacts.keys())
+    merged_screen_ids = screen_ids | screen_imp["screen_ids"] | screen_pre["screen_ids"]
+
+    s_known, s_dynamic_js = collect_written_state_keys(
+        screen_state, screen_bindings, screen.get("lifecycle"), screen.get("root")
+    )
+    if "refresh" in screen and screen["refresh"] is not None:
+        s_dynamic_js = True
+        validate_refresh_policy(screen["refresh"], f"{sloc}.refresh", s_known, s_dynamic_js, report)
+
+    screen_v04_ctx = dict(base_v04_ctx)
+    screen_v04_ctx["styles"] = merged_styles
+    screen_v04_ctx["artifacts"] = merged_artifacts
+    screen_v04_ctx["block_ids"] = set(base_v04_ctx.get("block_ids", set())) | screen_imp["node_ids"] | screen_pre["node_ids"]
+    screen_v04_ctx["has_imported_styles"] = bool(base_v04_ctx.get("has_imported_styles")) or screen_imp["has_styles"] or screen_pre["has_styles"]
+    screen_v04_ctx["has_imported_artifacts"] = bool(base_v04_ctx.get("has_imported_artifacts")) or screen_imp["has_artifacts"] or screen_pre["has_artifacts"]
+    screen_v04_ctx["has_imported_actions"] = bool(base_v04_ctx.get("has_imported_actions")) or screen_imp["has_actions"] or screen_pre["has_actions"]
+    screen_v04_ctx["has_imported_nodes"] = bool(base_v04_ctx.get("has_imported_nodes")) or screen_imp["has_nodes"] or screen_pre["has_nodes"]
+
+    for idx, binding in enumerate(screen_bindings):
+        validate_binding(binding, f"{sloc}.bindings[{idx}]", s_known, report)
+    if "lifecycle" in screen:
+        validate_lifecycle(
+            screen["lifecycle"], f"{sloc}.lifecycle", merged_screen_ids, declared_permissions, s_known, s_dynamic_js, report, v04_ctx=screen_v04_ctx
+        )
+    if "root" in screen:
+        validate_node(
+            screen["root"], f"{sloc}.root",
+            merged_styles, merged_artifacts,
+            merged_screen_ids, declared_permissions, s_known, s_dynamic_js, report, v04_ctx=screen_v04_ctx,
+        )
+
+
 def validate_document(doc: Any, report: ValidationReport) -> None:
     if not isinstance(doc, dict):
         report.error("$", "Payload root must be a JSON object.")
@@ -1481,7 +1983,9 @@ def validate_document(doc: Any, report: ValidationReport) -> None:
         "schemaVersion", "id", "title", "description", "icon",
         "navigationBarDisplayMode", "overlayOptions",
         "state", "appState", "persistedAppStateKeys",
-        "styles", "artifacts", "lifecycle", "bindings", "screens",
+        "styles", "artifacts", "blocks", "actions",
+        "imports", "prefetch", "refresh", "networkDomains",
+        "lifecycle", "bindings", "screens",
         "mockServices", "mockServerState", "permissions", "root",
     }
     for key in doc:
@@ -1500,6 +2004,19 @@ def validate_document(doc: Any, report: ValidationReport) -> None:
         report.error("$.navigationBarDisplayMode", f"Invalid navigationBarDisplayMode '{doc['navigationBarDisplayMode']}'.")
     if "overlayOptions" in doc:
         validate_overlay_options(doc["overlayOptions"], "$.overlayOptions", report)
+
+    if "networkDomains" in doc:
+        nd = doc["networkDomains"]
+        if not isinstance(nd, list) or not all(isinstance(d, str) and d.strip() for d in nd):
+            report.error("$.networkDomains", "'networkDomains' must be an array of non-empty domain strings.")
+
+    if "imports" in doc:
+        validate_block_references(doc["imports"], "$.imports", report)
+    if "prefetch" in doc:
+        validate_block_references(doc["prefetch"], "$.prefetch", report)
+
+    doc_imp = _extract_block_ref_meta(doc.get("imports"))
+    doc_pre = _extract_block_ref_meta(doc.get("prefetch"))
 
     if "appState" in doc and not isinstance(doc["appState"], dict):
         report.error("$.appState", "'appState' must be an object.")
@@ -1535,11 +2052,53 @@ def validate_document(doc: Any, report: ValidationReport) -> None:
     for name, artifact in artifacts_dict.items():
         validate_artifact(artifact, f"$.artifacts.{name}", report)
 
+    blocks_dict = doc.get("blocks", {})
+    if not isinstance(blocks_dict, dict):
+        report.error("$.blocks", "'blocks' must be an object mapping blockId to AGUINode.")
+        blocks_dict = {}
+
+    actions_dict = doc.get("actions", {})
+    if not isinstance(actions_dict, dict):
+        report.error("$.actions", "'actions' must be an object mapping action name to action or array of actions.")
+        actions_dict = {}
+
     screens_dict = doc.get("screens", {})
     if not isinstance(screens_dict, dict):
         report.error("$.screens", "'screens' must be an object.")
         screens_dict = {}
-    screen_ids = set(screens_dict.keys())
+
+    # Collect screen IDs from document.screens plus document/screen imports & prefetch
+    screen_ids = set(screens_dict.keys()) | doc_imp["screen_ids"] | doc_pre["screen_ids"]
+    for s_obj in screens_dict.values():
+        if isinstance(s_obj, dict):
+            screen_ids |= _extract_block_ref_meta(s_obj.get("imports"))["screen_ids"]
+            screen_ids |= _extract_block_ref_meta(s_obj.get("prefetch"))["screen_ids"]
+
+    base_v04_ctx: Dict[str, Any] = {
+        "schema_version": version,
+        "styles": set(styles_dict.keys()),
+        "artifacts": set(artifacts_dict.keys()),
+        "block_ids": set(blocks_dict.keys()) | doc_imp["node_ids"] | doc_pre["node_ids"],
+        "action_names": set(actions_dict.keys()),
+        "has_imported_styles": doc_imp["has_styles"] or doc_pre["has_styles"],
+        "has_imported_artifacts": doc_imp["has_artifacts"] or doc_pre["has_artifacts"],
+        "has_imported_actions": doc_imp["has_actions"] or doc_pre["has_actions"],
+        "has_imported_nodes": doc_imp["has_nodes"] or doc_pre["has_nodes"],
+        "allow_external_screens": False,
+    }
+
+    # Validate reusable document.blocks and document.actions
+    for bid, bnode in blocks_dict.items():
+        validate_node(
+            bnode, f"$.blocks.{bid}",
+            set(styles_dict.keys()), set(artifacts_dict.keys()),
+            screen_ids, declared_permissions, set(), True, report, v04_ctx=base_v04_ctx,
+        )
+    for aname, aentry in actions_dict.items():
+        validate_action_or_array(
+            aentry, f"$.actions.{aname}",
+            screen_ids, declared_permissions, set(), True, report, v04_ctx=base_v04_ctx,
+        )
 
     # Validate root screen
     root_state = doc.get("state", {})
@@ -1554,87 +2113,247 @@ def validate_document(doc: Any, report: ValidationReport) -> None:
     root_known, root_dynamic_js = collect_written_state_keys(
         root_state, root_bindings, doc.get("lifecycle"), doc.get("root")
     )
+    if "refresh" in doc and doc["refresh"] is not None:
+        root_dynamic_js = True
+        validate_refresh_policy(doc["refresh"], "$.refresh", root_known, root_dynamic_js, report)
+
     for idx, binding in enumerate(root_bindings):
         validate_binding(binding, f"$.bindings[{idx}]", root_known, report)
     if "lifecycle" in doc:
         validate_lifecycle(
-            doc["lifecycle"], "$.lifecycle", screen_ids, declared_permissions, root_known, root_dynamic_js, report
+            doc["lifecycle"], "$.lifecycle", screen_ids, declared_permissions, root_known, root_dynamic_js, report, v04_ctx=base_v04_ctx
         )
     if "root" in doc:
         validate_node(
             doc["root"], "$.root",
             set(styles_dict.keys()), set(artifacts_dict.keys()),
-            screen_ids, declared_permissions, root_known, root_dynamic_js, report,
+            screen_ids, declared_permissions, root_known, root_dynamic_js, report, v04_ctx=base_v04_ctx,
         )
 
     # Validate embedded screens
-    allowed_screen_keys = {
-        "title", "navigationBarDisplayMode", "overlayOptions",
-        "state", "styles", "artifacts", "lifecycle", "bindings", "root",
-    }
     for sid, screen in screens_dict.items():
         sloc = f"$.screens.{sid}"
         if not isinstance(screen, dict):
             report.error(sloc, "Screen must be an object.")
             continue
-        for skey in screen:
-            if skey not in allowed_screen_keys:
-                report.warn(f"{sloc}.{skey}", f"Unknown screen property '{skey}' will be ignored by the runtime.")
-        if "root" not in screen:
-            report.error(f"{sloc}.root", "Screen requires 'root' node.")
-        if "navigationBarDisplayMode" in screen and screen["navigationBarDisplayMode"] not in NAV_BAR_DISPLAY_MODES:
-            report.error(
-                f"{sloc}.navigationBarDisplayMode",
-                f"Invalid navigationBarDisplayMode '{screen['navigationBarDisplayMode']}'.",
-            )
-        if "overlayOptions" in screen:
-            validate_overlay_options(screen["overlayOptions"], f"{sloc}.overlayOptions", report)
-
-        screen_styles = screen.get("styles", {})
-        if not isinstance(screen_styles, dict):
-            report.error(f"{sloc}.styles", "'styles' must be an object.")
-            screen_styles = {}
-        for sname, sstyle in screen_styles.items():
-            validate_style(sstyle, f"{sloc}.styles.{sname}", report)
-
-        screen_artifacts = screen.get("artifacts", {})
-        if not isinstance(screen_artifacts, dict):
-            report.error(f"{sloc}.artifacts", "'artifacts' must be an object.")
-            screen_artifacts = {}
-        for aname, aobj in screen_artifacts.items():
-            validate_artifact(aobj, f"{sloc}.artifacts.{aname}", report)
-
-        screen_state = screen.get("state", {})
-        if not isinstance(screen_state, dict):
-            report.error(f"{sloc}.state", "'state' must be an object.")
-            screen_state = {}
-
-        screen_bindings = screen.get("bindings", [])
-        if not isinstance(screen_bindings, list):
-            report.error(f"{sloc}.bindings", "'bindings' must be an array.")
-            screen_bindings = []
-
-        merged_styles = set(styles_dict.keys()) | set(screen_styles.keys())
-        merged_artifacts = set(artifacts_dict.keys()) | set(screen_artifacts.keys())
-        s_known, s_dynamic_js = collect_written_state_keys(
-            screen_state, screen_bindings, screen.get("lifecycle"), screen.get("root")
+        _validate_screen_body(
+            screen, sloc, set(styles_dict.keys()), set(artifacts_dict.keys()),
+            screen_ids, declared_permissions, base_v04_ctx, report,
         )
 
-        for idx, binding in enumerate(screen_bindings):
-            validate_binding(binding, f"{sloc}.bindings[{idx}]", s_known, report)
-        if "lifecycle" in screen:
-            validate_lifecycle(
-                screen["lifecycle"], f"{sloc}.lifecycle", screen_ids, declared_permissions, s_known, s_dynamic_js, report
-            )
-        if "root" in screen:
-            validate_node(
-                screen["root"], f"{sloc}.root",
-                merged_styles, merged_artifacts,
-                screen_ids, declared_permissions, s_known, s_dynamic_js, report,
-            )
+
+def _external_fragment_ctx() -> Dict[str, Any]:
+    return {
+        "schema_version": "0.4",
+        "styles": set(),
+        "artifacts": set(),
+        "block_ids": set(),
+        "action_names": set(),
+        "has_imported_styles": True,
+        "has_imported_artifacts": True,
+        "has_imported_actions": True,
+        "has_imported_nodes": True,
+        "allow_external_screens": True,
+    }
 
 
-def validate_file(file_path: Path) -> ValidationReport:
+def validate_screen_fragment(screen: Any, report: ValidationReport, loc: str = "$") -> None:
+    if not isinstance(screen, dict):
+        report.error(loc, "Screen fragment must be a JSON object.")
+        return
+    ctx = _external_fragment_ctx()
+    _validate_screen_body(screen, loc, set(), set(), set(), {"locationWhenInUse"}, ctx, report)
+
+
+def _detect_block_kind(obj: Dict[str, Any]) -> Optional[str]:
+    declared = obj.get("kind")
+    if isinstance(declared, str) and declared in BLOCK_KINDS:
+        return declared
+    for k in ("styles", "artifacts", "actions", "node", "screen"):
+        if k in obj and isinstance(obj[k], dict):
+            return k
+    if "root" in obj and isinstance(obj["root"], dict):
+        return "screen"
+    if isinstance(obj.get("type"), str) and obj["type"] in NODE_TYPES:
+        return "node"
+    # Direct map heuristic: artifacts have kind+source; actions map to action/list; styles map to style props
+    if obj:
+        sample = next(iter(obj.values()))
+        if isinstance(sample, list):
+            return "actions"
+        if isinstance(sample, dict):
+            if "type" in sample and sample["type"] in ACTION_TYPES:
+                return "actions"
+            if "kind" in sample and "source" in sample:
+                return "artifacts"
+            if any(k in STYLE_KEYS for k in sample):
+                return "styles"
+    return None
+
+
+def validate_block_payload(obj: Any, expected_kind: str, report: ValidationReport) -> None:
+    if not isinstance(obj, dict):
+        report.error("$", "Block payload must be a JSON object.")
+        return
+    kind = expected_kind
+    if kind == "auto":
+        detected = _detect_block_kind(obj)
+        if not detected:
+            report.error("$", "Unable to auto-detect block kind; pass --block styles|artifacts|actions|node|screen or include 'kind'.")
+            return
+        kind = detected
+    elif kind not in BLOCK_KINDS:
+        report.error("$", f"Unsupported block kind '{kind}'. Expected one of {sorted(BLOCK_KINDS)} or 'auto'.")
+        return
+
+    declared_kind = obj.get("kind")
+    if declared_kind is not None and declared_kind != kind:
+        report.error("$.kind", f"Block envelope kind '{declared_kind}' does not match expected kind '{kind}'.")
+        return
+
+    envelope_meta = {"blockVersion", "id", "kind", "version"}
+    ctx = _external_fragment_ctx()
+
+    if kind == "styles":
+        is_env = "styles" in obj and isinstance(obj["styles"], dict) and any(k in obj for k in envelope_meta)
+        payload = obj["styles"] if is_env else obj
+        if is_env:
+            for k in obj:
+                if k not in envelope_meta | {"styles"}:
+                    report.warn(f"$.{k}", f"Unknown styles block envelope key '{k}'.")
+        for sname, sstyle in payload.items():
+            validate_style(sstyle, f"$.styles.{sname}" if is_env else f"$.{sname}", report)
+    elif kind == "artifacts":
+        is_env = "artifacts" in obj and isinstance(obj["artifacts"], dict) and any(k in obj for k in envelope_meta)
+        payload = obj["artifacts"] if is_env else obj
+        if is_env:
+            for k in obj:
+                if k not in envelope_meta | {"artifacts"}:
+                    report.warn(f"$.{k}", f"Unknown artifacts block envelope key '{k}'.")
+        for aname, aobj in payload.items():
+            validate_artifact(aobj, f"$.artifacts.{aname}" if is_env else f"$.{aname}", report)
+    elif kind == "actions":
+        is_env = "actions" in obj and isinstance(obj["actions"], dict) and any(k in obj for k in envelope_meta)
+        payload = obj["actions"] if is_env else obj
+        if is_env:
+            for k in obj:
+                if k not in envelope_meta | {"actions"}:
+                    report.warn(f"$.{k}", f"Unknown actions block envelope key '{k}'.")
+        for aname, aentry in payload.items():
+            validate_action_or_array(
+                aentry, f"$.actions.{aname}" if is_env else f"$.{aname}",
+                set(), {"locationWhenInUse"}, set(), True, report, v04_ctx=ctx,
+            )
+    elif kind == "node":
+        is_env = "type" not in obj and "node" in obj and isinstance(obj["node"], dict)
+        payload = obj["node"] if is_env else obj
+        if is_env:
+            for k in obj:
+                if k not in envelope_meta | {"node"}:
+                    report.warn(f"$.{k}", f"Unknown node block envelope key '{k}'.")
+        validate_node(
+            payload, "$.node" if is_env else "$",
+            set(), set(), set(), {"locationWhenInUse"}, set(), True, report, v04_ctx=ctx,
+        )
+    elif kind == "screen":
+        is_env = "root" not in obj and "screen" in obj and isinstance(obj["screen"], dict)
+        payload = obj["screen"] if is_env else obj
+        if is_env:
+            for k in obj:
+                if k not in envelope_meta | {"screen"}:
+                    report.warn(f"$.{k}", f"Unknown screen block envelope key '{k}'.")
+        validate_screen_fragment(payload, report, loc="$.screen" if is_env else "$")
+
+
+def validate_server_response(obj: Any, report: ValidationReport) -> None:
+    if not isinstance(obj, dict):
+        report.error("$", "AGUIServerResponse must be a JSON object.")
+        return
+
+    allowed = {
+        "aguiResponse", "state", "appState", "action", "actions",
+        "screen", "screens", "templateRef", "screenId", "presentation",
+        "slots", "refresh", "prefetch", "imports",
+    }
+    for key in obj:
+        if key not in allowed:
+            report.warn(f"$.{key}", f"Unknown AGUIServerResponse property '{key}' will be ignored by the runtime.")
+
+    directive_keys = allowed - {"aguiResponse"}
+    if not any(k in obj for k in directive_keys):
+        report.warn("$", "AGUIServerResponse contains no directive fields (state, appState, actions, screen, templateRef, slots, refresh, prefetch, imports).")
+
+    if "aguiResponse" in obj and (not isinstance(obj["aguiResponse"], str) or not obj["aguiResponse"].strip()):
+        report.error("$.aguiResponse", "'aguiResponse' must be a non-empty version string (e.g. '0.4').")
+
+    if "state" in obj and not isinstance(obj["state"], dict):
+        report.error("$.state", "'state' must be an object.")
+    if "appState" in obj and not isinstance(obj["appState"], dict):
+        report.error("$.appState", "'appState' must be an object.")
+
+    ctx = _external_fragment_ctx()
+    if "action" in obj:
+        validate_action(obj["action"], "$.action", set(), {"locationWhenInUse"}, set(), True, report, v04_ctx=ctx)
+    if "actions" in obj:
+        if not isinstance(obj["actions"], list):
+            report.error("$.actions", "'actions' must be an array.")
+        else:
+            for idx, act in enumerate(obj["actions"]):
+                validate_action(act, f"$.actions[{idx}]", set(), {"locationWhenInUse"}, set(), True, report, v04_ctx=ctx)
+
+    if "screen" in obj:
+        validate_screen_fragment(obj["screen"], report, loc="$.screen")
+    if "screens" in obj:
+        if not isinstance(obj["screens"], dict):
+            report.error("$.screens", "'screens' must be an object mapping screenId to AGUIScreen.")
+        else:
+            for sid, scr in obj["screens"].items():
+                validate_screen_fragment(scr, report, loc=f"$.screens.{sid}")
+
+    if "templateRef" in obj and (not isinstance(obj["templateRef"], str) or not obj["templateRef"].strip()):
+        report.error("$.templateRef", "'templateRef' must be a non-empty string.")
+    if "screenId" in obj and (not isinstance(obj["screenId"], str) or not obj["screenId"].strip()):
+        report.error("$.screenId", "'screenId' must be a non-empty string.")
+    if "presentation" in obj and obj["presentation"] not in {"push", "modal", "overlay"}:
+        report.error("$.presentation", f"Invalid presentation '{obj['presentation']}'. Expected 'push', 'modal', or 'overlay'.")
+
+    if "slots" in obj:
+        slots = obj["slots"]
+        if not isinstance(slots, dict):
+            report.error("$.slots", "'slots' must be an object mapping slot id to AGUISlotUpdate.")
+        else:
+            slot_allowed = {"screen", "templateRef", "screenId", "state", "node", "root"}
+            for slot_key, update in slots.items():
+                uloc = f"$.slots.{slot_key}"
+                if not isinstance(update, dict):
+                    report.error(uloc, "Slot update must be an object.")
+                    continue
+                if "root" in update and "screen" not in update:
+                    validate_screen_fragment(update, report, loc=uloc)
+                    continue
+                for uk in update:
+                    if uk not in slot_allowed:
+                        report.error(f"{uloc}.{uk}", f"Unknown slot update property '{uk}'.")
+                if "screen" in update:
+                    validate_screen_fragment(update["screen"], report, loc=f"{uloc}.screen")
+                if "templateRef" in update and (not isinstance(update["templateRef"], str) or not update["templateRef"].strip()):
+                    report.error(f"{uloc}.templateRef", "'templateRef' must be a non-empty string.")
+                if "screenId" in update and (not isinstance(update["screenId"], str) or not update["screenId"].strip()):
+                    report.error(f"{uloc}.screenId", "'screenId' must be a non-empty string.")
+                if "state" in update and not isinstance(update["state"], dict):
+                    report.error(f"{uloc}.state", "'state' must be an object.")
+                if "node" in update:
+                    validate_node(update["node"], f"{uloc}.node", set(), set(), set(), {"locationWhenInUse"}, set(), True, report, v04_ctx=ctx)
+
+    if "refresh" in obj and obj["refresh"] is not None:
+        validate_refresh_policy(obj["refresh"], "$.refresh", set(), True, report)
+    if "prefetch" in obj:
+        validate_block_references(obj["prefetch"], "$.prefetch", report)
+    if "imports" in obj:
+        validate_block_references(obj["imports"], "$.imports", report)
+
+
+def validate_file(file_path: Path, mode: str = "document", block_kind: str = "auto") -> ValidationReport:
     report = ValidationReport(str(file_path))
     try:
         raw = file_path.read_text(encoding="utf-8")
@@ -1648,19 +2367,57 @@ def validate_file(file_path: Path) -> ValidationReport:
         report.error("$", f"Invalid JSON at line {exc.lineno}, column {exc.colno}: {exc.msg}")
         return report
 
-    validate_document(doc, report)
+    if mode == "document":
+        validate_document(doc, report)
+    elif mode == "block":
+        validate_block_payload(doc, block_kind, report)
+    elif mode == "response":
+        validate_server_response(doc, report)
+    elif mode == "screen":
+        validate_screen_fragment(doc, report)
+    else:
+        report.error("$", f"Unknown validation mode '{mode}'.")
     return report
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Validate AGUI v0.2 / v0.3 JSON payloads.")
-    parser.add_argument("files", nargs="+", help="Path(s) to AGUI JSON payload files.")
+    parser = argparse.ArgumentParser(description="Validate AGUI v0.2 / v0.3 / v0.4 JSON payloads, blocks, and server responses.")
+    parser.add_argument("files", nargs="+", help="Path(s) to AGUI JSON files.")
     parser.add_argument("--strict", action="store_true", help="Treat warnings as errors.")
+    mode_group = parser.add_mutually_exclusive_group()
+    mode_group.add_argument(
+        "--block",
+        nargs="?",
+        const="auto",
+        default=None,
+        choices=["auto", "styles", "artifacts", "actions", "node", "screen"],
+        help="Validate standalone external AGUI block JSON (auto-detect or explicit kind).",
+    )
+    mode_group.add_argument(
+        "--response",
+        action="store_true",
+        help="Validate standalone AGUIServerResponse directive JSON.",
+    )
+    mode_group.add_argument(
+        "--screen",
+        action="store_true",
+        help="Validate standalone AGUIScreen fragment JSON.",
+    )
     args = parser.parse_args(argv)
+
+    mode = "document"
+    block_kind = "auto"
+    if args.block is not None:
+        mode = "block"
+        block_kind = args.block
+    elif args.response:
+        mode = "response"
+    elif args.screen:
+        mode = "screen"
 
     overall_failed = False
     for f in args.files:
-        report = validate_file(Path(f))
+        report = validate_file(Path(f), mode=mode, block_kind=block_kind)
         has_errors = bool(report.errors) or (args.strict and bool(report.warnings))
         status = "FAIL" if has_errors else "PASS"
         print(f"[{status}] {report.path} ({len(report.errors)} errors, {len(report.warnings)} warnings)")

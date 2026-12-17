@@ -1,6 +1,6 @@
 # AGUI Architecture & Design Decisions
 
-This document captures the architectural structure, key tradeoffs, CI constraints, and planned roadmap hooks for **AGUI (Agent Driven UI) v0.3**.
+This document captures the architectural structure, key tradeoffs, CI constraints, and planned roadmap hooks for **AGUI (Agent Driven UI) v0.4** (backward-compatible with `v0.2` and `v0.3`).
 
 ---
 
@@ -8,11 +8,11 @@ This document captures the architectural structure, key tradeoffs, CI constraint
 
 | Layer | Location | Responsibility |
 | :--- | :--- | :--- |
-| **Model** | `Packages/AGUI/Sources/AGUI/Model/` | Pure `Codable`/`Equatable`/`Sendable` AST split by domain: `AGUIDocument`, `AGUIScreen`, `AGUINode`, `AGUIControlModels`, `AGUIMapModels`, `AGUIStyle`, `AGUIAnimation`, `AGUIArtifact`, `AGUIValue`, `AGUIAction`, `AGUIBinding`, `AGUILifecycle`, `AGUINavigation`, `AGUIDataSource`, `AGUIMockService`, and `AGUIPermission`. |
-| **Runtime** | `Packages/AGUI/Sources/AGUI/Runtime/` | Live execution: `AGUIStateStore` (split across `+Actions`, `+Location`, `+Bindings`), `AGUIAppStateStore` (`$app` + namespaced `UserDefaults`), `AGUIEvaluationScope` (`$item`/`$index`), `AGUIDataSourceController`, `AGUIRequestScheduler`, `AGUIMockServiceNetworkController` (`wrapIfNeeded`), `AGUIPermissionManager` & `AGUILocationService`, `AGUITimerScheduler`, `AGUIJavaScriptEngine`, `AGUINavigationController`, `AGUINetworkController`, `AGUIActionRegistry`, `AGUICoder`, `AGUIDateCodec`. |
-| **Renderer** | `Packages/AGUI/Sources/AGUI/Renderer/` | Cross-platform SwiftUI views (iOS 17+ / macOS 14+): `AGUINavigationContainer`, `AGUIRootView`, `AGUIRemotePayloadView`, `AGUINodeView`, `AGUIListView`, `AGUIDrawerView`, `AGUIScreenSlotView`, `AGUIMatchedGeometry`, `AGUIControlViews`, `AGUIWebView`, `AGUIMapView`, `AGUIArtifactImageView`, `AGUIStyleModifier`. |
-| **Host Sample App** | `AGUI-Samples/` | Multi-payload launcher grid (`ContentView`, `PayloadLibraryStore`, `PayloadInspectorSheet`, `ImportPayloadURLSheet`) hosting each payload as an isolated mini-app with multi-select bulk deletion, a live `JSON` / `Network` / `JS Logs` / `Perms` inspector, and per-card permission reset. |
-| **Portable Agent Skills** | `skills/agui-payload-authoring/` | Self-contained external-agent skill (`SKILL.md`, references, v0.3 JSON Schema, stdlib Python validator + unit tests, and verified golden examples). |
+| **Model** | `Packages/AGUI/Sources/AGUI/Model/` | Pure `Codable`/`Equatable`/`Sendable` AST split by domain: `AGUIDocument`, `AGUIScreen`, `AGUINode`, `AGUIBlock`, `AGUIServerProtocol`, `AGUIShellAndTabModels`, `AGUIControlModels`, `AGUIMapModels`, `AGUIStyle`, `AGUIAnimation`, `AGUIArtifact`, `AGUIValue`, `AGUIAction`, `AGUIBinding`, `AGUILifecycle`, `AGUINavigation`, `AGUIDataSource`, `AGUIMockService`, and `AGUIPermission`. |
+| **Runtime** | `Packages/AGUI/Sources/AGUI/Runtime/` | Live execution: `AGUIStateStore` (split across `+Actions`, `+Callbacks`, `+Location`, `+Bindings`), `AGUIAppStateStore` (`$app` + namespaced `UserDefaults`), `AGUIEvaluationScope` (`$item`/`$index`/`$props`/`$params`), `AGUIBlockCache` (persistent memory+disk cache + ETag `304` + `X-AGUI-Cached-Blocks`), `AGUIBlockResolver`, `AGUIPrefetchScheduler`, `AGUIRefreshController`, `AGUISecureStore` (Keychain per `document.id`), `AGUIDomainGuardNetworkController` (`networkDomains` allowlist), `AGUIDataSourceController`, `AGUIRequestScheduler`, `AGUIMockServiceNetworkController`, `AGUIPermissionManager` & `AGUILocationService`, `AGUITimerScheduler`, `AGUIJavaScriptEngine`, `AGUINavigationController`, `AGUINetworkController`, `AGUIActionRegistry`, `AGUICoder`, `AGUIDateCodec`. |
+| **Renderer** | `Packages/AGUI/Sources/AGUI/Renderer/` | Cross-platform SwiftUI views (iOS 17+ / macOS 14+): `AGUINavigationContainer` (stack + modal + overlay + toast/alert/confirm + iOS keyboard toolbar), `AGUIRootView`, `AGUIRemotePayloadView` (3-tier 0ms cache/shell/remote resolution), `AGUINodeView`, `AGUITabView`, `AGUISkeletonView`, `AGUIListView` (`.refreshable` + `.scrollDismissesKeyboard`), `AGUIDrawerView`, `AGUIScreenSlotView` (`AGUIRemoteSlotView`), `AGUIMatchedGeometry`, `AGUIControlViews` (`AGUIKeyboard.dismiss()`), `AGUIWebView`, `AGUIMapView`, `AGUIArtifactImageView`, `AGUIStyleModifier`. |
+| **Host Sample App (Generic App Loader)** | `AGUI-Samples/` | Generic mini-app launcher (`ContentView`, `PayloadLibraryStore`, `PayloadInspectorSheet`, `ImportPayloadURLSheet`, `QRScannerSheet`, `Info.plist`) supporting live URL apps with ETag `304`/`200` stale-while-revalidate refresh, `agui://open?url=...` deep links, native iOS QR code scanner, "My Apps" vs "Built-in Samples" sections, and a live `JSON` / `Network` / `JS Logs` / `Perms` / `Cache` inspector. |
+| **Portable Agent Skills** | `skills/` | Two self-contained external-agent skills: `agui-payload-authoring` (v0.4 JSON Schema, `validate_payload.py` with `--block`/`--response`/`--screen` modes, unit tests) and `agui-backend-authoring` (stateless HTTP/JSON server protocol, Cloud Run & n8n guides, `test_agui_service.py` headless contract runner, and clean-room `taxi-v04-cloud-run` proof). |
 
 ---
 
@@ -54,24 +54,30 @@ This document captures the architectural structure, key tradeoffs, CI constraint
 - **Custom `plain` button hit targets (`AGUINodeView.swift`):** When `buttonStyle == .plain`, `.aguiStyle(resolvedStyle)` + `.contentShape(Rectangle())` is applied *inside* `Button`'s `label:` so the entire padded pill is clickable with native press feedback.
 - **Root hidden-nav-bar escape hatch (`AGUINavigationContainer.swift`):** On iOS, when a hosted root screen sets `navigationBarDisplayMode: "hidden"` and `onDismiss != nil`, `HiddenRootHostBarModifier` reserves a slim safe-area strip (`Close` + `rootAccessory`) so no mini-app can ever trap the user without overlapping custom headers, while pushed screens and overlays stay 100% edge-to-edge.
 
+### 2.9 v0.4 Native-First Server Protocol, External Blocks & Zero-Wait UX
+- **Externalized Cacheable Blocks (`AGUIBlockCache` + `AGUIBlockResolver` + `AGUIPrefetchScheduler`):** Shared `styles`, `artifacts`, `actions`, reusable `node` components (`blockRef`), and secondary `screen` templates are hosted as versioned JSON blocks (`imports` blocking before first paint; `prefetch` non-blocking post-render ordered `high`→`normal`→`low`). Versioned/hashed blocks serve at 0ms from disk/memory; unversioned blocks revalidate via `If-None-Match` (`304`). Every outbound request advertises `X-AGUI-Cached-Blocks` so stateless backends can return tiny `templateRef` + `state` deltas instead of resending UI trees.
+- **Runtime-Agnostic Pure HTTP/JSON (`AGUICallbackEnvelope` & `AGUIServerResponse`):** Works identically across Google Cloud Run, n8n webhooks, or any HTTP server without SSE/WebSockets. Continuous updates use lifecycle-scoped declarative `refresh` policies controlled by the server (cadence changes or `"refresh": null` auto-stop).
+- **3-Tier Zero-Wait Navigation (`AGUIRemotePayloadView` & `AGUIRemoteSlotView`):** Tier 1 renders a warm `cacheBlockId` immediately at 0ms; Tier 2 renders a minimal `$input`-hydrated `shell` with `skeleton` shimmer immediately at 0ms; Tier 3 falls back to a spinner only when neither is declared.
+- **Security & Keyboard UX:** `AGUIDomainGuardNetworkController` enforces `document.networkDomains` (exact + wildcard subdomains); `AGUISecureStore` isolates Keychain bearer tokens per `document.id`; interactive scroll dismissal (`.scrollDismissesKeyboard(.interactively)`), tap/action/tab/navigation keyboard dismissal (`AGUIKeyboard.dismiss()`), and an iOS keyboard toolbar `Done` button ensure keyboards never trap mobile users.
+
 ---
 
 ## 3. Build, Test & Xcode Cloud Architecture
 
 - **Linux-first development + Xcode Cloud CI:** Agents develop primarily on Linux without a local Swift compiler; Xcode Cloud provides the authoritative Apple toolchain builds and tests.
 - **Dual-platform archiving:** While `Branch Check` builds and tests **iOS**, `Release Publish` archives **both iOS and macOS**. All UIKit/AppKit/iOS-only modifiers must remain guarded with `#if os(iOS)` / `#if canImport(UIKit)` / `#elseif canImport(AppKit)`.
+- **Xcode Cloud `Release Publish` Path Filter Note:** `Release Publish` on `release-*` branches evaluates changed paths; pushes touching *only* `AGUI-Samples/` without a commit touching `Packages/AGUI/` may be skipped by Xcode Cloud's file-path start condition.
 - **Separate build & test containers:** Xcode Cloud executes `Test - iOS` in an isolated test runner container without the source repository mounted at `/Volumes/workspace/repository`. Any fixture files read by tests must be bundled as target resources (e.g., `AGUI-SamplesTests` resources), never accessed via `#filePath`.
 - **Unified test suites:**
-  - `Packages/AGUI/Tests/AGUITests/` (wired into `AGUI-Samples.xcscheme`) owns pure `AGUI` package unit tests split by subsystem and milestone phase.
-  - `AGUI-SamplesTests/` owns host app tests (`PayloadLibraryStore`, bundled `showcase.json`, `v03-feature-lab.json`, and bundled skill examples).
-  - `ci_scripts/ci_post_clone.sh` runs the Python `unittest` suite for `validate_payload.py` and strict validation on all repository JSON payloads during every Xcode Cloud run.
+  - `Packages/AGUI/Tests/AGUITests/` (wired into `AGUI-Samples.xcscheme`) owns pure `AGUI` package unit tests split by subsystem and milestone phase (`AGUIBlockCacheAndMacrosTests`, `AGUICallbacksHydrationAndSecurityTests`, `AGUIShellsTabsAndRemoteTests`, etc.).
+  - `AGUI-SamplesTests/` owns host app tests (`PayloadLibraryStore` + live URL ETag `304`/`200` refresh + `agui://` deep links, bundled `showcase.json`, `v03-feature-lab.json`, `v04-feature-lab.json`, and bundled clean-room examples including the Taxi v0.4 fixtures).
+  - `ci_scripts/ci_post_clone.sh` runs both Python `unittest` suites (`validate_payload.py` and `test_agui_service.py`), strict validation on all repository documents and external blocks, and an end-to-end live local run of `taxi-v04-cloud-run/server.py` verified by `test_agui_service.py` during every Xcode Cloud run.
 
 ---
 
 ## 4. Planned Future Evolution (Tracked via `// TODO:` in Code)
 
-1. **Reusable Named Action Macros (`document.actions`):** Support named multi-step action definitions invoked via `{ "type": "invokeAction", "name": "..." }` to eliminate duplicated `httpRequest`/`onSuccess` blocks across timers and buttons (`AGUIDocument.swift`).
-2. **Composable Native Binders (`AGUIBindingCoordinator`):** Extract reactive binding orchestration out of `AGUIStateStore+Bindings.swift` once native declarative binders (validators, formatters, HTTP binders) are designed alongside `JavaScriptCore`.
-3. **Custom Waiting Previews:** Support payload-declared waiting preview nodes/skeletons plugged into `AGUIRemotePayloadView<LoadingView>` (`AGUIRemotePayloadView.swift`).
-4. **SwiftUI UI / Snapshot Tests:** Add `UIHostingController` or `XCUITest` coverage for interactive containers (`list`, `drawer`, `screenSlot`, `overlay`) and future containers (`tabs`) (`AGUINodeView.swift`).
-5. **Per-Node-Type JSON Schema `if/then` Constraints & Library Consumer Skill (`skills/agui-swift-integration/`):** Tighten per-`type` property validation in `agui.schema.json` and add a companion skill for Swift host developers embedding `AGUI`.
+1. **Composable Native Binders (`AGUIBindingCoordinator`):** Extract reactive binding orchestration out of `AGUIStateStore+Bindings.swift` once native declarative binders (validators, formatters, HTTP binders) are designed alongside `JavaScriptCore`.
+2. **SwiftUI UI / Snapshot Tests:** Add `UIHostingController` or `XCUITest` coverage for interactive containers (`list`, `drawer`, `screenSlot`, `overlay`, `tabs`).
+3. **Per-Node-Type JSON Schema `if/then` Constraints & Library Consumer Skill (`skills/agui-swift-integration/`):** Tighten per-`type` property validation in `agui.schema.json` and add a companion skill for Swift host developers embedding `AGUI`.
+4. **Live Cloud Run Deployment Pipeline / One-Click Agent Provisioning:** Optional automated deployment tooling for turning prompts directly into live HTTPS Cloud Run endpoints + `agui://` QR codes.

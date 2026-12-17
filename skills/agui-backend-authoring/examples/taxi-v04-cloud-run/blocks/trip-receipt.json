@@ -1,0 +1,306 @@
+{
+  "kind": "screen",
+  "id": "trip-receipt",
+  "version": "1",
+  "screen": {
+    "title": "Trip Receipt",
+    "navigationBarDisplayMode": "inline",
+    "state": {
+      "rideId": "",
+      "completedAt": "",
+      "pickupName": "",
+      "pickupAddress": "",
+      "destinationName": "",
+      "destinationAddress": "",
+      "tierName": "",
+      "distanceText": "",
+      "durationText": "",
+      "driverName": "",
+      "driverRating": "",
+      "vehicleModel": "",
+      "vehiclePlate": "",
+      "baseFare": "$0.00",
+      "distanceFare": "$0.00",
+      "serviceFee": "$0.00",
+      "tipAmount": "$0.00",
+      "totalPaid": "$0.00",
+      "paymentMethod": "Apple Pay",
+      "ratingSummary": "Not rated yet"
+    },
+    "root": {
+      "type": "scroll",
+      "axis": "vertical",
+      "children": [
+        {
+          "type": "vstack",
+          "alignment": "leading",
+          "spacing": 16,
+          "inlineStyle": {
+            "padding": 16
+          },
+          "children": [
+            {
+              "type": "hstack",
+              "alignment": "center",
+              "children": [
+                {
+                  "type": "vstack",
+                  "alignment": "leading",
+                  "spacing": 4,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "CityCab Receipt",
+                      "style": "stageTitle"
+                    },
+                    {
+                      "type": "text",
+                      "text": "Ride #{{rideId}} • {{completedAt}}",
+                      "style": "rowSubtitle"
+                    }
+                  ]
+                },
+                {
+                  "type": "spacer"
+                },
+                {
+                  "type": "text",
+                  "text": "{{tierName}}",
+                  "style": "etaBadge"
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "alignment": "leading",
+              "spacing": 10,
+              "style": "receiptCard",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Route",
+                  "style": "sectionHeader"
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 10,
+                  "children": [
+                    {
+                      "type": "image",
+                      "systemName": "circle.fill",
+                      "inlineStyle": {
+                        "fontSize": 10,
+                        "foregroundColor": "green"
+                      }
+                    },
+                    {
+                      "type": "vstack",
+                      "alignment": "leading",
+                      "spacing": 2,
+                      "children": [
+                        {
+                          "type": "text",
+                          "text": "{{pickupName}}",
+                          "style": "rowTitle"
+                        },
+                        {
+                          "type": "text",
+                          "text": "{{pickupAddress}}",
+                          "style": "rowSubtitle"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "hstack",
+                  "spacing": 10,
+                  "children": [
+                    {
+                      "type": "image",
+                      "systemName": "mappin.circle.fill",
+                      "inlineStyle": {
+                        "fontSize": 12,
+                        "foregroundColor": "red"
+                      }
+                    },
+                    {
+                      "type": "vstack",
+                      "alignment": "leading",
+                      "spacing": 2,
+                      "children": [
+                        {
+                          "type": "text",
+                          "text": "{{destinationName}}",
+                          "style": "rowTitle"
+                        },
+                        {
+                          "type": "text",
+                          "text": "{{destinationAddress}}",
+                          "style": "rowSubtitle"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "divider"
+                },
+                {
+                  "type": "hstack",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "{{distanceText}} • {{durationText}}",
+                      "style": "rowSubtitle"
+                    },
+                    {
+                      "type": "spacer"
+                    },
+                    {
+                      "type": "text",
+                      "text": "{{driverName}} ({{vehiclePlate}})",
+                      "style": "rowSubtitle"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "vstack",
+              "alignment": "leading",
+              "spacing": 10,
+              "style": "receiptCard",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Fare Breakdown",
+                  "style": "sectionHeader"
+                },
+                {
+                  "type": "hstack",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Base fare",
+                      "style": "bodyMuted"
+                    },
+                    {
+                      "type": "spacer"
+                    },
+                    {
+                      "type": "text",
+                      "text": "{{baseFare}}",
+                      "style": "rowTitle"
+                    }
+                  ]
+                },
+                {
+                  "type": "hstack",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Distance & time",
+                      "style": "bodyMuted"
+                    },
+                    {
+                      "type": "spacer"
+                    },
+                    {
+                      "type": "text",
+                      "text": "{{distanceFare}}",
+                      "style": "rowTitle"
+                    }
+                  ]
+                },
+                {
+                  "type": "hstack",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "City booking fee",
+                      "style": "bodyMuted"
+                    },
+                    {
+                      "type": "spacer"
+                    },
+                    {
+                      "type": "text",
+                      "text": "{{serviceFee}}",
+                      "style": "rowTitle"
+                    }
+                  ]
+                },
+                {
+                  "type": "hstack",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Driver tip",
+                      "style": "bodyMuted"
+                    },
+                    {
+                      "type": "spacer"
+                    },
+                    {
+                      "type": "text",
+                      "text": "{{tipAmount}}",
+                      "style": "rowTitle"
+                    }
+                  ]
+                },
+                {
+                  "type": "divider"
+                },
+                {
+                  "type": "hstack",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Total Paid",
+                      "style": "rowTitle"
+                    },
+                    {
+                      "type": "spacer"
+                    },
+                    {
+                      "type": "text",
+                      "text": "{{totalPaid}}",
+                      "style": "totalPriceText"
+                    }
+                  ]
+                },
+                {
+                  "type": "hstack",
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Payment: {{paymentMethod}}",
+                      "style": "captionMuted"
+                    },
+                    {
+                      "type": "spacer"
+                    },
+                    {
+                      "type": "text",
+                      "text": "{{ratingSummary}}",
+                      "style": "captionMuted"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "button",
+              "label": "Done",
+              "style": "primaryButton",
+              "action": {
+                "type": "dismiss"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

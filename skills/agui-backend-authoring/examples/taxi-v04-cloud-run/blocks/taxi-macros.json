@@ -1,0 +1,66 @@
+{
+  "kind": "actions",
+  "id": "taxi-macros",
+  "version": "1",
+  "actions": {
+    "notifySuccess": [
+      {
+        "type": "toast",
+        "message": "{{$params.text}}",
+        "style": "success",
+        "duration": 2.5
+      }
+    ],
+    "notifyInfo": [
+      {
+        "type": "toast",
+        "message": "{{$params.text}}",
+        "style": "info",
+        "duration": 2.2
+      }
+    ],
+    "setDrawerDetent": [
+      {
+        "type": "animate",
+        "animation": "snappy",
+        "action": {
+          "type": "setAppState",
+          "key": "drawerDetent",
+          "value": "{{$params.detent}}"
+        }
+      }
+    ],
+    "resetToHome": [
+      {
+        "type": "stopRefresh"
+      },
+      {
+        "type": "animate",
+        "animation": "snappy",
+        "actions": [
+          {
+            "type": "setAppState",
+            "key": "activeStage",
+            "value": "home_stage"
+          },
+          {
+            "type": "setAppState",
+            "key": "drawerDetent",
+            "value": "medium"
+          },
+          {
+            "type": "setAppState",
+            "key": "mapPolylines",
+            "value": []
+          }
+        ]
+      },
+      {
+        "type": "toast",
+        "message": "{{$params.message}}",
+        "style": "info",
+        "duration": 2.0
+      }
+    ]
+  }
+}

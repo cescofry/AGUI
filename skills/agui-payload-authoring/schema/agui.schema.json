@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/cescofry/AGUI/main/skills/agui-payload-authoring/schema/agui.schema.json",
-  "title": "AGUI v0.3 Document Payload",
-  "description": "Declarative JSON schema for Agent Driven UI (AGUI) v0.3 iOS/macOS mini-apps (backward-compatible with v0.2).",
+  "title": "AGUI v0.4 Document Payload",
+  "description": "Declarative JSON schema for Agent Driven UI (AGUI) v0.4 iOS/macOS mini-apps (backward-compatible with v0.2 and v0.3).",
   "type": "object",
   "required": ["schemaVersion", "title", "root"],
   "properties": {
     "schemaVersion": {
       "type": "string",
-      "enum": ["0.2", "0.3"]
+      "enum": ["0.2", "0.3", "0.4"]
     },
     "id": { "type": "string", "minLength": 1 },
     "title": { "type": "string", "minLength": 1 },
@@ -35,6 +35,27 @@
     "artifacts": {
       "type": "object",
       "additionalProperties": { "$ref": "#/$defs/AGUIArtifact" }
+    },
+    "blocks": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/AGUINode" }
+    },
+    "actions": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/AGUIActionOrArray" }
+    },
+    "imports": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/AGUIBlockReference" }
+    },
+    "prefetch": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/AGUIBlockReference" }
+    },
+    "refresh": { "$ref": "#/$defs/AGUIRefreshPolicy" },
+    "networkDomains": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
     },
     "lifecycle": { "$ref": "#/$defs/AGUILifecycle" },
     "bindings": {
@@ -336,8 +357,173 @@
     "AGUILifecycle": {
       "type": "object",
       "properties": {
+        "onMount": { "$ref": "#/$defs/AGUIActionOrArray" },
         "willActivate": { "$ref": "#/$defs/AGUIActionOrArray" },
         "willDeactivate": { "$ref": "#/$defs/AGUIActionOrArray" }
+      },
+      "additionalProperties": false
+    },
+    "AGUIBlockKind": {
+      "type": "string",
+      "enum": ["styles", "artifacts", "actions", "node", "screen"]
+    },
+    "AGUIBlockPriority": {
+      "type": "string",
+      "enum": ["high", "normal", "low"]
+    },
+    "AGUIBlockReference": {
+      "type": "object",
+      "required": ["id", "kind", "url"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "kind": { "$ref": "#/$defs/AGUIBlockKind" },
+        "url": { "type": "string", "minLength": 1 },
+        "hash": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 },
+        "priority": { "$ref": "#/$defs/AGUIBlockPriority" },
+        "headers": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "AGUIRefreshPolicy": {
+      "type": "object",
+      "properties": {
+        "interval": { "type": "number", "exclusiveMinimum": 0 },
+        "intervalSeconds": { "type": "number", "exclusiveMinimum": 0 },
+        "endpoint": { "type": "string", "minLength": 1 },
+        "url": { "type": "string", "minLength": 1 },
+        "method": { "$ref": "#/$defs/AGUIHTTPMethod" },
+        "headers": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "data": { "$ref": "#/$defs/AGUINavigationData" },
+        "includeAppState": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "event": { "type": "string" },
+        "stopWhen": { "type": "string", "minLength": 1 },
+        "onlyWhileActive": { "type": "boolean" }
+      },
+      "anyOf": [{ "required": ["interval"] }, { "required": ["intervalSeconds"] }],
+      "additionalProperties": false
+    },
+    "AGUIShellSpecification": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        {
+          "type": "object",
+          "required": ["screenId"],
+          "properties": {
+            "screenId": { "type": "string", "minLength": 1 }
+          },
+          "additionalProperties": false
+        },
+        { "$ref": "#/$defs/AGUINode" }
+      ]
+    },
+    "AGUIToastStyle": {
+      "type": "string",
+      "enum": ["info", "success", "warning", "error"]
+    },
+    "AGUIAlertButton": {
+      "type": "object",
+      "required": ["label"],
+      "properties": {
+        "label": { "type": "string", "minLength": 1 },
+        "role": { "type": "string", "enum": ["destructive", "cancel"] },
+        "action": { "$ref": "#/$defs/AGUIAction" },
+        "actions": { "type": "array", "items": { "$ref": "#/$defs/AGUIAction" } }
+      },
+      "additionalProperties": false
+    },
+    "AGUISkeletonShape": {
+      "type": "string",
+      "enum": ["rect", "rectangle", "roundedRectangle", "capsule", "circle", "text", "lines"]
+    },
+    "AGUITabItem": {
+      "type": "object",
+      "required": ["id", "title"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "systemImage": { "type": "string" },
+        "badge": { "type": "string" },
+        "badgeBind": { "type": "string" },
+        "screenId": { "type": "string" },
+        "url": { "type": "string" },
+        "method": { "$ref": "#/$defs/AGUIHTTPMethod" },
+        "headers": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "shell": { "$ref": "#/$defs/AGUIShellSpecification" },
+        "cacheBlockId": { "type": "string" },
+        "node": { "$ref": "#/$defs/AGUINode" },
+        "data": { "$ref": "#/$defs/AGUINavigationData" }
+      },
+      "anyOf": [
+        { "required": ["screenId"] },
+        { "required": ["url"] },
+        { "required": ["node"] }
+      ],
+      "additionalProperties": false
+    },
+    "AGUISlotUpdate": {
+      "type": "object",
+      "properties": {
+        "screen": { "$ref": "#/$defs/AGUIScreen" },
+        "templateRef": { "type": "string", "minLength": 1 },
+        "screenId": { "type": "string", "minLength": 1 },
+        "state": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/AGUIValue" }
+        },
+        "node": { "$ref": "#/$defs/AGUINode" }
+      },
+      "additionalProperties": false
+    },
+    "AGUIServerResponse": {
+      "type": "object",
+      "properties": {
+        "aguiResponse": { "type": "string" },
+        "state": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/AGUIValue" }
+        },
+        "appState": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/AGUIValue" }
+        },
+        "action": { "$ref": "#/$defs/AGUIAction" },
+        "actions": { "type": "array", "items": { "$ref": "#/$defs/AGUIAction" } },
+        "screen": { "$ref": "#/$defs/AGUIScreen" },
+        "screens": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/AGUIScreen" }
+        },
+        "templateRef": { "type": "string", "minLength": 1 },
+        "screenId": { "type": "string", "minLength": 1 },
+        "presentation": { "type": "string", "enum": ["push", "modal", "overlay"] },
+        "slots": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/AGUISlotUpdate" }
+        },
+        "refresh": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/AGUIRefreshPolicy" }
+          ]
+        },
+        "prefetch": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AGUIBlockReference" }
+        },
+        "imports": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AGUIBlockReference" }
+        }
       },
       "additionalProperties": false
     },
@@ -377,6 +563,15 @@
           "type": "array",
           "items": { "$ref": "#/$defs/AGUIBinding" }
         },
+        "imports": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AGUIBlockReference" }
+        },
+        "prefetch": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AGUIBlockReference" }
+        },
+        "refresh": { "$ref": "#/$defs/AGUIRefreshPolicy" },
         "root": { "$ref": "#/$defs/AGUINode" }
       },
       "additionalProperties": false
@@ -411,6 +606,16 @@
         },
         {
           "type": "object",
+          "required": ["type", "screen"],
+          "properties": {
+            "type": { "const": "inlineScreen" },
+            "screen": { "$ref": "#/$defs/AGUIScreen" },
+            "title": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "required": ["type", "url"],
           "properties": {
             "type": { "const": "remotePayload" },
@@ -421,6 +626,8 @@
               "additionalProperties": { "type": "string" }
             },
             "encoding": { "$ref": "#/$defs/AGUIParameterEncoding" },
+            "shell": { "$ref": "#/$defs/AGUIShellSpecification" },
+            "cacheBlockId": { "type": "string", "minLength": 1 },
             "title": { "type": "string" }
           },
           "additionalProperties": false
@@ -727,6 +934,113 @@
         },
         {
           "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": { "const": "callback" },
+            "id": { "type": "string" },
+            "event": { "type": "string" },
+            "endpoint": { "type": "string", "minLength": 1 },
+            "url": { "type": "string", "minLength": 1 },
+            "method": { "$ref": "#/$defs/AGUIHTTPMethod" },
+            "headers": {
+              "type": "object",
+              "additionalProperties": { "type": "string" }
+            },
+            "data": { "$ref": "#/$defs/AGUINavigationData" },
+            "includeAppState": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "loadingKey": { "type": "string" },
+            "errorKey": { "type": "string" },
+            "cancelPrevious": { "type": "boolean" },
+            "onSuccess": { "$ref": "#/$defs/AGUIActionOrArray" },
+            "onError": { "$ref": "#/$defs/AGUIActionOrArray" }
+          },
+          "anyOf": [{ "required": ["endpoint"] }, { "required": ["url"] }],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type"],
+          "properties": { "type": { "const": "stopRefresh" } },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "message"],
+          "properties": {
+            "type": { "const": "toast" },
+            "message": { "type": "string", "minLength": 1 },
+            "style": { "$ref": "#/$defs/AGUIToastStyle" },
+            "duration": { "type": "number", "exclusiveMinimum": 0 }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "title"],
+          "properties": {
+            "type": { "const": "alert" },
+            "title": { "type": "string", "minLength": 1 },
+            "message": { "type": "string" },
+            "buttons": { "type": "array", "items": { "$ref": "#/$defs/AGUIAlertButton" } }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "title"],
+          "properties": {
+            "type": { "type": "string", "enum": ["confirm", "confirmationDialog"] },
+            "title": { "type": "string", "minLength": 1 },
+            "message": { "type": "string" },
+            "confirmLabel": { "type": "string" },
+            "cancelLabel": { "type": "string" },
+            "confirmRole": { "type": "string", "enum": ["destructive", "cancel"] },
+            "onConfirm": { "$ref": "#/$defs/AGUIActionOrArray" },
+            "onCancel": { "$ref": "#/$defs/AGUIActionOrArray" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": { "const": "setAuthToken" },
+            "tokenKey": { "type": "string", "minLength": 1 },
+            "token": { "type": "string" },
+            "fromStateKey": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": { "const": "clearAuthToken" },
+            "tokenKey": { "type": "string", "minLength": 1 }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "name"],
+          "properties": {
+            "type": { "type": "string", "enum": ["invokeAction", "callAction"] },
+            "name": { "type": "string", "minLength": 1 },
+            "data": { "$ref": "#/$defs/AGUINavigationData" }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "blocks"],
+          "properties": {
+            "type": { "const": "prefetch" },
+            "blocks": { "type": "array", "items": { "$ref": "#/$defs/AGUIBlockReference" } }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "required": ["type", "name"],
           "properties": {
             "type": { "const": "custom" },
@@ -805,7 +1119,8 @@
           "type": "string",
           "enum": [
             "vstack", "hstack", "zstack", "scroll", "spacer",
-            "list", "table", "drawer", "bottomSheet", "screenSlot", "embeddedScreen",
+            "list", "table", "drawer", "bottomSheet", "screenSlot", "embeddedScreen", "remoteSlot",
+            "tabs", "tabView", "blockRef", "componentRef", "skeleton", "shimmer",
             "text", "image", "button", "divider", "progressView", "progress",
             "toggle", "textField", "textArea", "textarea",
             "picker", "datePicker", "slider", "link", "map",
@@ -819,6 +1134,7 @@
         "visibleWhen": { "type": "string" },
         "disabledWhen": { "type": "string" },
         "onTap": { "$ref": "#/$defs/AGUIActionOrArray" },
+        "onRefresh": { "$ref": "#/$defs/AGUIActionOrArray" },
         "contextMenu": { "type": "array", "items": { "$ref": "#/$defs/AGUIMenuAction" } },
         "longPressTooltip": { "$ref": "#/$defs/AGUILongPressTooltip" },
         "matchedGeometryId": { "type": "string" },
@@ -859,6 +1175,26 @@
         "screenId": { "type": "string" },
         "screenIdBind": { "type": "string" },
         "data": { "$ref": "#/$defs/AGUINavigationData" },
+        "method": { "$ref": "#/$defs/AGUIHTTPMethod" },
+        "headers": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "shell": { "$ref": "#/$defs/AGUIShellSpecification" },
+        "cacheBlockId": { "type": "string" },
+        "selectionBind": { "type": "string" },
+        "tabs": { "type": "array", "items": { "$ref": "#/$defs/AGUITabItem" } },
+        "ref": { "type": "string" },
+        "props": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/AGUIValue" }
+        },
+        "fallback": { "$ref": "#/$defs/AGUINode" },
+        "shape": { "$ref": "#/$defs/AGUISkeletonShape" },
+        "lines": { "type": "integer", "minimum": 1 },
+        "lineSpacing": { "type": "number", "minimum": 0 },
+        "width": { "type": "number", "minimum": 0 },
+        "height": { "type": "number", "minimum": 0 },
         "text": { "type": "string" },
         "lineLimit": { "type": "integer", "minimum": 1 },
         "multilineAlignment": { "$ref": "#/$defs/AGUIAlignment" },

@@ -1,4 +1,4 @@
-# AGUI v0.3 Navigation, Networking, Mock Services & Permissions Reference
+# AGUI v0.4 Navigation, Networking, Mock Services & Permissions Reference
 
 ## 1. Shared Mini-App State (`$app`) & Persistence
 
@@ -219,7 +219,88 @@ AGUI enforces **strict per-mini-app permission gating** intersected with iOS/mac
 
 ---
 
-## 7. Lifecycle Hooks (`willActivate` / `willDeactivate`)
+## 7. Lifecycle Hooks (`onMount` / `willActivate` / `willDeactivate`)
 
-- `willActivate`: Runs when a screen mounts **and** when it re-appears after a pushed child screen pops back (before the initial reactive binding pass). Keep `willActivate` scripts **idempotent** (e.g., guard one-time initialization with a boolean flag).
-- `willDeactivate`: Runs when a screen disappears (covered by push, popped, dismissed, or swapped out of a `screenSlot`). Automatically cancels all screen timers (`startTimer`), in-flight `httpRequest`s, and active location update subscriptions (`startLocationUpdates`).
+- `onMount` (**v0.4**): Runs **once** when a screen instance is first created (ideal for initial `callback` fetches, `setAuthToken`, or `prefetch` hints without needing an idempotency guard flag).
+- `willActivate`: Runs when a screen mounts **and** when it re-appears after a pushed child screen pops back (before the initial reactive binding pass). Keep `willActivate` scripts **idempotent**.
+- `willDeactivate`: Runs when a screen disappears (covered by push, popped, dismissed, or swapped out of a `screenSlot`). Automatically pauses `refresh` polling and cancels all screen timers (`startTimer`), in-flight `httpRequest`/`callback` calls, and active location updates (`startLocationUpdates`).
+
+---
+
+## 8. v0.4 Stateless Server Callbacks (`callback`) & `AGUIServerResponse`
+
+Use `callback` instead of raw `httpRequest` + client JS parsing whenever talking to an AGUI-aware backend (Cloud Run, n8n Webhook, etc.).
+
+### `callback` Action
+```json
+{
+  "type": "callback",
+  "id": "book-ride",
+  "event": "ride.book",
+  "endpoint": "https://api.example.com/callbacks/book",
+  "method": "POST",
+  "data": { "fromState": ["pickup", "destination", "tierId"] },
+  "includeAppState": ["riderName", "paymentMethod"],
+  "loadingKey": "isBooking",
+  "errorKey": "bookingError",
+  "cancelPrevious": true,
+  "onSuccess": [],
+  "onError": [{ "type": "toast", "message": "Booking failed", "style": "error" }]
+}
+```
+The runtime automatically:
+1. Sends standard headers: `X-AGUI-Schema-Version: 0.4`, `X-AGUI-App-Id`, `X-AGUI-Platform`, `X-AGUI-Cached-Blocks`, `Idempotency-Key` (on mutating methods), and `Authorization: Bearer <token>` if stored in Keychain.
+2. Wraps `data` and `includeAppState` into an `AGUICallbackEnvelope`:
+   `{ event, appId, screenId, schemaVersion, payload, appState, context: { platform, locale, timezone } }`.
+3. Decodes the server's `AGUIServerResponse` and applies all directives automatically in order:
+   - `imports` → resolves blocking external blocks into cache
+   - `state` → shallow-merges into the active screen's state (triggers reactive bindings)
+   - `appState` → merges into `$app` shared state (persisting configured keys)
+   - `slots` → pushes targeted `{ screen?, templateRef?, screenId?, state?, node? }` updates to named `screenSlot`s
+   - `refresh` → omitted = unchanged; `{ interval, ... }` = start/update polling cadence; `null` = stop polling immediately
+   - `screen` / `templateRef` / `screenId` (+ `presentation`) → navigates or presents a screen/modal/overlay
+   - `actions` (or `action`) → executes client actions (`toast`, `alert`, `navigate`, `pop`, `dismiss`, etc.)
+   - `prefetch` → enqueues non-blocking background block prefetching after render
+
+---
+
+## 9. v0.4 Payload-Driven `refresh` & `stopRefresh`
+
+Attach `refresh` to an `AGUIDocument` or `AGUIScreen` (or return it inside an `AGUIServerResponse`) for lifecycle-scoped polling without manual timers:
+```json
+"refresh": {
+  "interval": 3,
+  "endpoint": "https://api.example.com/rides/{{$app.activeRideId}}/status",
+  "method": "POST",
+  "event": "ride.poll",
+  "data": { "fromState": ["step"] },
+  "includeAppState": ["activeRideId"],
+  "stopWhen": "$app.rideCompleted",
+  "onlyWhileActive": true
+}
+```
+- `stopWhen` uses the standard AGUI boolean condition syntax (state/`$app` dot-path or `!path` negation; e.g. `"$app.rideCompleted"` or `"!isPolling"`).
+- Pauses automatically on `willDeactivate` (when `onlyWhileActive` is `true`, the default) and resumes on `willActivate`.
+- When swapping stages via `screenSlot.screenIdBind`, the outgoing stage's `willDeactivate` stops its refresh policy—declare `refresh` on the incoming stage's `AGUIScreen` (or emit it from a callback once mounted) so the active stage owns its polling lifecycle cleanly.
+- Stops cleanly when `stopWhen` evaluates truthy, when the server returns `"refresh": null`, or when `{ "type": "stopRefresh" }` executes.
+
+---
+
+## 10. v0.4 Native Feedback, Macros, Prefetch & Security Actions
+
+| Action Type | Key Properties | Behavior |
+| :--- | :--- | :--- |
+| `toast` | `message`, `style` (`info`\|`success`\|`warning`\|`error`), `duration?` | Non-blocking animated banner at the top of the screen. |
+| `alert` | `title`, `message?`, `buttons?: [{ label, role?, action?, actions? }]` | Native SwiftUI alert dialog. |
+| `confirm` / `confirmationDialog` | `title`, `message?`, `confirmLabel?`, `cancelLabel?`, `confirmRole?`, `onConfirm?`, `onCancel?` | Native confirmation sheet/dialog with confirm/cancel callbacks. |
+| `invokeAction` / `callAction` | `name`, `data?` | Runs a named action macro from `document.actions` or imported `actions` block, binding `data` to `$params.*`. |
+| `prefetch` | `blocks: AGUIBlockReference[]` | Enqueues background block prefetching imperatively. |
+| `stopRefresh` | *(none)* | Immediately cancels the active screen's declarative `refresh` policy. |
+| `setAuthToken` | `tokenKey?` (default `"default"`), `token?` or `fromStateKey?` | Stores a bearer token in the Keychain scoped to `document.id`; auto-attached as `Authorization: Bearer ...` on `callback`, `httpRequest`, and remote loads. |
+| `clearAuthToken` | `tokenKey?` | Removes the stored Keychain token for this mini-app. |
+
+### `networkDomains` Security Allowlist
+Declare `"networkDomains": ["my-service.run.app", "*.googleapis.com"]` at the document root to restrict all outbound `callback`, `httpRequest`, `remotePayload`, `remoteSlot`, and block fetches to approved hosts (exact match or wildcard subdomain).
+
+### `inlineScreen` Navigation Destination
+In addition to `screen`, `remotePayload` (now supporting `shell` and `cacheBlockId`), and `webView`, `navigate.destination` supports `{ "type": "inlineScreen", "screen": { ... }, "title": "..." }` — commonly returned inside `AGUIServerResponse.actions` for server-constructed ephemeral modals/overlays.

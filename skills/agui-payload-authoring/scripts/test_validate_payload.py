@@ -406,6 +406,199 @@ class ValidatePayloadTests(unittest.TestCase):
         self.assertEqual(set(defs["AGUIMapMarker"]["properties"]["style"]["enum"]), vp.MAP_MARKER_STYLES)
         self.assertEqual(set(defs["AGUINode"]["properties"]["cameraMode"]["enum"]), vp.MAP_CAMERA_MODES)
         self.assertEqual(set(defs["AGUIPermissionType"]["enum"]), vp.PERMISSION_TYPES)
+        self.assertEqual(set(defs["AGUIBlockKind"]["enum"]), vp.BLOCK_KINDS)
+        self.assertEqual(set(defs["AGUIBlockPriority"]["enum"]), vp.BLOCK_PRIORITIES)
+        self.assertEqual(set(defs["AGUISkeletonShape"]["enum"]), vp.SKELETON_SHAPES)
+        self.assertEqual(set(defs["AGUIToastStyle"]["enum"]), vp.TOAST_STYLES)
+
+    def test_valid_v04_full_feature_document_passes_strict(self) -> None:
+        doc = {
+            "schemaVersion": "0.4",
+            "id": "v04-unit-test",
+            "title": "v0.4 Full Feature Test",
+            "networkDomains": ["api.example.com"],
+            "imports": [
+                {"id": "theme", "kind": "styles", "url": "https://api.example.com/blocks/theme.json", "version": "1"}
+            ],
+            "prefetch": [
+                {"id": "receipt", "kind": "screen", "url": "https://api.example.com/blocks/receipt.json", "priority": "low"}
+            ],
+            "state": {"activeTab": "home", "status": "Ready", "loading": False},
+            "blocks": {
+                "metricCard": {
+                    "type": "vstack",
+                    "style": "card",
+                    "children": [
+                        {"type": "text", "text": "{{$props.title}}"},
+                        {"type": "text", "text": "{{$props.value}}"},
+                    ],
+                }
+            },
+            "actions": {
+                "notify": [
+                    {"type": "toast", "message": "Done: {{$params.label}}", "style": "success", "duration": 2.5}
+                ]
+            },
+            "refresh": {
+                "interval": 4,
+                "endpoint": "https://api.example.com/status",
+                "stopWhen": "status == 'Arrived'",
+                "onlyWhileActive": True,
+            },
+            "lifecycle": {
+                "onMount": {"type": "setAuthToken", "tokenKey": "session", "token": "tok_123"}
+            },
+            "screens": {
+                "home": {
+                    "root": {
+                        "type": "scroll",
+                        "onRefresh": {
+                            "type": "callback",
+                            "event": "manual_refresh",
+                            "endpoint": "https://api.example.com/callback",
+                            "includeAppState": ["token"],
+                            "loadingKey": "loading",
+                        },
+                        "children": [
+                            {"type": "blockRef", "ref": "metricCard", "props": {"title": "Status", "value": "{{status}}"}},
+                            {"type": "skeleton", "shape": "roundedRectangle", "height": 48, "cornerRadius": 12},
+                            {
+                                "type": "button",
+                                "label": "Notify",
+                                "actions": [
+                                    {"type": "invokeAction", "name": "notify", "data": {"static": {"label": "Saved"}}},
+                                    {"type": "stopRefresh"},
+                                ],
+                            },
+                            {
+                                "type": "button",
+                                "label": "Open Remote",
+                                "action": {
+                                    "type": "navigate",
+                                    "destination": {
+                                        "type": "remotePayload",
+                                        "url": "https://api.example.com/detail",
+                                        "shell": {"type": "skeleton", "shape": "text", "lines": 3},
+                                    },
+                                },
+                            },
+                            {
+                                "type": "button",
+                                "label": "Confirm Sign Out",
+                                "action": {
+                                    "type": "confirm",
+                                    "title": "Sign out?",
+                                    "confirmRole": "destructive",
+                                    "onConfirm": {"type": "clearAuthToken", "tokenKey": "session"},
+                                },
+                            },
+                        ],
+                    }
+                }
+            },
+            "root": {
+                "type": "tabs",
+                "selectionBind": "activeTab",
+                "tabs": [
+                    {"id": "home", "title": "Home", "systemImage": "house", "screenId": "home"},
+                    {"id": "receipt", "title": "Receipt", "systemImage": "doc.text", "screenId": "receipt"},
+                    {
+                        "id": "feed",
+                        "title": "Feed",
+                        "url": "https://api.example.com/feed",
+                        "shell": {"type": "skeleton", "shape": "rect", "height": 120},
+                    },
+                ],
+            },
+        }
+        report = self.validate_dict(doc)
+        self.assertEqual(report.errors, [])
+        self.assertEqual(report.warnings, [])
+
+    def test_v04_rejects_broken_blocks_macros_refresh_and_warns_missing_shell(self) -> None:
+        doc = {
+            "schemaVersion": "0.4",
+            "title": "Bad v0.4",
+            "refresh": {"interval": 0},
+            "root": {
+                "type": "vstack",
+                "children": [
+                    {"type": "blockRef", "ref": "missingCard"},
+                    {"type": "skeleton", "shape": "triangle", "lines": 0},
+                    {
+                        "type": "button",
+                        "label": "Go",
+                        "actions": [
+                            {"type": "invokeAction", "name": "missingMacro"},
+                            {"type": "toast", "message": "hi", "style": "loud"},
+                            {
+                                "type": "navigate",
+                                "destination": {"type": "remotePayload", "url": "https://api.example.com/slow"},
+                            },
+                        ],
+                    },
+                ],
+            },
+        }
+        report = self.validate_dict(doc)
+        self.assertTrue(any("refresh" in e and "interval" in e for e in report.errors))
+        self.assertTrue(any("missingCard" in e for e in report.errors))
+        self.assertTrue(any("triangle" in e for e in report.errors))
+        self.assertTrue(any("missingMacro" in e for e in report.errors))
+        self.assertTrue(any("loud" in e for e in report.errors))
+        self.assertTrue(any("shell" in w for w in report.warnings))
+
+    def test_standalone_block_response_and_screen_cli_modes(self) -> None:
+        samples = [
+            (
+                ["--strict", "--block", "styles"],
+                {"kind": "styles", "id": "theme", "version": "1", "styles": {"card": {"cornerRadius": 12, "padding": 16}}},
+                0,
+            ),
+            (
+                ["--strict", "--block", "auto"],
+                {"kind": "node", "id": "badge", "node": {"type": "text", "text": "{{$props.label}}", "style": "pill"}},
+                0,
+            ),
+            (
+                ["--strict", "--block", "styles"],
+                {"kind": "node", "node": {"type": "text", "text": "wrong kind"}},
+                1,
+            ),
+            (
+                ["--strict", "--response"],
+                {
+                    "aguiResponse": "0.4",
+                    "state": {"etaMinutes": 2},
+                    "actions": [{"type": "toast", "message": "Driver arrived", "style": "success"}],
+                    "refresh": None,
+                    "prefetch": [{"id": "rating", "kind": "screen", "url": "https://api.example.com/blocks/rating.json"}],
+                },
+                0,
+            ),
+            (
+                ["--strict", "--response"],
+                {"aguiResponse": "0.4", "refresh": {"interval": -1}},
+                1,
+            ),
+            (
+                ["--strict", "--screen"],
+                {
+                    "title": "Fragment",
+                    "state": {"eta": "3 min"},
+                    "root": {"type": "text", "text": "ETA {{eta}}", "style": "headline"},
+                },
+                0,
+            ),
+        ]
+        for flags, payload, expected_exit in samples:
+            with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tmp:
+                json.dump(payload, tmp)
+                tmp_path = tmp.name
+            try:
+                self.assertEqual(vp.main(flags + [tmp_path]), expected_exit, f"Failed for {flags} with {payload}")
+            finally:
+                Path(tmp_path).unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

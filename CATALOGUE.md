@@ -1,8 +1,8 @@
 # AGUI Component Catalogue
 
-**Current Schema Version:** `0.3` (backward-compatible with `0.2`)  
+**Current Schema Version:** `0.4` (backward-compatible with `0.2` and `0.3`)  
 **Status Legend:**
-- `Implemented` — Full v0.3 behavior decoded, rendered in SwiftUI, and covered by unit tests.
+- `Implemented` — Full v0.4 behavior decoded, rendered in SwiftUI, and covered by unit tests.
 - `Partial` — Basic support implemented; missing advanced options noted in remarks.
 - `Planned` — Tracked in roadmap; not yet supported by the runtime (decodes safely to an unknown placeholder).
 
@@ -19,11 +19,13 @@
 | `spacer` | `Implemented` | `minLength` | Flexible space (`SwiftUI.Spacer`) |
 | `list` (alias `table`) | `Implemented` | `itemsBind`, `dataSource` (`cacheKey`, `idKey`, `queryBind`, `filterFields`, `showAllWhenEmpty`, `displayedItemsKey`, `remote`), `itemIdKey`, `itemTemplate`, `emptyState`, `listStyle`, `rowSeparator`, `rowInsets`, `rowBackground`, `onItemTap`, `leadingSwipeActions`, `trailingSwipeActions` | Native `SwiftUI.List` with `$item`/`$index` row scope, synchronous cache-filtered remote search, and leading/trailing swipe actions |
 | `drawer` (alias `bottomSheet`) | `Implemented` | `detents` (`small`/`medium`/`large` or fraction `0.15`–`0.95`), `detentBind`, `isPresentedBind`, `dismissible`, `dragIndicator`, `interactiveBackground`, `cornerRadius`, `backgroundColor`, `background`, `footer`, `children` | Interactive multi-detent bottom drawer over a live interactive background (automatically passes snapped bottom inset to child `map`) |
-| `screenSlot` (alias `embeddedScreen`) | `Implemented` | `screenId`, `screenIdBind`, `data` | Renders an embedded screen from `document.screens` inline with isolated screen state/lifecycle while sharing `$app`, `mockServices`, and `permissions` |
-| `AGUINavigationContainer` | `Implemented` | `document.screens`, `navigationBarDisplayMode`, `overlayOptions`, `navigate` (`push` / `modal` / `overlay`), `pop`, `dismiss`, `popToRoot` | Isolated mini-app `NavigationStack`, modal sheet host, and shared-`@Namespace` overlay stack supporting `matchedGeometryId` hero morphs |
-| `tabs` | `Planned` | — | Tab bar container |
+| `screenSlot` (alias `embeddedScreen`) | `Implemented` | `screenId`, `screenIdBind`, `url` (remote mode), `method`, `headers`, `shell`, `cacheBlockId`, `data` | Renders an embedded screen from `document.screens` (or a remote screen via `AGUIRemoteSlotView`) inline with isolated screen state/lifecycle while sharing `$app`, `mockServices`, and `permissions`; targetable by `AGUIServerResponse.slots` via `id` |
+| `remoteSlot` | `Implemented` | `url`, `method`, `headers`, `shell`, `cacheBlockId`, `data` | Remote embedded region with 3-tier 0ms resolution (`cacheBlockId` → `$input`-hydrated `shell` → remote fetch) |
+| `tabs` (alias `tabView`) | `Implemented` | `selectionBind`, `tabs` (`id`, `title`, `systemImage`, `badge`, `badgeBind`, `screenId` / `url` + `shell` + `cacheBlockId` / `node`, `data`) | Native `SwiftUI.TabView` supporting embedded screens, remote 0ms-shell tabs, and inline nodes |
+| `blockRef` (alias `componentRef`) | `Implemented` | `ref`, `props`, `fallback` | Renders a reusable `AGUINode` from `document.blocks` or external `node` blocks with `$props.*` binding and cycle guard |
+| `AGUINavigationContainer` | `Implemented` | `document.screens`, `navigationBarDisplayMode`, `overlayOptions`, `navigate` (`push` / `modal` / `overlay`), `pop`, `dismiss`, `popToRoot` | Isolated mini-app `NavigationStack`, modal sheet host, shared-`@Namespace` overlay stack (`matchedGeometryId` hero morphs), toast banner, alert/confirm presenter, and iOS keyboard `Done` toolbar |
 
-All nodes (containers and views) support `id`, `style`, `styles`, `inlineStyle`, `styleWhen`, `visibleWhen`, `disabledWhen`, `onTap`, `longPressTooltip`, `contextMenu`, `matchedGeometryId` (alias `transitionId`), `transition`, and `animation`.
+All nodes (containers and views) support `id`, `style`, `styles`, `inlineStyle`, `styleWhen`, `visibleWhen`, `disabledWhen`, `onTap`, `onRefresh` (`.refreshable` on `scroll`/`list`), `longPressTooltip`, `contextMenu`, `matchedGeometryId` (alias `transitionId`), `transition`, and `animation`.
 
 ---
 
@@ -36,6 +38,7 @@ All nodes (containers and views) support `id`, `style`, `styles`, `inlineStyle`,
 | `button` | `Implemented` | `label`, `systemImage`, `action` / `actions`, `role` (`destructive`, `cancel`) | Executes built-in, navigation, networking, permission, animation, timer, JS, or custom host actions |
 | `divider` | `Implemented` | — | Hairline divider (`SwiftUI.Divider`) |
 | `progressView` (alias `progress`) | `Implemented` | `label`, `value`, `valueBind`, `total`, `progressStyle` (`automatic`, `linear`, `circular`), `tint` | Determinate or indeterminate `SwiftUI.ProgressView` |
+| `skeleton` (alias `shimmer`) | `Implemented` | `shape` (`rect`, `rectangle`, `roundedRectangle`, `capsule`, `circle`, `text`, `lines`), `lines`, `lineSpacing`, `width`, `height`, `cornerRadius` | Native animated shimmer placeholder for 0ms `shell` views, `remoteSlot`, and `blockRef.fallback` |
 | `toggle` | `Implemented` | `label`, `bind`, `systemImage`, `toggleStyle` (`automatic`, `switch`, `button`) | Two-way boolean binding (`SwiftUI.Toggle`) |
 | `textField` | `Implemented` | `placeholder`, `label`, `bind`, `secure`, `keyboardType`, `autocapitalization`, `autocorrectionDisabled`, `textFieldStyle`, `submitLabel`, `autoFocus`, `clearButton`, `onSubmit` | Two-way single-line string input (`SwiftUI.TextField` / `SecureField`) |
 | `textArea` (alias `textarea`) | `Implemented` | `placeholder`, `bind`, `minHeight`, `autocorrectionDisabled` | Multi-line string editor with placeholder overlay (`SwiftUI.TextEditor`) |
@@ -84,7 +87,11 @@ Views resolve styles in left-to-right precedence: `style` → `styles` → `inli
 | Screen-local state (`state`) | `Implemented` | Structured `AGUIValue` (`null`, `string`, `int`, `double`, `bool`, `array`, `object`) isolated per screen |
 | Shared mini-app state (`appState` / `$app`) | `Implemented` | Observable across all screens and `screenSlot`s in a mini-app; keys in `persistedAppStateKeys` persist to `UserDefaults` scoped to `document.id` |
 | Scoped row evaluation (`$item` / `$index`) | `Implemented` | Available inside `list.itemTemplate`, `onItemTap`, swipe actions, tooltips, context menus, and row actions |
-| Activation input (`$input`) | `Implemented` | Navigation/`screenSlot` `data` injected as `$input` (and 3rd JS arg `input`) |
+| Activation input (`$input`) | `Implemented` | Navigation/`screenSlot`/`remoteSlot`/`tab` `data` injected as `$input` (immediately available in 0ms `shell` views and 3rd JS arg `input`) |
+| Reusable block/macro scopes (`$props` / `$params`) | `Implemented` | `$props.*` passed into `blockRef` reusable node blocks; `$params.*` passed into `invokeAction` named action macros |
+| External blocks & prefetch (`imports` / `prefetch` / `blocks` / `actions`) | `Implemented` | Blocking `imports` + priority-ordered post-render `prefetch` cached in persistent `AGUIBlockCache` with ETag `304` and `X-AGUI-Cached-Blocks` |
+| Declarative polling (`refresh`) | `Implemented` | Lifecycle-scoped `AGUIRefreshController` (`interval`, `endpoint`, `stopWhen`, `onlyWhileActive`), dynamically adjustable or stopped (`"refresh": null`) by server |
+| Domain allowlist & Keychain auth (`networkDomains`) | `Implemented` | Enforces allowed hostnames/wildcards (`AGUIDomainGuardNetworkController`) and auto-attaches per-mini-app Keychain bearer tokens (`AGUISecureStore`) |
 | Per-mini-app location (`$location`) | `Implemented` | Intersection of per-mini-app consent + OS `CLLocationManager`; redacts coordinates when unauthorized |
 | Conditions (`visibleWhen` / `disabledWhen` / `styleWhen`) | `Implemented` | Truthiness checks on local state, `$app.*`, `$input.*`, `$item.*`, `$location.*` with optional `!` negation |
 
@@ -103,8 +110,15 @@ Views resolve styles in left-to-right precedence: `style` → `styles` → `inli
 | `increment` / `toggle` / `resetState` | `Implemented` | `key`, `amount` (optional) | Numeric increment, boolean flip, or reset screen state |
 | `sequence` | `Implemented` | `actions` | Executes actions in order |
 | `animate` | `Implemented` | `animation` (curve or `{ type, duration, bounce }`), `action` / `actions` | Wraps actions inside `SwiftUI.withAnimation` |
-| `navigate` | `Implemented` | `presentation` (`push` / `modal` / `overlay`), `destination` (`screen` / `remotePayload` / `webView`), `data` | Supports matched geometry hero morphs via `presentation: "overlay"` |
+| `navigate` | `Implemented` | `presentation` (`push` / `modal` / `overlay`), `destination` (`screen` / `inlineScreen` / `remotePayload` + `shell` + `cacheBlockId` / `webView`), `data` | Supports matched geometry hero morphs (`overlay`) and 0ms 3-tier remote shells |
 | `pop` / `dismiss` / `popToRoot` | `Implemented` | — | Stack, overlay, and modal dismissal (`popToRoot` clears stack, modals, and overlays) |
+| `callback` | `Implemented` | `id`, `event`, `endpoint`/`url`, `method`, `headers`, `data`, `includeAppState`, `loadingKey`, `errorKey`, `cancelPrevious`, `onSuccess`, `onError` | Stateless `AGUICallbackEnvelope` request with `X-AGUI-*` + `Idempotency-Key` headers and automatic `AGUIServerResponse` directive execution |
+| `stopRefresh` | `Implemented` | — | Immediately stops the active screen's declarative `refresh` policy |
+| `toast` | `Implemented` | `message`, `style` (`info`/`success`/`warning`/`error`), `duration` | Non-blocking animated top banner |
+| `alert` / `confirm` (`confirmationDialog`) | `Implemented` | `title`, `message`, `buttons` / `confirmLabel`, `cancelLabel`, `confirmRole`, `onConfirm`, `onCancel` | Native SwiftUI alert and confirmation dialogs |
+| `invokeAction` (alias `callAction`) | `Implemented` | `name`, `data` | Runs a named action macro from `document.actions` or external `actions` block with `$params.*` |
+| `prefetch` | `Implemented` | `blocks` | Imperatively enqueues background block prefetching |
+| `setAuthToken` / `clearAuthToken` | `Implemented` | `tokenKey`, `token` / `fromStateKey` | Stores or clears a Keychain bearer token scoped to `document.id` |
 | `startTimer` / `cancelTimer` | `Implemented` | `id`, `interval`/`delay`, `repeats`, `action`/`actions` | Lifecycle-scoped timers auto-cancelled on `willDeactivate` |
 | `httpRequest` (alias `fetch`) / `cancelRequest` | `Implemented` | `id`, `url`, `method`, `headers`, `data`, `encoding`, `responseKey`, `statusCodeKey`, `loadingKey`, `errorKey`, `cancelPrevious`, `onSuccess`, `onError` | Lifecycle-scoped async HTTP with stale-response protection and `mockServices` interception |
 | `requestPermission` | `Implemented` | `permission`, `statusKey`, `onGranted`, `onDenied` | Prompts per-mini-app consent + OS permission |

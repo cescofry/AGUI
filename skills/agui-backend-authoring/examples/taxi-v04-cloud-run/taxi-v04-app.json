@@ -1,0 +1,1387 @@
+{
+  "schemaVersion": "0.4",
+  "id": "city-cab-v04",
+  "title": "CityCab",
+  "description": "Native-first ride hailing powered by AGUI v0.4 and Cloud Run",
+  "icon": "car.fill",
+  "navigationBarDisplayMode": "hidden",
+  "networkDomains": [
+    "citycab-v04.run.app"
+  ],
+  "permissions": [
+    {
+      "type": "locationWhenInUse",
+      "purpose": "Show your live position on the map and set nearby pickup locations."
+    }
+  ],
+  "imports": [
+    {
+      "id": "taxi-theme",
+      "kind": "styles",
+      "url": "https://citycab-v04.run.app/blocks/taxi-theme.json",
+      "version": "1"
+    },
+    {
+      "id": "taxi-macros",
+      "kind": "actions",
+      "url": "https://citycab-v04.run.app/blocks/taxi-macros.json",
+      "version": "1"
+    },
+    {
+      "id": "driver-badge",
+      "kind": "node",
+      "url": "https://citycab-v04.run.app/blocks/driver-badge.json",
+      "version": "1"
+    }
+  ],
+  "prefetch": [
+    {
+      "id": "trip-receipt",
+      "kind": "screen",
+      "url": "https://citycab-v04.run.app/blocks/trip-receipt.json",
+      "version": "1",
+      "priority": "normal"
+    }
+  ],
+  "persistedAppStateKeys": [
+    "riderName",
+    "paymentMethod",
+    "tripHistory",
+    "lastReceiptRideId"
+  ],
+  "appState": {
+    "activeStage": "home_stage",
+    "drawerDetent": "medium",
+    "riderName": "Alex",
+    "paymentMethod": "Apple Pay",
+    "pickupId": "union_sq",
+    "pickupName": "Union Square",
+    "pickupAddress": "333 Post St, San Francisco",
+    "pickupLat": 37.7879,
+    "pickupLng": -122.4074,
+    "destinationId": "",
+    "destinationName": "",
+    "destinationAddress": "",
+    "destinationLat": 37.7879,
+    "destinationLng": -122.4074,
+    "distanceText": "",
+    "durationText": "",
+    "quoteTiers": [],
+    "selectedTierId": "comfort",
+    "selectedTierName": "CityComfort",
+    "selectedTierPrice": "$0.00",
+    "activeRideId": "",
+    "lastReceiptRideId": "",
+    "rideStatus": "idle",
+    "rideStatusTitle": "Ready to ride",
+    "rideStatusSubtitle": "",
+    "rideProgress": 0.0,
+    "rideCompleted": false,
+    "etaMinutes": 0,
+    "etaText": "",
+    "driverName": "",
+    "driverRating": "4.9",
+    "vehicleModel": "",
+    "vehiclePlate": "",
+    "fareTotal": "$0.00",
+    "hasHistory": false,
+    "tripHistory": [],
+    "mapMarkers": [
+      {
+        "id": "pickup",
+        "title": "Union Square",
+        "subtitle": "Pickup",
+        "latitude": 37.7879,
+        "longitude": -122.4074,
+        "systemImage": "figure.wave",
+        "tint": "#16A34A",
+        "style": "pill"
+      }
+    ],
+    "mapPolylines": []
+  },
+  "root": {
+    "type": "drawer",
+    "detents": [
+      "small",
+      "medium",
+      "large"
+    ],
+    "detentBind": "$app.drawerDetent",
+    "dragIndicator": true,
+    "interactiveBackground": true,
+    "cornerRadius": 24,
+    "backgroundColor": "systemBackground",
+    "background": {
+      "type": "zstack",
+      "alignment": "topLeading",
+      "children": [
+        {
+          "type": "map",
+          "latitude": 37.7879,
+          "longitude": -122.4074,
+          "latitudeDelta": 0.04,
+          "longitudeDelta": 0.04,
+          "markersBind": "$app.mapMarkers",
+          "polylinesBind": "$app.mapPolylines",
+          "cameraMode": "fitMarkers",
+          "showsUserLocation": true,
+          "showsUserLocationButton": true,
+          "showsCompass": true,
+          "inlineStyle": {
+            "ignoresSafeArea": true
+          }
+        },
+        {
+          "type": "hstack",
+          "spacing": 8,
+          "alignment": "center",
+          "style": "floatingPill",
+          "inlineStyle": {
+            "padding": {
+              "top": 8,
+              "leading": 12,
+              "bottom": 8,
+              "trailing": 14
+            }
+          },
+          "children": [
+            {
+              "type": "image",
+              "systemName": "car.fill",
+              "inlineStyle": {
+                "foregroundColor": "#111827"
+              }
+            },
+            {
+              "type": "text",
+              "text": "CityCab",
+              "style": "brandTitle"
+            },
+            {
+              "type": "text",
+              "text": "\u2022 {{$app.rideStatusTitle}}",
+              "style": "rowSubtitle",
+              "lineLimit": 1
+            }
+          ]
+        }
+      ]
+    },
+    "children": [
+      {
+        "type": "screenSlot",
+        "id": "drawer_stage",
+        "screenIdBind": "$app.activeStage",
+        "inlineStyle": {
+          "maxHeight": "infinity"
+        }
+      }
+    ]
+  },
+  "screens": {
+    "home_stage": {
+      "title": "Where to?",
+      "state": {
+        "searchQuery": "",
+        "isSearching": false,
+        "isQuoting": false,
+        "quoteError": "",
+        "locationStatus": "",
+        "placesCache": [
+          {
+            "id": "sfo_t2",
+            "name": "SFO Airport \u2014 Terminal 2",
+            "address": "San Francisco International Airport",
+            "category": "Airport",
+            "icon": "airplane",
+            "latitude": 37.6165,
+            "longitude": -122.3858
+          },
+          {
+            "id": "ferry_bldg",
+            "name": "Ferry Building",
+            "address": "1 Ferry Building, Embarcadero",
+            "category": "Waterfront",
+            "icon": "ferry.fill",
+            "latitude": 37.7955,
+            "longitude": -122.3937
+          },
+          {
+            "id": "caltrain",
+            "name": "Caltrain 4th & King",
+            "address": "700 4th St, SoMa",
+            "category": "Transit",
+            "icon": "tram.fill",
+            "latitude": 37.7764,
+            "longitude": -122.3943
+          },
+          {
+            "id": "chase_center",
+            "name": "Chase Center",
+            "address": "1 Warriors Way, Mission Bay",
+            "category": "Venue",
+            "icon": "sportscourt.fill",
+            "latitude": 37.768,
+            "longitude": -122.3877
+          },
+          {
+            "id": "mission_dolores",
+            "name": "Mission Dolores Park",
+            "address": "Dolores St & 19th St, Mission",
+            "category": "Park",
+            "icon": "leaf.fill",
+            "latitude": 37.7596,
+            "longitude": -122.4269
+          }
+        ]
+      },
+      "root": {
+        "type": "vstack",
+        "alignment": "leading",
+        "spacing": 10,
+        "inlineStyle": {
+          "padding": {
+            "top": 4,
+            "leading": 16,
+            "bottom": 8,
+            "trailing": 16
+          },
+          "maxHeight": "infinity"
+        },
+        "children": [
+          {
+            "type": "hstack",
+            "alignment": "center",
+            "children": [
+              {
+                "type": "vstack",
+                "alignment": "leading",
+                "spacing": 2,
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Where to, {{$app.riderName}}?",
+                    "style": "stageTitle"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Pickup: {{$app.pickupName}}",
+                    "style": "rowSubtitle"
+                  }
+                ]
+              },
+              {
+                "type": "spacer"
+              },
+              {
+                "type": "button",
+                "label": "Use GPS",
+                "systemImage": "location.fill",
+                "inlineStyle": {
+                  "buttonStyle": "bordered"
+                },
+                "action": {
+                  "type": "requestPermission",
+                  "permission": "locationWhenInUse",
+                  "statusKey": "locationStatus",
+                  "onGranted": [
+                    {
+                      "type": "startLocationUpdates"
+                    },
+                    {
+                      "type": "fetchCurrentLocation",
+                      "onSuccess": [
+                        {
+                          "type": "javascript",
+                          "id": "apply-gps-pickup",
+                          "script": "const loc = state.$location; if (!loc || !loc.authorized || loc.latitude == null) return {}; return { appState: { pickupId: 'gps_current', pickupName: 'Current Location', pickupAddress: 'GPS Fix', pickupLat: loc.latitude, pickupLng: loc.longitude, mapMarkers: [{ id: 'pickup', title: 'Current Location', subtitle: 'Pickup', latitude: loc.latitude, longitude: loc.longitude, systemImage: 'figure.wave', tint: '#16A34A', style: 'pill' }] } };"
+                        },
+                        {
+                          "type": "invokeAction",
+                          "name": "notifySuccess",
+                          "data": {
+                            "static": {
+                              "text": "Using your current GPS location"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "onDenied": [
+                    {
+                      "type": "invokeAction",
+                      "name": "notifyInfo",
+                      "data": {
+                        "static": {
+                          "text": "Location off \u2014 pick a curated pickup spot below"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "scroll",
+            "axis": "horizontal",
+            "showsIndicators": false,
+            "children": [
+              {
+                "type": "hstack",
+                "spacing": 8,
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Union Square",
+                    "style": "chip",
+                    "onTap": [
+                      {
+                        "type": "setAppState",
+                        "key": "pickupId",
+                        "value": "union_sq"
+                      },
+                      {
+                        "type": "setAppState",
+                        "key": "pickupName",
+                        "value": "Union Square"
+                      },
+                      {
+                        "type": "setAppState",
+                        "key": "pickupAddress",
+                        "value": "333 Post St, San Francisco"
+                      },
+                      {
+                        "type": "setAppState",
+                        "key": "pickupLat",
+                        "value": 37.7879
+                      },
+                      {
+                        "type": "setAppState",
+                        "key": "pickupLng",
+                        "value": -122.4074
+                      },
+                      {
+                        "type": "setAppState",
+                        "key": "mapMarkers",
+                        "value": [
+                          {
+                            "id": "pickup",
+                            "title": "Union Square",
+                            "subtitle": "Pickup",
+                            "latitude": 37.7879,
+                            "longitude": -122.4074,
+                            "systemImage": "figure.wave",
+                            "tint": "#16A34A",
+                            "style": "pill"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "invokeAction",
+                        "name": "notifyInfo",
+                        "data": {
+                          "static": {
+                            "text": "Pickup set to Union Square"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "Ferry Building",
+                    "style": "chip",
+                    "onTap": [
+                      {
+                        "type": "setAppState",
+                        "key": "pickupId",
+                        "value": "ferry_bldg"
+                      },
+                      {
+                        "type": "setAppState",
+                        "key": "pickupName",
+                        "value": "Ferry Building"
+                      },
+                      {
+                        "type": "setAppState",
+                        "key": "pickupAddress",
+                        "value": "1 Ferry Building, Embarcadero"
+                      },
+                      {
+                        "type": "setAppState",
+                        "key": "pickupLat",
+                        "value": 37.7955
+                      },
+                      {
+                        "type": "setAppState",
+                        "key": "pickupLng",
+                        "value": -122.3937
+                      },
+                      {
+                        "type": "setAppState",
+                        "key": "mapMarkers",
+                        "value": [
+                          {
+                            "id": "pickup",
+                            "title": "Ferry Building",
+                            "subtitle": "Pickup",
+                            "latitude": 37.7955,
+                            "longitude": -122.3937,
+                            "systemImage": "figure.wave",
+                            "tint": "#16A34A",
+                            "style": "pill"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "invokeAction",
+                        "name": "notifyInfo",
+                        "data": {
+                          "static": {
+                            "text": "Pickup set to Ferry Building"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "Caltrain 4th & King",
+                    "style": "chip",
+                    "onTap": [
+                      {
+                        "type": "setAppState",
+                        "key": "pickupId",
+                        "value": "caltrain"
+                      },
+                      {
+                        "type": "setAppState",
+                        "key": "pickupName",
+                        "value": "Caltrain 4th & King"
+                      },
+                      {
+                        "type": "setAppState",
+                        "key": "pickupAddress",
+                        "value": "700 4th St, SoMa"
+                      },
+                      {
+                        "type": "setAppState",
+                        "key": "pickupLat",
+                        "value": 37.7764
+                      },
+                      {
+                        "type": "setAppState",
+                        "key": "pickupLng",
+                        "value": -122.3943
+                      },
+                      {
+                        "type": "setAppState",
+                        "key": "mapMarkers",
+                        "value": [
+                          {
+                            "id": "pickup",
+                            "title": "Caltrain 4th & King",
+                            "subtitle": "Pickup",
+                            "latitude": 37.7764,
+                            "longitude": -122.3943,
+                            "systemImage": "figure.wave",
+                            "tint": "#16A34A",
+                            "style": "pill"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "invokeAction",
+                        "name": "notifyInfo",
+                        "data": {
+                          "static": {
+                            "text": "Pickup set to Caltrain 4th & King"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "hstack",
+            "spacing": 8,
+            "alignment": "center",
+            "style": "searchBar",
+            "children": [
+              {
+                "type": "image",
+                "systemName": "magnifyingglass",
+                "inlineStyle": {
+                  "foregroundColor": "secondary"
+                }
+              },
+              {
+                "type": "textField",
+                "bind": "searchQuery",
+                "placeholder": "Search SFO, Chase Center, landmarks...",
+                "textFieldStyle": "plain",
+                "clearButton": true,
+                "submitLabel": "search"
+              }
+            ]
+          },
+          {
+            "type": "progressView",
+            "progressStyle": "linear",
+            "visibleWhen": "isQuoting",
+            "tint": "#111827"
+          },
+          {
+            "type": "hstack",
+            "spacing": 10,
+            "alignment": "center",
+            "style": "card",
+            "visibleWhen": "$app.hasHistory",
+            "onTap": {
+              "type": "navigate",
+              "presentation": "modal",
+              "data": {
+                "fromState": {
+                  "destinationName": "$app.destinationName",
+                  "pickupName": "$app.pickupName",
+                  "fareTotal": "$app.fareTotal",
+                  "driverName": "$app.driverName",
+                  "vehicleModel": "$app.vehicleModel"
+                }
+              },
+              "destination": {
+                "type": "remotePayload",
+                "url": "https://citycab-v04.run.app/trips/{{$app.lastReceiptRideId}}",
+                "cacheBlockId": "trip-receipt",
+                "title": "Trip Receipt",
+                "shell": {
+                  "type": "vstack",
+                  "alignment": "leading",
+                  "spacing": 14,
+                  "inlineStyle": {
+                    "padding": 16
+                  },
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Trip to {{$input.destinationName}}",
+                      "style": "stageTitle"
+                    },
+                    {
+                      "type": "text",
+                      "text": "{{$input.pickupName}} \u2022 {{$input.fareTotal}}",
+                      "style": "bodyMuted"
+                    },
+                    {
+                      "type": "text",
+                      "text": "Driver: {{$input.driverName}} ({{$input.vehicleModel}})",
+                      "style": "rowSubtitle"
+                    },
+                    {
+                      "type": "skeleton",
+                      "shape": "roundedRectangle",
+                      "height": 110,
+                      "cornerRadius": 16
+                    },
+                    {
+                      "type": "skeleton",
+                      "shape": "roundedRectangle",
+                      "height": 150,
+                      "cornerRadius": 16
+                    },
+                    {
+                      "type": "skeleton",
+                      "shape": "text",
+                      "lines": 2,
+                      "lineSpacing": 8
+                    }
+                  ]
+                }
+              }
+            },
+            "children": [
+              {
+                "type": "image",
+                "systemName": "doc.text.fill",
+                "inlineStyle": {
+                  "foregroundColor": "#111827"
+                }
+              },
+              {
+                "type": "text",
+                "text": "View last trip receipt",
+                "style": "rowTitle"
+              },
+              {
+                "type": "spacer"
+              },
+              {
+                "type": "image",
+                "systemName": "chevron.right",
+                "inlineStyle": {
+                  "foregroundColor": "secondary"
+                }
+              }
+            ]
+          },
+          {
+            "type": "list",
+            "itemIdKey": "id",
+            "listStyle": "plain",
+            "rowSeparator": "hidden",
+            "rowInsets": {
+              "top": 4,
+              "leading": 0,
+              "bottom": 4,
+              "trailing": 0
+            },
+            "rowBackground": "clear",
+            "inlineStyle": {
+              "maxHeight": "infinity"
+            },
+            "dataSource": {
+              "cacheKey": "placesCache",
+              "idKey": "id",
+              "queryBind": "searchQuery",
+              "filterFields": [
+                "name",
+                "address",
+                "category"
+              ],
+              "showAllWhenEmpty": true,
+              "remote": {
+                "url": "https://citycab-v04.run.app/api/places/search",
+                "method": "GET",
+                "queryParam": "q",
+                "debounceMs": 200,
+                "minQueryLength": 1,
+                "resultsPath": "items",
+                "mergeStrategy": "upsert",
+                "loadingKey": "isSearching"
+              }
+            },
+            "onItemTap": {
+              "type": "callback",
+              "id": "get-quote",
+              "event": "ride.quote",
+              "endpoint": "https://citycab-v04.run.app/callbacks/quote",
+              "method": "POST",
+              "data": {
+                "fromState": {
+                  "destinationId": "$item.id",
+                  "destinationName": "$item.name",
+                  "destinationAddress": "$item.address",
+                  "destinationLat": "$item.latitude",
+                  "destinationLng": "$item.longitude"
+                }
+              },
+              "includeAppState": [
+                "pickupId",
+                "pickupName",
+                "pickupAddress",
+                "pickupLat",
+                "pickupLng",
+                "selectedTierId"
+              ],
+              "loadingKey": "isQuoting",
+              "errorKey": "quoteError",
+              "cancelPrevious": true,
+              "onError": [
+                {
+                  "type": "toast",
+                  "message": "Unable to calculate fare quote.",
+                  "style": "error"
+                }
+              ]
+            },
+            "emptyState": {
+              "type": "vstack",
+              "spacing": 6,
+              "inlineStyle": {
+                "padding": 20
+              },
+              "children": [
+                {
+                  "type": "text",
+                  "text": "No matching places",
+                  "style": "rowTitle"
+                },
+                {
+                  "type": "text",
+                  "text": "Try searching for Airport, Wharf, or Park.",
+                  "style": "rowSubtitle"
+                }
+              ]
+            },
+            "itemTemplate": {
+              "type": "hstack",
+              "spacing": 12,
+              "alignment": "center",
+              "style": "card",
+              "children": [
+                {
+                  "type": "zstack",
+                  "style": "iconTile",
+                  "children": [
+                    {
+                      "type": "image",
+                      "systemName": "{{$item.icon}}",
+                      "inlineStyle": {
+                        "foregroundColor": "#111827"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "vstack",
+                  "alignment": "leading",
+                  "spacing": 2,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "{{$item.name}}",
+                      "style": "rowTitle",
+                      "lineLimit": 1
+                    },
+                    {
+                      "type": "text",
+                      "text": "{{$item.address}}",
+                      "style": "rowSubtitle",
+                      "lineLimit": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "spacer"
+                },
+                {
+                  "type": "text",
+                  "text": "{{$item.category}}",
+                  "style": "categoryBadge"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "quote_stage": {
+      "title": "Choose a Ride",
+      "state": {
+        "isBooking": false,
+        "bookingError": ""
+      },
+      "root": {
+        "type": "vstack",
+        "alignment": "leading",
+        "spacing": 10,
+        "inlineStyle": {
+          "padding": {
+            "top": 4,
+            "leading": 16,
+            "bottom": 12,
+            "trailing": 16
+          },
+          "maxHeight": "infinity"
+        },
+        "children": [
+          {
+            "type": "hstack",
+            "alignment": "center",
+            "spacing": 10,
+            "children": [
+              {
+                "type": "button",
+                "label": "Back",
+                "systemImage": "chevron.left",
+                "inlineStyle": {
+                  "buttonStyle": "bordered"
+                },
+                "action": {
+                  "type": "invokeAction",
+                  "name": "resetToHome",
+                  "data": {
+                    "static": {
+                      "message": "Choose a new destination"
+                    }
+                  }
+                }
+              },
+              {
+                "type": "vstack",
+                "alignment": "leading",
+                "spacing": 2,
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "{{$app.destinationName}}",
+                    "style": "rowTitle",
+                    "lineLimit": 1
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{$app.pickupName}} \u2022 {{$app.distanceText}} \u2022 {{$app.durationText}}",
+                    "style": "rowSubtitle",
+                    "lineLimit": 1
+                  }
+                ]
+              },
+              {
+                "type": "spacer"
+              }
+            ]
+          },
+          {
+            "type": "list",
+            "itemsBind": "$app.quoteTiers",
+            "itemIdKey": "id",
+            "listStyle": "plain",
+            "rowSeparator": "hidden",
+            "rowInsets": {
+              "top": 4,
+              "leading": 0,
+              "bottom": 4,
+              "trailing": 0
+            },
+            "rowBackground": "clear",
+            "inlineStyle": {
+              "maxHeight": "infinity"
+            },
+            "onItemTap": {
+              "type": "animate",
+              "animation": "snappy",
+              "action": {
+                "type": "javascript",
+                "id": "select-tier",
+                "inputs": [
+                  "$item"
+                ],
+                "script": "const item = inputs.$item; if (!item) return {}; const tiers = (state.$app.quoteTiers || []).map(t => Object.assign({}, t, { isSelected: t.id === item.id })); return { appState: { selectedTierId: item.id, selectedTierName: item.name, selectedTierPrice: item.priceFormatted, quoteTiers: tiers } };"
+              }
+            },
+            "itemTemplate": {
+              "type": "hstack",
+              "spacing": 12,
+              "alignment": "center",
+              "style": "card",
+              "styleWhen": [
+                {
+                  "condition": "$item.isSelected",
+                  "style": "cardSelected"
+                }
+              ],
+              "children": [
+                {
+                  "type": "zstack",
+                  "style": "iconTile",
+                  "children": [
+                    {
+                      "type": "image",
+                      "systemName": "{{$item.icon}}",
+                      "inlineStyle": {
+                        "foregroundColor": "#111827"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "vstack",
+                  "alignment": "leading",
+                  "spacing": 2,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "{{$item.name}}",
+                      "style": "rowTitle"
+                    },
+                    {
+                      "type": "text",
+                      "text": "{{$item.etaLabel}} \u2022 {{$item.seats}} seats",
+                      "style": "rowSubtitle"
+                    },
+                    {
+                      "type": "text",
+                      "text": "{{$item.tagline}}",
+                      "style": "captionMuted",
+                      "visibleWhen": "$item.isSelected"
+                    }
+                  ]
+                },
+                {
+                  "type": "spacer"
+                },
+                {
+                  "type": "text",
+                  "text": "{{$item.priceFormatted}}",
+                  "style": "priceText"
+                }
+              ]
+            }
+          },
+          {
+            "type": "hstack",
+            "alignment": "center",
+            "children": [
+              {
+                "type": "image",
+                "systemName": "creditcard.fill",
+                "inlineStyle": {
+                  "foregroundColor": "secondary"
+                }
+              },
+              {
+                "type": "text",
+                "text": "Payment",
+                "style": "bodyMuted"
+              },
+              {
+                "type": "spacer"
+              },
+              {
+                "type": "picker",
+                "bind": "$app.paymentMethod",
+                "label": "Payment Method",
+                "pickerStyle": "menu",
+                "options": [
+                  "Apple Pay",
+                  "Visa \u2022\u2022\u2022\u2022 4242",
+                  "Corporate Card"
+                ]
+              }
+            ]
+          },
+          {
+            "type": "button",
+            "label": "Confirm {{$app.selectedTierName}} \u2022 {{$app.selectedTierPrice}}",
+            "style": "primaryButton",
+            "disabledWhen": "isBooking",
+            "action": {
+              "type": "callback",
+              "id": "book-ride",
+              "event": "ride.book",
+              "endpoint": "https://citycab-v04.run.app/callbacks/book",
+              "method": "POST",
+              "includeAppState": [
+                "pickupId",
+                "pickupName",
+                "pickupAddress",
+                "pickupLat",
+                "pickupLng",
+                "destinationId",
+                "destinationName",
+                "destinationAddress",
+                "destinationLat",
+                "destinationLng",
+                "selectedTierId",
+                "riderName",
+                "paymentMethod"
+              ],
+              "loadingKey": "isBooking",
+              "errorKey": "bookingError",
+              "cancelPrevious": true,
+              "onError": [
+                {
+                  "type": "toast",
+                  "message": "Could not confirm booking. Please retry.",
+                  "style": "error"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "tracking_stage": {
+      "title": "Live Trip",
+      "state": {
+        "isCancelling": false
+      },
+      "refresh": {
+        "interval": 3,
+        "endpoint": "https://citycab-v04.run.app/callbacks/ride-status",
+        "method": "POST",
+        "event": "ride.poll",
+        "includeAppState": [
+          "activeRideId"
+        ],
+        "stopWhen": "$app.rideCompleted",
+        "onlyWhileActive": true
+      },
+      "root": {
+        "type": "scroll",
+        "axis": "vertical",
+        "showsIndicators": false,
+        "children": [
+          {
+            "type": "vstack",
+            "alignment": "leading",
+            "spacing": 12,
+            "inlineStyle": {
+              "padding": {
+                "top": 4,
+                "leading": 16,
+                "bottom": 16,
+                "trailing": 16
+              }
+            },
+            "children": [
+              {
+                "type": "vstack",
+                "alignment": "leading",
+                "spacing": 3,
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "{{$app.rideStatusTitle}}",
+                    "style": "stageTitle"
+                  },
+                  {
+                    "type": "text",
+                    "text": "{{$app.rideStatusSubtitle}}",
+                    "style": "bodyMuted"
+                  }
+                ]
+              },
+              {
+                "type": "progressView",
+                "valueBind": "$app.rideProgress",
+                "total": 1.0,
+                "progressStyle": "linear",
+                "tint": "#111827"
+              },
+              {
+                "type": "blockRef",
+                "ref": "driver-badge",
+                "props": {
+                  "driverName": "{{$app.driverName}}",
+                  "driverRating": "{{$app.driverRating}}",
+                  "vehicleModel": "{{$app.vehicleModel}}",
+                  "vehiclePlate": "{{$app.vehiclePlate}}",
+                  "etaText": "{{$app.etaText}}",
+                  "statusLabel": "{{$app.selectedTierName}}"
+                },
+                "fallback": {
+                  "type": "skeleton",
+                  "shape": "roundedRectangle",
+                  "height": 74,
+                  "cornerRadius": 14
+                }
+              },
+              {
+                "type": "vstack",
+                "alignment": "leading",
+                "spacing": 6,
+                "style": "card",
+                "children": [
+                  {
+                    "type": "text",
+                    "text": "Pickup: {{$app.pickupName}}",
+                    "style": "rowSubtitle"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Dropoff: {{$app.destinationName}}",
+                    "style": "rowTitle"
+                  },
+                  {
+                    "type": "text",
+                    "text": "Estimated fare: {{$app.fareTotal}} \u2022 {{$app.paymentMethod}}",
+                    "style": "captionMuted"
+                  }
+                ]
+              },
+              {
+                "type": "hstack",
+                "spacing": 10,
+                "children": [
+                  {
+                    "type": "button",
+                    "label": "Update Status",
+                    "systemImage": "arrow.clockwise",
+                    "style": "secondaryButton",
+                    "action": {
+                      "type": "callback",
+                      "id": "manual-poll",
+                      "event": "ride.poll",
+                      "endpoint": "https://citycab-v04.run.app/callbacks/ride-status",
+                      "method": "POST",
+                      "includeAppState": [
+                        "activeRideId"
+                      ]
+                    }
+                  },
+                  {
+                    "type": "button",
+                    "label": "Cancel Ride",
+                    "role": "destructive",
+                    "style": "destructiveButton",
+                    "disabledWhen": "isCancelling",
+                    "action": {
+                      "type": "confirm",
+                      "title": "Cancel this ride?",
+                      "message": "Your driver will be notified and no fee will be charged.",
+                      "confirmLabel": "Cancel Ride",
+                      "cancelLabel": "Keep Ride",
+                      "confirmRole": "destructive",
+                      "onConfirm": {
+                        "type": "callback",
+                        "id": "cancel-ride",
+                        "event": "ride.cancel",
+                        "endpoint": "https://citycab-v04.run.app/callbacks/cancel",
+                        "method": "POST",
+                        "includeAppState": [
+                          "activeRideId"
+                        ],
+                        "loadingKey": "isCancelling"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "completed_stage": {
+      "title": "Trip Complete",
+      "state": {
+        "isSubmittingRating": false,
+        "ratingChoice": "5",
+        "tipChoice": "3"
+      },
+      "root": {
+        "type": "scroll",
+        "axis": "vertical",
+        "showsIndicators": false,
+        "children": [
+          {
+            "type": "vstack",
+            "alignment": "leading",
+            "spacing": 12,
+            "inlineStyle": {
+              "padding": {
+                "top": 4,
+                "leading": 16,
+                "bottom": 16,
+                "trailing": 16
+              }
+            },
+            "children": [
+              {
+                "type": "hstack",
+                "spacing": 8,
+                "alignment": "center",
+                "children": [
+                  {
+                    "type": "image",
+                    "systemName": "checkmark.seal.fill",
+                    "inlineStyle": {
+                      "font": "title2",
+                      "foregroundColor": "green"
+                    }
+                  },
+                  {
+                    "type": "vstack",
+                    "alignment": "leading",
+                    "spacing": 2,
+                    "children": [
+                      {
+                        "type": "text",
+                        "text": "You've arrived!",
+                        "style": "stageTitle"
+                      },
+                      {
+                        "type": "text",
+                        "text": "{{$app.destinationName}} \u2022 {{$app.fareTotal}}",
+                        "style": "rowSubtitle"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "blockRef",
+                "ref": "driver-badge",
+                "props": {
+                  "driverName": "{{$app.driverName}}",
+                  "driverRating": "{{$app.driverRating}}",
+                  "vehicleModel": "{{$app.vehicleModel}}",
+                  "vehiclePlate": "{{$app.vehiclePlate}}",
+                  "etaText": "Done",
+                  "statusLabel": "{{$app.selectedTierName}}"
+                },
+                "fallback": {
+                  "type": "skeleton",
+                  "shape": "roundedRectangle",
+                  "height": 74,
+                  "cornerRadius": 14
+                }
+              },
+              {
+                "type": "button",
+                "label": "View Trip Receipt",
+                "systemImage": "doc.text.fill",
+                "style": "secondaryButton",
+                "action": {
+                  "type": "navigate",
+                  "presentation": "modal",
+                  "data": {
+                    "fromState": {
+                      "destinationName": "$app.destinationName",
+                      "pickupName": "$app.pickupName",
+                      "fareTotal": "$app.fareTotal",
+                      "driverName": "$app.driverName",
+                      "vehicleModel": "$app.vehicleModel"
+                    }
+                  },
+                  "destination": {
+                    "type": "remotePayload",
+                    "url": "https://citycab-v04.run.app/trips/{{$app.lastReceiptRideId}}",
+                    "cacheBlockId": "trip-receipt",
+                    "title": "Trip Receipt",
+                    "shell": {
+                      "type": "vstack",
+                      "alignment": "leading",
+                      "spacing": 14,
+                      "inlineStyle": {
+                        "padding": 16
+                      },
+                      "children": [
+                        {
+                          "type": "text",
+                          "text": "Trip to {{$input.destinationName}}",
+                          "style": "stageTitle"
+                        },
+                        {
+                          "type": "text",
+                          "text": "{{$input.pickupName}} \u2022 {{$input.fareTotal}}",
+                          "style": "bodyMuted"
+                        },
+                        {
+                          "type": "text",
+                          "text": "Driver: {{$input.driverName}} ({{$input.vehicleModel}})",
+                          "style": "rowSubtitle"
+                        },
+                        {
+                          "type": "skeleton",
+                          "shape": "roundedRectangle",
+                          "height": 110,
+                          "cornerRadius": 16
+                        },
+                        {
+                          "type": "skeleton",
+                          "shape": "roundedRectangle",
+                          "height": 150,
+                          "cornerRadius": 16
+                        },
+                        {
+                          "type": "skeleton",
+                          "shape": "text",
+                          "lines": 2,
+                          "lineSpacing": 8
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "type": "text",
+                "text": "Rate your driver",
+                "style": "sectionHeader"
+              },
+              {
+                "type": "picker",
+                "bind": "ratingChoice",
+                "label": "Rating",
+                "pickerStyle": "segmented",
+                "options": [
+                  {
+                    "label": "1\u2605",
+                    "value": "1"
+                  },
+                  {
+                    "label": "2\u2605",
+                    "value": "2"
+                  },
+                  {
+                    "label": "3\u2605",
+                    "value": "3"
+                  },
+                  {
+                    "label": "4\u2605",
+                    "value": "4"
+                  },
+                  {
+                    "label": "5\u2605",
+                    "value": "5"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "text": "Add a tip",
+                "style": "sectionHeader"
+              },
+              {
+                "type": "picker",
+                "bind": "tipChoice",
+                "label": "Tip",
+                "pickerStyle": "segmented",
+                "options": [
+                  {
+                    "label": "No tip",
+                    "value": "0"
+                  },
+                  {
+                    "label": "$2",
+                    "value": "2"
+                  },
+                  {
+                    "label": "$3",
+                    "value": "3"
+                  },
+                  {
+                    "label": "$5",
+                    "value": "5"
+                  }
+                ]
+              },
+              {
+                "type": "button",
+                "label": "Submit Rating & Finish",
+                "style": "primaryButton",
+                "disabledWhen": "isSubmittingRating",
+                "action": {
+                  "type": "callback",
+                  "id": "rate-ride",
+                  "event": "ride.rate",
+                  "endpoint": "https://citycab-v04.run.app/callbacks/rate",
+                  "method": "POST",
+                  "data": {
+                    "fromState": {
+                      "rating": "ratingChoice",
+                      "tip": "tipChoice"
+                    }
+                  },
+                  "includeAppState": [
+                    "activeRideId",
+                    "lastReceiptRideId"
+                  ],
+                  "loadingKey": "isSubmittingRating"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

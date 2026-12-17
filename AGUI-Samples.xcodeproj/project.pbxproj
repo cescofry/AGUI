@@ -22,6 +22,11 @@
 		A00000030000000000000027 /* blind-car-finder-app.json in Resources */ = {isa = PBXBuildFile; fileRef = A00000030000000000000026 /* blind-car-finder-app.json */; };
 		A00000030000000000000029 /* blind-car-finder-report-received.json in Resources */ = {isa = PBXBuildFile; fileRef = A00000030000000000000028 /* blind-car-finder-report-received.json */; };
 		A00000030000000000000031 /* blind-taxi-app.json in Resources */ = {isa = PBXBuildFile; fileRef = A00000030000000000000030 /* blind-taxi-app.json */; };
+		A00000030000000000000041 /* taxi-v04-app.json in Resources */ = {isa = PBXBuildFile; fileRef = A00000030000000000000040 /* taxi-v04-app.json */; };
+		A00000030000000000000043 /* taxi-theme.json in Resources */ = {isa = PBXBuildFile; fileRef = A00000030000000000000042 /* taxi-theme.json */; };
+		A00000030000000000000045 /* taxi-macros.json in Resources */ = {isa = PBXBuildFile; fileRef = A00000030000000000000044 /* taxi-macros.json */; };
+		A00000030000000000000047 /* driver-badge.json in Resources */ = {isa = PBXBuildFile; fileRef = A00000030000000000000046 /* driver-badge.json */; };
+		A00000030000000000000049 /* trip-receipt.json in Resources */ = {isa = PBXBuildFile; fileRef = A00000030000000000000048 /* trip-receipt.json */; };
 		A00000040000000000000003 /* AGUI in Frameworks */ = {isa = PBXBuildFile; productRef = A00000040000000000000002 /* AGUI */; };
 		A00000040000000000000005 /* AGUI in Frameworks */ = {isa = PBXBuildFile; productRef = A00000040000000000000004 /* AGUI */; };
 /* End PBXBuildFile section */
@@ -55,6 +60,11 @@
 		A00000030000000000000026 /* blind-car-finder-app.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "blind-car-finder-app.json"; sourceTree = "<group>"; };
 		A00000030000000000000028 /* blind-car-finder-report-received.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "blind-car-finder-report-received.json"; sourceTree = "<group>"; };
 		A00000030000000000000030 /* blind-taxi-app.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "blind-taxi-app.json"; sourceTree = "<group>"; };
+		A00000030000000000000040 /* taxi-v04-app.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "taxi-v04-app.json"; sourceTree = "<group>"; };
+		A00000030000000000000042 /* taxi-theme.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "blocks/taxi-theme.json"; sourceTree = "<group>"; };
+		A00000030000000000000044 /* taxi-macros.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "blocks/taxi-macros.json"; sourceTree = "<group>"; };
+		A00000030000000000000046 /* driver-badge.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "blocks/driver-badge.json"; sourceTree = "<group>"; };
+		A00000030000000000000048 /* trip-receipt.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "blocks/trip-receipt.json"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -83,6 +93,7 @@
 				A00000020000000000000006 /* AGUI-Samples */,
 				A00000030000000000000006 /* AGUI-SamplesTests */,
 				A0000003000000000000001F /* SkillExamples */,
+				A0000003000000000000003F /* BackendExamples */,
 				A00000010000000000000006 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -140,6 +151,19 @@
 			);
 			name = SkillExamples;
 			path = "skills/agui-payload-authoring/examples";
+			sourceTree = "<group>";
+		};
+		A0000003000000000000003F /* BackendExamples */ = {
+			isa = PBXGroup;
+			children = (
+				A00000030000000000000040 /* taxi-v04-app.json */,
+				A00000030000000000000042 /* taxi-theme.json */,
+				A00000030000000000000044 /* taxi-macros.json */,
+				A00000030000000000000046 /* driver-badge.json */,
+				A00000030000000000000048 /* trip-receipt.json */,
+			);
+			name = BackendExamples;
+			path = "skills/agui-backend-authoring/examples/taxi-v04-cloud-run";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -247,6 +271,11 @@
 				A00000030000000000000027 /* blind-car-finder-app.json in Resources */,
 				A00000030000000000000029 /* blind-car-finder-report-received.json in Resources */,
 				A00000030000000000000031 /* blind-taxi-app.json in Resources */,
+				A00000030000000000000041 /* taxi-v04-app.json in Resources */,
+				A00000030000000000000043 /* taxi-theme.json in Resources */,
+				A00000030000000000000045 /* taxi-macros.json in Resources */,
+				A00000030000000000000047 /* driver-badge.json in Resources */,
+				A00000030000000000000049 /* trip-receipt.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

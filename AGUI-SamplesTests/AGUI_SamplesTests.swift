@@ -648,6 +648,90 @@ final class AGUI_SamplesTests: XCTestCase {
         XCTAssertNotNil(feedbackVal.objectValue?["totalPaidText"]?.stringValue)
     }
 
+    // MARK: - Clean-Room CityCab v0.4 + Cloud Run Fixtures Test
+
+    @MainActor
+    func testCleanRoomTaxiV04DecodesResolvesExternalBlocksAndZeroUnknowns() async throws {
+        let testBundle = Bundle(for: AGUI_SamplesTests.self)
+        func loadFixture(_ name: String) throws -> Data {
+            let url = try XCTUnwrap(
+                testBundle.url(forResource: name, withExtension: "json"),
+                "Missing \(name).json in AGUI-SamplesTests bundle"
+            )
+            return try Data(contentsOf: url)
+        }
+
+        let appData = try loadFixture("taxi-v04-app")
+        let themeData = try loadFixture("taxi-theme")
+        let macrosData = try loadFixture("taxi-macros")
+        let badgeData = try loadFixture("driver-badge")
+        let receiptData = try loadFixture("trip-receipt")
+
+        let doc = try AGUICoder.decode(appData)
+        XCTAssertEqual(doc.schemaVersion, "0.4")
+        XCTAssertTrue(doc.mockServices.isEmpty, "v0.4 Cloud Run Taxi app must have zero client mockServices")
+        XCTAssertEqual(doc.permissions.map(\.type), [.locationWhenInUse])
+        XCTAssertEqual(doc.imports.count, 3)
+        XCTAssertEqual(doc.prefetch.count, 1)
+        assertZeroUnknowns(in: doc, fileName: "taxi-v04-app.json")
+
+        // Verify standalone block decoding
+        let themeBlock = try AGUIBlockPayload.decode(from: themeData, expectedKind: .styles, blockId: "taxi-theme")
+        if case .styles(let styleMap) = themeBlock {
+            XCTAssertFalse(styleMap.isEmpty)
+        } else {
+            XCTFail("Expected styles block payload")
+        }
+        let macrosBlock = try AGUIBlockPayload.decode(from: macrosData, expectedKind: .actions, blockId: "taxi-macros")
+        if case .actions(let actionMap) = macrosBlock {
+            XCTAssertFalse(actionMap.isEmpty)
+        } else {
+            XCTFail("Expected actions block payload")
+        }
+        _ = try AGUIBlockPayload.decode(from: badgeData, expectedKind: .node, blockId: "driver-badge")
+        _ = try AGUIBlockPayload.decode(from: receiptData, expectedKind: .screen, blockId: "trip-receipt")
+
+        // Verify AGUIBlockResolver populates AGUIBlockCache for imports + prefetch and serves 0-network cache hits
+        let fixtureMap: [String: Data] = [
+            "taxi-theme.json": themeData,
+            "taxi-macros.json": macrosData,
+            "driver-badge.json": badgeData,
+            "trip-receipt.json": receiptData
+        ]
+        let mockNet = SamplesURLMapNetworkController(fixturesByFilename: fixtureMap)
+        let cache = AGUIBlockCache(directoryURL: nil)
+        let resolver = AGUIBlockResolver(cache: cache)
+
+        let importResult = await resolver.resolveAll(doc.imports, networkController: mockNet)
+        XCTAssertTrue(importResult.errors.isEmpty, "Import errors: \(importResult.errors)")
+        XCTAssertFalse(importResult.resolved.styles.isEmpty)
+        XCTAssertFalse(importResult.resolved.actions.isEmpty)
+        XCTAssertNotNil(importResult.resolved.blocks["driver-badge"])
+
+        let prefetchResult = await resolver.resolveAll(doc.prefetch, networkController: mockNet)
+        XCTAssertTrue(prefetchResult.errors.isEmpty, "Prefetch errors: \(prefetchResult.errors)")
+        XCTAssertNotNil(prefetchResult.resolved.screens["trip-receipt"])
+        XCTAssertEqual(mockNet.requestCount, 4)
+
+        // Second resolution should hit immutable cache with 0 additional network calls
+        let warmImportResult = await resolver.resolveAll(doc.imports, networkController: mockNet)
+        let warmPrefetchResult = await resolver.resolveAll(doc.prefetch, networkController: mockNet)
+        XCTAssertTrue(warmImportResult.errors.isEmpty)
+        XCTAssertTrue(warmPrefetchResult.errors.isEmpty)
+        XCTAssertEqual(mockNet.requestCount, 4)
+
+        let headerTokens = try XCTUnwrap(cache.cachedBlocksHeaderValue())
+        XCTAssertTrue(headerTokens.contains("taxi-theme@1"))
+        XCTAssertTrue(headerTokens.contains("trip-receipt@1"))
+
+        // Merge resolved blocks into the document and verify zero unknowns across merged screens/blocks/actions
+        var merged = doc.applyingResolvedBlocks(importResult.resolved)
+        merged = merged.applyingResolvedBlocks(prefetchResult.resolved)
+        XCTAssertNotNil(merged.screens["trip-receipt"])
+        XCTAssertNotNil(merged.blocks["driver-badge"])
+        assertZeroUnknowns(in: merged, fileName: "taxi-v04-app+blocks")
+    }
+
     private func assertZeroUnknowns(in document: AGUIDocument, fileName: String) {
         func checkActions(_ actions: [AGUIAction]) {
             for action in actions {
@@ -659,6 +743,16 @@ final class AGUI_SamplesTests: XCTestCase {
                 case .httpRequest(_, _, _, _, _, _, _, _, _, _, _, let onSuccess, let onError):
                     if let onSuccess { checkActions(onSuccess) }
                     if let onError { checkActions(onError) }
+                case .callback(_, _, _, _, _, _, _, _, _, _, let onSuccess, let onError):
+                    if let onSuccess { checkActions(onSuccess) }
+                    if let onError { checkActions(onError) }
+                case .alert(_, _, let buttons):
+                    if let buttons {
+                        for btn in buttons { checkActions(btn.actions) }
+                    }
+                case .confirm(_, _, _, _, _, let onConfirm, let onCancel):
+                    checkActions(onConfirm)
+                    if let onCancel { checkActions(onCancel) }
                 case .requestPermission(_, _, let onGranted, let onDenied):
                     if let onGranted { checkActions(onGranted) }
                     if let onDenied { checkActions(onDenied) }
@@ -728,7 +822,14 @@ final class AGUI_SamplesTests: XCTestCase {
 
         checkNode(document.root)
         checkBindings(document.bindings)
+        for (_, blockNode) in document.blocks {
+            checkNode(blockNode)
+        }
+        for (_, macroActions) in document.actions {
+            checkActions(macroActions)
+        }
         if let lc = document.lifecycle {
+            checkActions(lc.onMount)
             checkActions(lc.willActivate)
             checkActions(lc.willDeactivate)
         }
@@ -736,10 +837,34 @@ final class AGUI_SamplesTests: XCTestCase {
             checkNode(screen.root)
             checkBindings(screen.bindings)
             if let lc = screen.lifecycle {
+                checkActions(lc.onMount)
                 checkActions(lc.willActivate)
                 checkActions(lc.willDeactivate)
             }
         }
+    }
+}
+
+private final class SamplesURLMapNetworkController: AGUINetworkControlling, @unchecked Sendable {
+    private let lock = NSLock()
+    private let fixturesByFilename: [String: Data]
+    private var count = 0
+
+    init(fixturesByFilename: [String: Data]) {
+        self.fixturesByFilename = fixturesByFilename
+    }
+
+    var requestCount: Int {
+        lock.withLock { count }
+    }
+
+    func send(_ request: AGUINetworkRequest) async throws -> AGUINetworkResponse {
+        lock.withLock { count += 1 }
+        guard let url = URL(string: request.url),
+              let data = fixturesByFilename[url.lastPathComponent] else {
+            throw AGUINetworkError.invalidResponse
+        }
+        return AGUINetworkResponse(data: data, statusCode: 200, headers: ["ETag": "\"fixture-\(url.lastPathComponent)\""])
     }
 }
 

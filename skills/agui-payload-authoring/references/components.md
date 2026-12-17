@@ -1,4 +1,4 @@
-# AGUI v0.3 Component Reference
+# AGUI v0.4 Component Reference
 
 All nodes (`AGUINode`) share these universal properties:
 
@@ -6,13 +6,14 @@ All nodes (`AGUINode`) share these universal properties:
 | :--- | :--- | :--- |
 | `type` | `string` (required) | Component type token (exact case). |
 | `id` | `string` | Optional stable identifier. |
-| `style` | `string` | Single named style from `document.styles` / `screen.styles`. |
+| `style` | `string` | Single named style from `document.styles` / `screen.styles` / imported style blocks. |
 | `styles` | `string[]` | Ordered list of named styles merged left-to-right. |
 | `inlineStyle` | `AGUIStyle` | Highest-precedence static style overrides. |
 | `styleWhen` | `AGUIConditionalStyle[]` | Array of `{ condition, style?, styles?, inlineStyle? }` merged in order whenever `condition` evaluates truthy (supports `!key`, dot-paths, `$app.*`, `$item.*`). |
 | `visibleWhen` | `string` | State/scope path (optional `!` negation). Node is omitted when falsy. |
 | `disabledWhen` | `string` | State/scope path (optional `!` negation). Disables interaction when truthy. |
-| `onTap` | `AGUIAction \| AGUIAction[]` | Makes any node (containers, cards, text, images) tappable. |
+| `onTap` | `AGUIAction \| AGUIAction[]` | Makes any node (containers, cards, text, images) tappable. Automatically dismisses the keyboard. |
+| `onRefresh` | `AGUIAction \| AGUIAction[]` | Native SwiftUI `.refreshable` pull-to-refresh gesture (use on `scroll` and `list`/`table`). Awaits async actions such as `callback` or `httpRequest`. |
 | `longPressTooltip` | `{ title?: string, actions: AGUIMenuAction[] }` | Opens an anchored popover with quick actions on long press. Each action: `{ label, systemImage?, role?, action?, actions? }`. |
 | `contextMenu` | `AGUIMenuAction[]` | Native long-press system context menu actions. |
 | `matchedGeometryId` | `string` (alias `transitionId`) | Shared hero geometry identifier for smooth morphs across states or `presentation: "overlay"` screens. |
@@ -220,3 +221,48 @@ Two-way numeric range slider (`SwiftUI.Slider`).
 - `max` (`number`, default `100`)
 - `step` (`number`, optional)
 - `label` (`string`, optional)
+
+---
+
+## 7. v0.4 Modular, Navigation & Zero-Wait Components
+
+### `tabs` (alias `tabView`)
+Native `SwiftUI.TabView` container for top-level multi-tab apps. Each tab can render an embedded `screenId`, a remote `url` (with 0ms `shell` / `cacheBlockId`), or an inline `node`.
+- `selectionBind` (`string`, optional): State key (or `$app.<key>`) bound to the active tab `id`.
+- `tabs` (`AGUITabItem[]`, required, non-empty): Each tab item supports:
+  - `id` (`string`, required): Unique tab identifier.
+  - `title` (`string`, required): Tab bar title.
+  - `systemImage` (`string`, optional): SF Symbol icon name.
+  - `badge` (`string`, optional): Static badge text (supports `{{...}}` interpolation).
+  - `badgeBind` (`string`, optional): State path for dynamic badge text.
+  - One of:
+    - `screenId` (`string`): Embedded or imported/prefetched screen ID.
+    - `url` (`string`): Remote endpoint returning `AGUIDocument`, `AGUIScreen`, or `AGUIServerResponse` (supports `method`, `headers`, `shell`, `cacheBlockId`).
+    - `node` (`AGUINode`): Inline node tree.
+  - `data` (`AGUINavigationData`, optional): Input payload passed into the tab's `$input`.
+
+### `blockRef` (alias `componentRef`)
+Instantiates a reusable `AGUINode` defined in `document.blocks` or imported/prefetched via a `kind: "node"` external block, binding `props` into `$props.*`. Guards automatically against recursive cycles.
+- `ref` (`string`, required): Block ID (supports `{{...}}` interpolation).
+- `props` (`object`, optional): Key-value dictionary interpolated at render time and exposed inside the referenced block as `{{$props.<key>}}`.
+- `fallback` (`AGUINode`, optional): Fallback node (e.g. `skeleton`) rendered if the block is not yet resolved.
+
+### `skeleton` (alias `shimmer`)
+Native animated shimmer placeholder used inside 0ms `shell` views, `remoteSlot`, and `blockRef.fallback`.
+- `shape` (`"rect" | "rectangle" | "roundedRectangle" | "capsule" | "circle" | "text" | "lines"`, default `"rect"`)
+- `lines` (`integer >= 1`, optional): Number of shimmer text bars when `shape` is `"text"`/`"lines"`.
+- `lineSpacing` (`number >= 0`, optional): Vertical spacing between shimmer text lines.
+- `width` (`number >= 0`, optional)
+- `height` (`number >= 0`, optional)
+- `cornerRadius` (`number >= 0`, optional)
+
+### `remoteSlot` (or `screenSlot` with `url`)
+Embedded region that fetches and renders a remote screen, fragment, or `AGUIServerResponse` inline inside a parent screen while showing a 0ms `cacheBlockId` or `shell` immediately. Note: when updating a `screenSlot` from a server `AGUIServerResponse.slots` map, the map key matches the `screenSlot` node's `id` property (overriding `screenId`/`screenIdBind` until cleared).
+- `url` (`string`, required): Remote URL (supports `{{...}}` interpolation).
+- `method` (`AGUIHTTPMethod`, optional, default `"GET"`).
+- `headers` (`object`, optional).
+- `data` (`AGUINavigationData`, optional): Passed as `$input` to the `shell` and as query/body params to the endpoint.
+- `shell` (`AGUIShellSpecification`, optional): `screenId` string, `{ "screenId": "..." }`, or inline `AGUINode` (e.g. `skeleton` layout) rendered at 0ms while loading.
+- `cacheBlockId` (`string`, optional): Cached screen block ID rendered immediately if warm and auto-populated on response.
+
+> **Keyboard UX Note:** `scroll` and `list` automatically apply `.scrollDismissesKeyboard(.interactively)`, and tapping `button`, `onTap`, `onItemTap`, `tabs`, or submitting `textField` automatically dismisses the iOS keyboard (alongside an iOS keyboard toolbar **Done** button).

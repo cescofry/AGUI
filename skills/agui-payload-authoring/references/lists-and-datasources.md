@@ -1,4 +1,4 @@
-# AGUI v0.3 Lists, Cache-Backed DataSources & Row Interactions Reference
+# AGUI v0.4 Lists, Cache-Backed DataSources & Row Interactions Reference
 
 Use `list` (alias `table`) whenever rendering dynamic collections, searchable directories, selectable options, or rows with swipe/long-press actions.
 

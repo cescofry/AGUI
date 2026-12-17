@@ -15,7 +15,7 @@ public enum AGUIKeyboard {
         #if canImport(UIKit)
         if Thread.isMainThread {
             MainActor.assumeIsolated {
-                UIApplication.shared.sendAction(
+                _ = UIApplication.shared.sendAction(
                     #selector(UIResponder.resignFirstResponder),
                     to: nil,
                     from: nil,

@@ -1,0 +1,71 @@
+{
+  "kind": "node",
+  "id": "driver-badge",
+  "version": "1",
+  "node": {
+    "type": "hstack",
+    "spacing": 12,
+    "alignment": "center",
+    "style": "card",
+    "children": [
+      {
+        "type": "zstack",
+        "style": "driverAvatar",
+        "children": [
+          {
+            "type": "image",
+            "systemName": "person.fill",
+            "inlineStyle": {
+              "font": "headline",
+              "foregroundColor": "#FFD400"
+            }
+          }
+        ]
+      },
+      {
+        "type": "vstack",
+        "alignment": "leading",
+        "spacing": 3,
+        "children": [
+          {
+            "type": "hstack",
+            "spacing": 6,
+            "children": [
+              {
+                "type": "text",
+                "text": "{{$props.driverName}}",
+                "style": "rowTitle",
+                "lineLimit": 1
+              },
+              {
+                "type": "text",
+                "text": "{{$props.driverRating}} ★",
+                "style": "categoryBadge"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": "{{$props.vehicleModel}} • {{$props.vehiclePlate}}",
+            "style": "rowSubtitle",
+            "lineLimit": 1
+          },
+          {
+            "type": "text",
+            "text": "{{$props.statusLabel}}",
+            "style": "captionMuted",
+            "lineLimit": 1
+          }
+        ]
+      },
+      {
+        "type": "spacer"
+      },
+      {
+        "type": "text",
+        "text": "{{$props.etaText}}",
+        "style": "etaBadge"
+      }
+    ]
+  }
+}

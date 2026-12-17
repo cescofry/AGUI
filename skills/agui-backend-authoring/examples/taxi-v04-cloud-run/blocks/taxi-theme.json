@@ -1,0 +1,196 @@
+{
+  "kind": "styles",
+  "id": "taxi-theme",
+  "version": "1",
+  "styles": {
+    "brandTitle": {
+      "font": "headline",
+      "fontWeight": "bold",
+      "foregroundColor": "#111827"
+    },
+    "stageTitle": {
+      "font": "title2",
+      "fontWeight": "bold",
+      "foregroundColor": "primary"
+    },
+    "sectionHeader": {
+      "font": "subheadline",
+      "fontWeight": "semibold",
+      "foregroundColor": "secondary"
+    },
+    "rowTitle": {
+      "font": "headline",
+      "fontWeight": "semibold",
+      "foregroundColor": "primary"
+    },
+    "rowSubtitle": {
+      "font": "caption",
+      "foregroundColor": "secondary"
+    },
+    "bodyMuted": {
+      "font": "subheadline",
+      "foregroundColor": "secondary"
+    },
+    "captionMuted": {
+      "font": "caption2",
+      "foregroundColor": "secondary"
+    },
+    "priceText": {
+      "font": "headline",
+      "fontWeight": "bold",
+      "foregroundColor": "primary"
+    },
+    "totalPriceText": {
+      "font": "title2",
+      "fontWeight": "bold",
+      "foregroundColor": "primary"
+    },
+    "etaBadge": {
+      "font": "caption",
+      "fontWeight": "bold",
+      "foregroundColor": "#111827",
+      "backgroundColor": "#FFD400",
+      "padding": {
+        "top": 5,
+        "leading": 10,
+        "bottom": 5,
+        "trailing": 10
+      },
+      "clipShape": "capsule"
+    },
+    "categoryBadge": {
+      "font": "caption2",
+      "fontWeight": "medium",
+      "foregroundColor": "secondary",
+      "backgroundColor": "tertiarySystemBackground",
+      "padding": {
+        "top": 4,
+        "leading": 8,
+        "bottom": 4,
+        "trailing": 8
+      },
+      "clipShape": "capsule"
+    },
+    "card": {
+      "backgroundColor": "secondarySystemBackground",
+      "padding": 12,
+      "cornerRadius": 14,
+      "borderColor": "#00000014",
+      "borderWidth": 1
+    },
+    "cardSelected": {
+      "backgroundColor": "secondarySystemBackground",
+      "padding": 12,
+      "cornerRadius": 14,
+      "borderColor": "#111827",
+      "borderWidth": 2
+    },
+    "receiptCard": {
+      "backgroundColor": "secondarySystemBackground",
+      "padding": 16,
+      "cornerRadius": 16,
+      "borderColor": "#00000014",
+      "borderWidth": 1
+    },
+    "searchBar": {
+      "backgroundColor": "secondarySystemBackground",
+      "padding": {
+        "top": 10,
+        "leading": 12,
+        "bottom": 10,
+        "trailing": 12
+      },
+      "cornerRadius": 12,
+      "borderColor": "#0000001A",
+      "borderWidth": 1
+    },
+    "chip": {
+      "font": "caption",
+      "fontWeight": "semibold",
+      "foregroundColor": "primary",
+      "backgroundColor": "secondarySystemBackground",
+      "padding": {
+        "top": 7,
+        "leading": 12,
+        "bottom": 7,
+        "trailing": 12
+      },
+      "clipShape": "capsule",
+      "borderColor": "#00000018",
+      "borderWidth": 1
+    },
+    "chipActive": {
+      "font": "caption",
+      "fontWeight": "bold",
+      "foregroundColor": "#111827",
+      "backgroundColor": "#FFD400",
+      "padding": {
+        "top": 7,
+        "leading": 12,
+        "bottom": 7,
+        "trailing": 12
+      },
+      "clipShape": "capsule",
+      "borderColor": "#111827",
+      "borderWidth": 1
+    },
+    "floatingPill": {
+      "backgroundColor": "systemBackground",
+      "padding": {
+        "top": 8,
+        "leading": 14,
+        "bottom": 8,
+        "trailing": 14
+      },
+      "clipShape": "capsule",
+      "shadow": {
+        "color": "#00000026",
+        "radius": 10,
+        "x": 0,
+        "y": 4
+      }
+    },
+    "iconTile": {
+      "foregroundColor": "#111827",
+      "backgroundColor": "#FFD400",
+      "width": 36,
+      "height": 36,
+      "cornerRadius": 10
+    },
+    "driverAvatar": {
+      "foregroundColor": "#FFD400",
+      "backgroundColor": "#111827",
+      "width": 44,
+      "height": 44,
+      "clipShape": "circle"
+    },
+    "primaryButton": {
+      "font": "headline",
+      "fontWeight": "bold",
+      "foregroundColor": "#FFD400",
+      "backgroundColor": "#111827",
+      "padding": {
+        "top": 14,
+        "leading": 16,
+        "bottom": 14,
+        "trailing": 16
+      },
+      "cornerRadius": 14,
+      "maxWidth": "infinity",
+      "buttonStyle": "plain"
+    },
+    "secondaryButton": {
+      "font": "subheadline",
+      "fontWeight": "semibold",
+      "maxWidth": "infinity",
+      "buttonStyle": "bordered"
+    },
+    "destructiveButton": {
+      "font": "subheadline",
+      "fontWeight": "semibold",
+      "foregroundColor": "red",
+      "maxWidth": "infinity",
+      "buttonStyle": "bordered"
+    }
+  }
+}

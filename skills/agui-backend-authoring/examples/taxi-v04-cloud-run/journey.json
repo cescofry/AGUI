@@ -1,0 +1,363 @@
+{
+  "bootPath": "/app",
+  "steps": [
+    {
+      "name": "health-check",
+      "method": "GET",
+      "path": "/health",
+      "validateAs": "json",
+      "assertEquals": {
+        "ok": true
+      }
+    },
+    {
+      "name": "search-places-airport",
+      "method": "GET",
+      "path": "/api/places/search?q=airport",
+      "validateAs": "json",
+      "assertMinLength": {
+        "items": 1
+      },
+      "assertEquals": {
+        "items.0.id": "sfo_t2"
+      },
+      "save": {
+        "destId": "items.0.id",
+        "destName": "items.0.name",
+        "destAddress": "items.0.address",
+        "destLat": "items.0.latitude",
+        "destLng": "items.0.longitude"
+      }
+    },
+    {
+      "name": "quote-ride-sfo",
+      "path": "/callbacks/quote",
+      "callback": {
+        "event": "ride.quote",
+        "screenId": "home_stage",
+        "payload": {
+          "destinationId": "{{saved.destId}}",
+          "destinationName": "{{saved.destName}}",
+          "destinationAddress": "{{saved.destAddress}}",
+          "destinationLat": "{{saved.destLat}}",
+          "destinationLng": "{{saved.destLng}}"
+        },
+        "appState": {
+          "pickupId": "union_sq",
+          "pickupName": "Union Square",
+          "pickupAddress": "333 Post St, San Francisco",
+          "pickupLat": 37.7879,
+          "pickupLng": -122.4074,
+          "selectedTierId": "comfort"
+        }
+      },
+      "assertEquals": {
+        "aguiResponse": "0.4",
+        "appState.activeStage": "quote_stage",
+        "appState.selectedTierId": "comfort"
+      },
+      "assertMinLength": {
+        "appState.quoteTiers": 3,
+        "appState.mapMarkers": 2,
+        "appState.mapPolylines": 1
+      }
+    },
+    {
+      "name": "book-ride-1",
+      "path": "/callbacks/book",
+      "headers": {
+        "Idempotency-Key": "citycab-journey-book-1"
+      },
+      "callback": {
+        "event": "ride.book",
+        "screenId": "quote_stage",
+        "payload": {},
+        "appState": {
+          "pickupId": "union_sq",
+          "pickupName": "Union Square",
+          "pickupAddress": "333 Post St, San Francisco",
+          "pickupLat": 37.7879,
+          "pickupLng": -122.4074,
+          "destinationId": "{{saved.destId}}",
+          "destinationName": "{{saved.destName}}",
+          "destinationAddress": "{{saved.destAddress}}",
+          "destinationLat": "{{saved.destLat}}",
+          "destinationLng": "{{saved.destLng}}",
+          "selectedTierId": "comfort",
+          "riderName": "Alex",
+          "paymentMethod": "Apple Pay"
+        }
+      },
+      "save": {
+        "rideId": "appState.activeRideId"
+      },
+      "assertPresent": [
+        "appState.activeRideId",
+        "refresh.endpoint",
+        "prefetch.0.id"
+      ],
+      "assertEquals": {
+        "appState.activeStage": "tracking_stage",
+        "appState.rideStatus": "confirmed",
+        "refresh.interval": 3,
+        "actions.0.type": "toast",
+        "prefetch.0.id": "trip-receipt"
+      }
+    },
+    {
+      "name": "book-ride-1-idempotent-retry",
+      "path": "/callbacks/book",
+      "headers": {
+        "Idempotency-Key": "citycab-journey-book-1"
+      },
+      "callback": {
+        "event": "ride.book",
+        "screenId": "quote_stage",
+        "payload": {},
+        "appState": {
+          "pickupId": "union_sq",
+          "destinationId": "{{saved.destId}}",
+          "selectedTierId": "comfort"
+        }
+      },
+      "assertEquals": {
+        "appState.activeRideId": "{{saved.rideId}}"
+      }
+    },
+    {
+      "name": "poll-1-assigned",
+      "path": "/callbacks/ride-status",
+      "callback": {
+        "event": "ride.poll",
+        "screenId": "tracking_stage",
+        "appState": {
+          "activeRideId": "{{saved.rideId}}"
+        }
+      },
+      "assertEquals": {
+        "state.rideStatus": "assigned",
+        "appState.rideStatus": "assigned",
+        "refresh.interval": 3
+      },
+      "assertMinLength": {
+        "appState.mapMarkers": 3
+      }
+    },
+    {
+      "name": "poll-2-en-route",
+      "path": "/callbacks/ride-status",
+      "callback": {
+        "event": "ride.poll",
+        "screenId": "tracking_stage",
+        "appState": {
+          "activeRideId": "{{saved.rideId}}"
+        }
+      },
+      "assertEquals": {
+        "state.rideStatus": "en_route",
+        "appState.rideStatus": "en_route",
+        "refresh.interval": 3
+      }
+    },
+    {
+      "name": "poll-3-arriving-fast-cadence",
+      "path": "/callbacks/ride-status",
+      "callback": {
+        "event": "ride.poll",
+        "screenId": "tracking_stage",
+        "appState": {
+          "activeRideId": "{{saved.rideId}}"
+        }
+      },
+      "assertEquals": {
+        "state.rideStatus": "arriving",
+        "appState.rideStatus": "arriving",
+        "refresh.interval": 1.5
+      }
+    },
+    {
+      "name": "poll-4-arrived",
+      "path": "/callbacks/ride-status",
+      "callback": {
+        "event": "ride.poll",
+        "screenId": "tracking_stage",
+        "appState": {
+          "activeRideId": "{{saved.rideId}}"
+        }
+      },
+      "assertEquals": {
+        "state.rideStatus": "arrived",
+        "appState.rideStatus": "arrived",
+        "refresh.interval": 2,
+        "actions.0.type": "toast"
+      }
+    },
+    {
+      "name": "poll-5-in-trip",
+      "path": "/callbacks/ride-status",
+      "callback": {
+        "event": "ride.poll",
+        "screenId": "tracking_stage",
+        "appState": {
+          "activeRideId": "{{saved.rideId}}"
+        }
+      },
+      "assertEquals": {
+        "state.rideStatus": "in_trip",
+        "appState.rideStatus": "in_trip",
+        "refresh.interval": 2
+      }
+    },
+    {
+      "name": "poll-6-completed-stops-refresh",
+      "path": "/callbacks/ride-status",
+      "callback": {
+        "event": "ride.poll",
+        "screenId": "tracking_stage",
+        "appState": {
+          "activeRideId": "{{saved.rideId}}"
+        }
+      },
+      "assertEquals": {
+        "state.rideStatus": "completed",
+        "appState.rideStatus": "completed",
+        "appState.activeStage": "completed_stage",
+        "appState.rideCompleted": true,
+        "refresh": null,
+        "actions.0.type": "toast"
+      }
+    },
+    {
+      "name": "trip-receipt-warm-cache-template-ref",
+      "method": "GET",
+      "path": "/trips/{{saved.rideId}}",
+      "validateAs": "response",
+      "assertEquals": {
+        "aguiResponse": "0.4",
+        "templateRef": "trip-receipt",
+        "state.rideId": "{{saved.rideId}}",
+        "state.destinationName": "{{saved.destName}}"
+      },
+      "assertAbsent": [
+        "screen"
+      ]
+    },
+    {
+      "name": "trip-receipt-cold-cache-full-screen",
+      "method": "GET",
+      "path": "/trips/{{saved.rideId}}",
+      "headers": {
+        "X-AGUI-Cached-Blocks": ""
+      },
+      "validateAs": "screen",
+      "assertPresent": [
+        "root"
+      ],
+      "assertEquals": {
+        "title": "Trip Receipt",
+        "state.rideId": "{{saved.rideId}}"
+      }
+    },
+    {
+      "name": "rate-and-tip-ride-1",
+      "path": "/callbacks/rate",
+      "callback": {
+        "event": "ride.rate",
+        "screenId": "completed_stage",
+        "payload": {
+          "rating": "5",
+          "tip": "5"
+        },
+        "appState": {
+          "activeRideId": "{{saved.rideId}}",
+          "lastReceiptRideId": "{{saved.rideId}}"
+        }
+      },
+      "assertEquals": {
+        "state.savedRating": 5,
+        "state.savedTip": 5.0,
+        "appState.activeStage": "home_stage",
+        "appState.rideStatus": "idle",
+        "appState.hasHistory": true,
+        "refresh": null,
+        "actions.0.type": "toast"
+      },
+      "assertMinLength": {
+        "appState.tripHistory": 1
+      }
+    },
+    {
+      "name": "trip-receipt-after-rating-and-tip",
+      "method": "GET",
+      "path": "/trips/{{saved.rideId}}",
+      "validateAs": "response",
+      "assertEquals": {
+        "templateRef": "trip-receipt",
+        "state.tipAmount": "$5.00",
+        "state.ratingSummary": "Rated 5★"
+      }
+    },
+    {
+      "name": "quote-ride-2-for-cancel-flow",
+      "path": "/callbacks/quote",
+      "callback": {
+        "event": "ride.quote",
+        "screenId": "home_stage",
+        "payload": {
+          "destinationId": "chase_center"
+        },
+        "appState": {
+          "pickupId": "ferry_bldg",
+          "selectedTierId": "economy"
+        }
+      },
+      "assertEquals": {
+        "appState.activeStage": "quote_stage",
+        "appState.selectedTierId": "economy"
+      }
+    },
+    {
+      "name": "book-ride-2",
+      "path": "/callbacks/book",
+      "callback": {
+        "event": "ride.book",
+        "screenId": "quote_stage",
+        "payload": {},
+        "appState": {
+          "pickupId": "ferry_bldg",
+          "destinationId": "chase_center",
+          "selectedTierId": "economy",
+          "riderName": "Alex",
+          "paymentMethod": "Visa •••• 4242"
+        }
+      },
+      "save": {
+        "ride2Id": "appState.activeRideId"
+      },
+      "assertEquals": {
+        "appState.activeStage": "tracking_stage",
+        "refresh.interval": 3
+      }
+    },
+    {
+      "name": "cancel-ride-2-stops-refresh",
+      "path": "/callbacks/cancel",
+      "callback": {
+        "event": "ride.cancel",
+        "screenId": "tracking_stage",
+        "payload": {},
+        "appState": {
+          "activeRideId": "{{saved.ride2Id}}"
+        }
+      },
+      "assertEquals": {
+        "state.rideStatus": "cancelled",
+        "appState.activeStage": "home_stage",
+        "appState.activeRideId": "",
+        "appState.rideStatus": "idle",
+        "refresh": null,
+        "actions.0.type": "toast"
+      }
+    }
+  ]
+}

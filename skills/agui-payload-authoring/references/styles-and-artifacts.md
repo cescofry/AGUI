@@ -1,4 +1,4 @@
-# AGUI v0.3 Styles & Artifacts Reference
+# AGUI v0.4 Styles & Artifacts Reference
 
 ## 1. Style Resolution & Precedence
 
