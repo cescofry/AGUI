@@ -49,8 +49,10 @@ public struct AGUIActionExecutionContext {
     public var navigation: AGUINavigationController?
     public var networkController: (any AGUINetworkControlling)?
     public var permissionManager: AGUIPermissionManager?
+    public var blockResolver: AGUIBlockResolver?
     public var activationInput: [String: AGUIValue]
     public var scope: AGUIEvaluationScope
+    public var macroDepth: Int
 
     public init(
         document: AGUIDocument? = nil,
@@ -59,8 +61,10 @@ public struct AGUIActionExecutionContext {
         navigation: AGUINavigationController? = nil,
         networkController: (any AGUINetworkControlling)? = nil,
         permissionManager: AGUIPermissionManager? = nil,
+        blockResolver: AGUIBlockResolver? = nil,
         activationInput: [String: AGUIValue] = [:],
-        scope: AGUIEvaluationScope = .empty
+        scope: AGUIEvaluationScope = .empty,
+        macroDepth: Int = 0
     ) {
         self.document = document
         self.sourceURL = sourceURL
@@ -68,8 +72,10 @@ public struct AGUIActionExecutionContext {
         self.navigation = navigation
         self.networkController = networkController
         self.permissionManager = permissionManager
+        self.blockResolver = blockResolver
         self.activationInput = activationInput
         self.scope = scope
+        self.macroDepth = macroDepth
     }
 }
 
@@ -175,7 +181,8 @@ public final class AGUINavigationController {
         fromDocument document: AGUIDocument?,
         store: AGUIStateStore,
         sourceURL: URL?,
-        scope: AGUIEvaluationScope = .empty
+        scope: AGUIEvaluationScope = .empty,
+        blockCache: AGUIBlockCache = .shared
     ) -> AGUINavigationRoute {
         let resolvedInput = data?.resolve(from: store, scope: scope) ?? [:]
         let route = Self.makeRoute(
@@ -184,7 +191,8 @@ public final class AGUINavigationController {
             fromDocument: document,
             store: store,
             sourceURL: sourceURL,
-            scope: scope
+            scope: scope,
+            blockCache: blockCache
         )
 
         switch presentation {
@@ -205,11 +213,21 @@ public final class AGUINavigationController {
         fromDocument document: AGUIDocument?,
         store: AGUIStateStore,
         sourceURL: URL?,
-        scope: AGUIEvaluationScope = .empty
+        scope: AGUIEvaluationScope = .empty,
+        blockCache: AGUIBlockCache = .shared
     ) -> AGUINavigationRoute {
         switch destination {
         case .screen(let screenId, let titleOverride):
             if let screenDoc = document?.makeScreenDocument(screenId: screenId) {
+                let resolvedTitle = titleOverride.map { store.interpolate($0, scope: scope) } ?? screenDoc.title
+                return AGUINavigationRoute(
+                    destination: .document(screenDoc),
+                    title: resolvedTitle,
+                    input: input,
+                    sourceURL: sourceURL
+                )
+            } else if let cachedScreen = blockCache.cachedScreen(id: screenId), let document {
+                let screenDoc = document.makeScreenDocument(screen: cachedScreen, screenId: screenId)
                 let resolvedTitle = titleOverride.map { store.interpolate($0, scope: scope) } ?? screenDoc.title
                 return AGUINavigationRoute(
                     destination: .document(screenDoc),

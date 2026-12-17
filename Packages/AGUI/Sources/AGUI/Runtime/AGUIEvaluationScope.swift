@@ -18,6 +18,16 @@ public struct AGUIEvaluationScope: Equatable, Sendable {
         ])
     }
 
+    public static func props(_ values: [String: AGUIValue]) -> AGUIEvaluationScope {
+        guard !values.isEmpty else { return .empty }
+        return AGUIEvaluationScope(values: ["$props": .object(values)])
+    }
+
+    public static func params(_ values: [String: AGUIValue]) -> AGUIEvaluationScope {
+        guard !values.isEmpty else { return .empty }
+        return AGUIEvaluationScope(values: ["$params": .object(values)])
+    }
+
     public var isEmpty: Bool {
         values.isEmpty
     }

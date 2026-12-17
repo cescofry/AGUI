@@ -142,6 +142,11 @@ public indirect enum AGUINodeKind: Equatable, Sendable {
         progressStyle: AGUIProgressStyleToken?,
         tint: String?
     )
+    case blockRef(
+        ref: String,
+        props: [String: AGUIValue]?,
+        fallback: AGUINode?
+    )
 
     // Forward-compatibility fallback
     case unknown(type: String)
@@ -321,6 +326,11 @@ public struct AGUINode: Codable, Equatable, Sendable {
         case total
         case progressStyle
         case tint
+
+        // BlockRef keys
+        case ref
+        case props
+        case fallback
     }
 
     public init(from decoder: Decoder) throws {
@@ -646,6 +656,12 @@ public struct AGUINode: Codable, Equatable, Sendable {
                 tint: tint
             )
 
+        case "blockRef", "componentRef":
+            let ref = try container.decode(String.self, forKey: .ref)
+            let props = try container.decodeIfPresent([String: AGUIValue].self, forKey: .props)
+            let fallback = try container.decodeIfPresent(AGUINode.self, forKey: .fallback)
+            self.kind = .blockRef(ref: ref, props: props, fallback: fallback)
+
         default:
             self.kind = .unknown(type: rawType)
         }
@@ -919,6 +935,12 @@ public struct AGUINode: Codable, Equatable, Sendable {
             try container.encodeIfPresent(progressStyle, forKey: .progressStyle)
             try container.encodeIfPresent(tint, forKey: .tint)
 
+        case .blockRef(let ref, let props, let fallback):
+            try container.encode("blockRef", forKey: .type)
+            try container.encode(ref, forKey: .ref)
+            try container.encodeIfPresent(props, forKey: .props)
+            try container.encodeIfPresent(fallback, forKey: .fallback)
+
         case .unknown(let type):
             try container.encode(type, forKey: .type)
         }
@@ -952,6 +974,8 @@ public struct AGUINode: Codable, Equatable, Sendable {
             for child in children {
                 child.collectMatchedGeometryIDs(into: &ids)
             }
+        case .blockRef(_, _, let fallback):
+            fallback?.collectMatchedGeometryIDs(into: &ids)
         default:
             break
         }

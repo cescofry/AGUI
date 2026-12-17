@@ -8,6 +8,7 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
     public let activationInput: [String: AGUIValue]
     public let networkController: any AGUINetworkControlling
     public let permissionManager: AGUIPermissionManager
+    public let blockResolver: AGUIBlockResolver
     public let actionRegistry: AGUIActionRegistry?
     public let onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)?
     public let resourceBundle: Bundle
@@ -25,6 +26,7 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
         activationInput: [String: AGUIValue] = [:],
         networkController: any AGUINetworkControlling = AGUINetworkController.shared,
         permissionManager: AGUIPermissionManager = .shared,
+        blockResolver: AGUIBlockResolver = AGUIBlockResolver(),
         actionRegistry: AGUIActionRegistry? = nil,
         onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)? = nil,
         resourceBundle: Bundle = .main,
@@ -36,6 +38,7 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
         self.activationInput = activationInput
         self.networkController = networkController
         self.permissionManager = permissionManager
+        self.blockResolver = blockResolver
         self.actionRegistry = actionRegistry
         self.onJavaScriptLog = onJavaScriptLog
         self.resourceBundle = resourceBundle
@@ -83,6 +86,7 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
                     navigationController: navigationController,
                     networkController: effectiveNetworkController,
                     permissionManager: permissionManager,
+                    blockResolver: blockResolver,
                     actionRegistry: actionRegistry,
                     onJavaScriptLog: onJavaScriptLog,
                     resourceBundle: resourceBundle
@@ -111,6 +115,7 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
                         navigationController: navigationController,
                         networkController: effectiveNetworkController,
                         permissionManager: permissionManager,
+                        blockResolver: blockResolver,
                         actionRegistry: actionRegistry,
                         onJavaScriptLog: onJavaScriptLog,
                         resourceBundle: resourceBundle
@@ -142,6 +147,7 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
                         navigationController: navigationController,
                         networkController: effectiveNetworkController,
                         permissionManager: permissionManager,
+                        blockResolver: blockResolver,
                         actionRegistry: actionRegistry,
                         onJavaScriptLog: onJavaScriptLog,
                         resourceBundle: resourceBundle
@@ -161,6 +167,7 @@ public struct AGUINavigationContainer<RootAccessory: View>: View {
                 parentController: navigationController,
                 networkController: effectiveNetworkController,
                 permissionManager: permissionManager,
+                blockResolver: blockResolver,
                 actionRegistry: actionRegistry,
                 onJavaScriptLog: onJavaScriptLog,
                 resourceBundle: resourceBundle
@@ -203,6 +210,7 @@ public extension AGUINavigationContainer where RootAccessory == EmptyView {
         activationInput: [String: AGUIValue] = [:],
         networkController: any AGUINetworkControlling = AGUINetworkController.shared,
         permissionManager: AGUIPermissionManager = .shared,
+        blockResolver: AGUIBlockResolver = AGUIBlockResolver(),
         actionRegistry: AGUIActionRegistry? = nil,
         onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)? = nil,
         resourceBundle: Bundle = .main,
@@ -214,6 +222,7 @@ public extension AGUINavigationContainer where RootAccessory == EmptyView {
             activationInput: activationInput,
             networkController: networkController,
             permissionManager: permissionManager,
+            blockResolver: blockResolver,
             actionRegistry: actionRegistry,
             onJavaScriptLog: onJavaScriptLog,
             resourceBundle: resourceBundle,
@@ -233,6 +242,7 @@ struct AGUIScreenView: View {
     let navigationController: AGUINavigationController
     let networkController: any AGUINetworkControlling
     let permissionManager: AGUIPermissionManager
+    let blockResolver: AGUIBlockResolver
     let actionRegistry: AGUIActionRegistry?
     let onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)?
     let resourceBundle: Bundle
@@ -247,6 +257,7 @@ struct AGUIScreenView: View {
             navigationController: navigationController,
             networkController: networkController,
             permissionManager: permissionManager,
+            blockResolver: blockResolver,
             actionRegistry: actionRegistry,
             onJavaScriptLog: onJavaScriptLog,
             resourceBundle: resourceBundle
@@ -261,6 +272,7 @@ private struct AGUIRouteDestinationView: View {
     let navigationController: AGUINavigationController
     let networkController: any AGUINetworkControlling
     let permissionManager: AGUIPermissionManager
+    let blockResolver: AGUIBlockResolver
     let actionRegistry: AGUIActionRegistry?
     let onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)?
     let resourceBundle: Bundle
@@ -277,6 +289,7 @@ private struct AGUIRouteDestinationView: View {
                 navigationController: navigationController,
                 networkController: networkController,
                 permissionManager: permissionManager,
+                blockResolver: blockResolver,
                 actionRegistry: actionRegistry,
                 onJavaScriptLog: onJavaScriptLog,
                 resourceBundle: resourceBundle
@@ -291,6 +304,7 @@ private struct AGUIRouteDestinationView: View {
                 navigationController: navigationController,
                 networkController: networkController,
                 permissionManager: permissionManager,
+                blockResolver: blockResolver,
                 actionRegistry: actionRegistry,
                 onJavaScriptLog: onJavaScriptLog,
                 resourceBundle: resourceBundle
@@ -330,6 +344,7 @@ private struct AGUIModalHostView: View {
     let appState: AGUIAppStateStore
     let networkController: any AGUINetworkControlling
     let permissionManager: AGUIPermissionManager
+    let blockResolver: AGUIBlockResolver
     let actionRegistry: AGUIActionRegistry?
     let onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)?
     let resourceBundle: Bundle
@@ -342,6 +357,7 @@ private struct AGUIModalHostView: View {
         parentController: AGUINavigationController,
         networkController: any AGUINetworkControlling,
         permissionManager: AGUIPermissionManager,
+        blockResolver: AGUIBlockResolver = AGUIBlockResolver(),
         actionRegistry: AGUIActionRegistry?,
         onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)?,
         resourceBundle: Bundle
@@ -350,6 +366,7 @@ private struct AGUIModalHostView: View {
         self.appState = appState
         self.networkController = networkController
         self.permissionManager = permissionManager
+        self.blockResolver = blockResolver
         self.actionRegistry = actionRegistry
         self.onJavaScriptLog = onJavaScriptLog
         self.resourceBundle = resourceBundle
@@ -366,6 +383,7 @@ private struct AGUIModalHostView: View {
                 navigationController: modalController,
                 networkController: networkController,
                 permissionManager: permissionManager,
+                blockResolver: blockResolver,
                 actionRegistry: actionRegistry,
                 onJavaScriptLog: onJavaScriptLog,
                 resourceBundle: resourceBundle
@@ -384,6 +402,7 @@ private struct AGUIModalHostView: View {
                     navigationController: modalController,
                     networkController: networkController,
                     permissionManager: permissionManager,
+                    blockResolver: blockResolver,
                     actionRegistry: actionRegistry,
                     onJavaScriptLog: onJavaScriptLog,
                     resourceBundle: resourceBundle
@@ -397,6 +416,7 @@ private struct AGUIModalHostView: View {
                 parentController: modalController,
                 networkController: networkController,
                 permissionManager: permissionManager,
+                blockResolver: blockResolver,
                 actionRegistry: actionRegistry,
                 onJavaScriptLog: onJavaScriptLog,
                 resourceBundle: resourceBundle

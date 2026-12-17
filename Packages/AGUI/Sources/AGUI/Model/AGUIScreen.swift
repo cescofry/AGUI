@@ -66,6 +66,10 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
     public var state: [String: AGUIValue]
     public var styles: [String: AGUIStyle]
     public var artifacts: [String: AGUIArtifact]
+    public var blocks: [String: AGUINode]
+    public var actions: [String: [AGUIAction]]
+    public var imports: [AGUIBlockReference]
+    public var prefetch: [AGUIBlockReference]
     public var lifecycle: AGUILifecycle?
     public var bindings: [AGUIBinding]
     public var root: AGUINode
@@ -77,6 +81,10 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
         state: [String: AGUIValue] = [:],
         styles: [String: AGUIStyle] = [:],
         artifacts: [String: AGUIArtifact] = [:],
+        blocks: [String: AGUINode] = [:],
+        actions: [String: [AGUIAction]] = [:],
+        imports: [AGUIBlockReference] = [],
+        prefetch: [AGUIBlockReference] = [],
         lifecycle: AGUILifecycle? = nil,
         bindings: [AGUIBinding] = [],
         root: AGUINode
@@ -87,6 +95,10 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
         self.state = state
         self.styles = styles
         self.artifacts = artifacts
+        self.blocks = blocks
+        self.actions = actions
+        self.imports = imports
+        self.prefetch = prefetch
         self.lifecycle = lifecycle
         self.bindings = bindings
         self.root = root
@@ -99,6 +111,10 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
         case state
         case styles
         case artifacts
+        case blocks
+        case actions
+        case imports
+        case prefetch
         case lifecycle
         case bindings
         case root
@@ -115,6 +131,10 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
         self.state = try container.decodeIfPresent([String: AGUIValue].self, forKey: .state) ?? [:]
         self.styles = try container.decodeIfPresent([String: AGUIStyle].self, forKey: .styles) ?? [:]
         self.artifacts = try container.decodeIfPresent([String: AGUIArtifact].self, forKey: .artifacts) ?? [:]
+        self.blocks = try container.decodeIfPresent([String: AGUINode].self, forKey: .blocks) ?? [:]
+        self.actions = try container.decodeIfPresent(AGUINamedActionMap.self, forKey: .actions)?.map ?? [:]
+        self.imports = try container.decodeIfPresent([AGUIBlockReference].self, forKey: .imports) ?? []
+        self.prefetch = try container.decodeIfPresent([AGUIBlockReference].self, forKey: .prefetch) ?? []
         self.lifecycle = try container.decodeIfPresent(AGUILifecycle.self, forKey: .lifecycle)
         self.bindings = try container.decodeIfPresent([AGUIBinding].self, forKey: .bindings) ?? []
         self.root = try container.decode(AGUINode.self, forKey: .root)
@@ -133,6 +153,18 @@ public struct AGUIScreen: Codable, Equatable, Sendable {
         }
         if !artifacts.isEmpty {
             try container.encode(artifacts, forKey: .artifacts)
+        }
+        if !blocks.isEmpty {
+            try container.encode(blocks, forKey: .blocks)
+        }
+        if !actions.isEmpty {
+            try container.encode(AGUINamedActionMap(actions), forKey: .actions)
+        }
+        if !imports.isEmpty {
+            try container.encode(imports, forKey: .imports)
+        }
+        if !prefetch.isEmpty {
+            try container.encode(prefetch, forKey: .prefetch)
         }
         try container.encodeIfPresent(lifecycle, forKey: .lifecycle)
         if !bindings.isEmpty {

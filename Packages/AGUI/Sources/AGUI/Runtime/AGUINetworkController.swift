@@ -350,7 +350,7 @@ public final class AGUINetworkController: AGUINetworkControlling, Sendable {
                 responseHeaders[String(describing: rawKey)] = String(describing: rawValue)
             }
 
-            guard (200...299).contains(httpResponse.statusCode) else {
+            guard (200...299).contains(httpResponse.statusCode) || httpResponse.statusCode == 304 else {
                 let bodySnippet: String?
                 if !data.isEmpty, let text = String(data: data, encoding: .utf8) {
                     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)

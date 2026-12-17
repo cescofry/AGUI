@@ -11,6 +11,7 @@ struct AGUINodeView: View {
     let store: AGUIStateStore
     let actionContext: AGUIActionExecutionContext
     let resourceBundle: Bundle
+    var visitedBlockRefs: Set<String> = []
 
     var body: some View {
         let scope = actionContext.scope
@@ -386,6 +387,9 @@ struct AGUINodeView: View {
                 scope: actionContext.scope
             )
 
+        case .blockRef(let ref, let props, let fallback):
+            renderBlockRef(ref: ref, props: props, fallback: fallback)
+
         case .unknown(let type):
             HStack(spacing: 8) {
                 Image(systemName: "exclamationmark.triangle.fill")
@@ -404,6 +408,58 @@ struct AGUINodeView: View {
     }
 
     @ViewBuilder
+    private func renderBlockRef(
+        ref: String,
+        props: [String: AGUIValue]?,
+        fallback: AGUINode?
+    ) -> some View {
+        let resolvedRef = store.interpolate(ref, scope: actionContext.scope)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if !visitedBlockRefs.contains(resolvedRef),
+           let targetNode = document.blocks[resolvedRef]
+                ?? (actionContext.blockResolver?.cache ?? .shared).cachedNode(id: resolvedRef) {
+            let childContext = makeBlockRefContext(props: props)
+            AGUINodeView(
+                node: targetNode,
+                document: document,
+                store: store,
+                actionContext: childContext,
+                resourceBundle: resourceBundle,
+                visitedBlockRefs: visitedBlockRefs.union([resolvedRef])
+            )
+        } else if let fallback {
+            AGUINodeView(
+                node: fallback,
+                document: document,
+                store: store,
+                actionContext: actionContext,
+                resourceBundle: resourceBundle,
+                visitedBlockRefs: visitedBlockRefs
+            )
+        } else {
+            EmptyView()
+        }
+    }
+
+    private func makeBlockRefContext(props: [String: AGUIValue]?) -> AGUIActionExecutionContext {
+        guard let props, !props.isEmpty else {
+            return actionContext
+        }
+        var resolvedProps: [String: AGUIValue] = [:]
+        resolvedProps.reserveCapacity(props.count)
+        for (key, value) in props {
+            if case .string(let template) = value, template.contains("{{") {
+                resolvedProps[key] = .string(store.interpolate(template, scope: actionContext.scope))
+            } else {
+                resolvedProps[key] = value
+            }
+        }
+        var childContext = actionContext
+        childContext.scope = actionContext.scope.merging(.props(resolvedProps))
+        return childContext
+    }
+
+    @ViewBuilder
     private func renderChildren(_ children: [AGUINode]) -> some View {
         ForEach(Array(children.enumerated()), id: \.offset) { _, child in
             AGUINodeView(
@@ -411,7 +467,8 @@ struct AGUINodeView: View {
                 document: document,
                 store: store,
                 actionContext: actionContext,
-                resourceBundle: resourceBundle
+                resourceBundle: resourceBundle,
+                visitedBlockRefs: visitedBlockRefs
             )
         }
     }

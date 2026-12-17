@@ -50,6 +50,8 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
         onError: [AGUIAction]?
     )
     case javascript(id: String?, inputs: [String]?, script: String, output: String?)
+    case invokeAction(name: String, data: AGUINavigationData?)
+    case prefetch(blocks: [AGUIBlockReference])
     case custom(name: String, payload: [String: AGUIValue]?)
     case unknown(type: String)
 
@@ -89,6 +91,7 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
         case onDenied
         case targetKey
         case animation
+        case blocks
     }
 
     public init(from decoder: Decoder) throws {
@@ -249,6 +252,15 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
             let output = try container.decodeIfPresent(String.self, forKey: .output)
             self = .javascript(id: id, inputs: inputs, script: script, output: output)
 
+        case "invokeAction", "callAction":
+            let name = try container.decode(String.self, forKey: .name)
+            let data = try container.decodeIfPresent(AGUINavigationData.self, forKey: .data)
+            self = .invokeAction(name: name, data: data)
+
+        case "prefetch":
+            let blocks = try container.decodeIfPresent([AGUIBlockReference].self, forKey: .blocks) ?? []
+            self = .prefetch(blocks: blocks)
+
         case "custom":
             let name = try container.decode(String.self, forKey: .name)
             let payload = try container.decodeIfPresent([String: AGUIValue].self, forKey: .payload)
@@ -391,6 +403,15 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
             try container.encodeIfPresent(inputs, forKey: .inputs)
             try container.encode(script, forKey: .script)
             try container.encodeIfPresent(output, forKey: .output)
+
+        case .invokeAction(let name, let data):
+            try container.encode("invokeAction", forKey: .type)
+            try container.encode(name, forKey: .name)
+            try container.encodeIfPresent(data, forKey: .data)
+
+        case .prefetch(let blocks):
+            try container.encode("prefetch", forKey: .type)
+            try container.encode(blocks, forKey: .blocks)
 
         case .custom(let name, let payload):
             try container.encode("custom", forKey: .type)

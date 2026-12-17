@@ -10,12 +10,14 @@ public struct AGUIRootView: View {
     public let navigationController: AGUINavigationController?
     public let networkController: any AGUINetworkControlling
     public let permissionManager: AGUIPermissionManager
+    public let blockResolver: AGUIBlockResolver
     public let actionRegistry: AGUIActionRegistry?
     public let onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)?
     public let resourceBundle: Bundle
 
     @State private var store: AGUIStateStore
     @State private var resolvedNetworkController: any AGUINetworkControlling
+    @State private var effectiveDocument: AGUIDocument
 
     public init(
         document: AGUIDocument,
@@ -26,6 +28,7 @@ public struct AGUIRootView: View {
         navigationController: AGUINavigationController? = nil,
         networkController: any AGUINetworkControlling = AGUINetworkController.shared,
         permissionManager: AGUIPermissionManager = .shared,
+        blockResolver: AGUIBlockResolver = AGUIBlockResolver(),
         actionRegistry: AGUIActionRegistry? = nil,
         onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)? = nil,
         resourceBundle: Bundle = .main
@@ -37,24 +40,29 @@ public struct AGUIRootView: View {
         self.navigationController = navigationController
         self.networkController = networkController
         self.permissionManager = permissionManager
+        self.blockResolver = blockResolver
         self.actionRegistry = actionRegistry
         self.onJavaScriptLog = onJavaScriptLog
         self.resourceBundle = resourceBundle
 
-        var seededState = document.state
+        let cachedBlocks = blockResolver.resolveCachedSynchronously(document.imports, sourceURL: sourceURL)
+        let mergedDocument = document.applyingResolvedBlocks(cachedBlocks)
+        self._effectiveDocument = State(initialValue: mergedDocument)
+
+        var seededState = mergedDocument.state
         seededState["$input"] = .object(activationInput)
-        let resolvedAppState = appState ?? AGUIAppStateStore(document: document)
+        let resolvedAppState = appState ?? AGUIAppStateStore(document: mergedDocument)
         self._store = State(
             initialValue: AGUIStateStore(
                 initialValues: seededState,
-                bindings: document.bindings,
+                bindings: mergedDocument.bindings,
                 appState: resolvedAppState,
                 onJavaScriptLog: onJavaScriptLog
             )
         )
         self._resolvedNetworkController = State(
             initialValue: AGUIMockServiceNetworkController.wrapIfNeeded(
-                document: document,
+                document: mergedDocument,
                 fallback: networkController
             )
         )
@@ -69,6 +77,7 @@ public struct AGUIRootView: View {
         navigationController: AGUINavigationController? = nil,
         networkController: any AGUINetworkControlling = AGUINetworkController.shared,
         permissionManager: AGUIPermissionManager = .shared,
+        blockResolver: AGUIBlockResolver = AGUIBlockResolver(),
         actionRegistry: AGUIActionRegistry? = nil,
         onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)? = nil,
         resourceBundle: Bundle = .main
@@ -80,16 +89,20 @@ public struct AGUIRootView: View {
         self.navigationController = navigationController
         self.networkController = networkController
         self.permissionManager = permissionManager
+        self.blockResolver = blockResolver
         self.actionRegistry = actionRegistry
         self.onJavaScriptLog = onJavaScriptLog
         self.resourceBundle = resourceBundle
         if let onJavaScriptLog {
             store.onJavaScriptLog = onJavaScriptLog
         }
+        let cachedBlocks = blockResolver.resolveCachedSynchronously(document.imports, sourceURL: sourceURL)
+        let mergedDocument = document.applyingResolvedBlocks(cachedBlocks)
+        self._effectiveDocument = State(initialValue: mergedDocument)
         self._store = State(initialValue: store)
         self._resolvedNetworkController = State(
             initialValue: AGUIMockServiceNetworkController.wrapIfNeeded(
-                document: document,
+                document: mergedDocument,
                 fallback: networkController
             )
         )
@@ -97,20 +110,21 @@ public struct AGUIRootView: View {
 
     private var actionContext: AGUIActionExecutionContext {
         AGUIActionExecutionContext(
-            document: document,
+            document: effectiveDocument,
             sourceURL: sourceURL,
             registry: actionRegistry,
             navigation: navigationController,
             networkController: resolvedNetworkController,
             permissionManager: permissionManager,
+            blockResolver: blockResolver,
             activationInput: activationInput
         )
     }
 
     public var body: some View {
         let content = AGUINodeView(
-            node: document.root,
-            document: document,
+            node: effectiveDocument.root,
+            document: effectiveDocument,
             store: store,
             actionContext: actionContext,
             resourceBundle: resourceBundle
@@ -118,24 +132,38 @@ public struct AGUIRootView: View {
         .onAppear {
             store.activate(
                 input: activationInput,
-                lifecycle: document.lifecycle,
+                lifecycle: effectiveDocument.lifecycle,
                 context: actionContext
             )
+            if !effectiveDocument.prefetch.isEmpty {
+                store.schedulePrefetch(effectiveDocument.prefetch, context: actionContext)
+            }
         }
         .onDisappear {
             store.deactivate(
-                lifecycle: document.lifecycle,
+                lifecycle: effectiveDocument.lifecycle,
                 context: actionContext
             )
+        }
+        .task(id: document.id) {
+            guard !document.imports.isEmpty else { return }
+            let result = await blockResolver.resolveAll(
+                document.imports,
+                sourceURL: sourceURL,
+                networkController: resolvedNetworkController,
+                policy: .cacheFirst
+            )
+            guard !Task.isCancelled, !result.resolved.isEmpty else { return }
+            effectiveDocument = document.applyingResolvedBlocks(result.resolved)
         }
 
         if let navigationTitle {
             content
                 .navigationTitle(store.interpolate(navigationTitle))
-                .modifier(AGUINavigationBarDisplayModifier(mode: document.navigationBarDisplayMode))
+                .modifier(AGUINavigationBarDisplayModifier(mode: effectiveDocument.navigationBarDisplayMode))
         } else {
             content
-                .modifier(AGUINavigationBarDisplayModifier(mode: document.navigationBarDisplayMode))
+                .modifier(AGUINavigationBarDisplayModifier(mode: effectiveDocument.navigationBarDisplayMode))
         }
     }
 }

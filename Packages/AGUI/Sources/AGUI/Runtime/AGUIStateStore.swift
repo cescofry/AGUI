@@ -6,6 +6,7 @@ import SwiftUI
 @Observable
 public final class AGUIStateStore {
     public static let maxBindingCascadeDepth = 16
+    public static let maxActionMacroDepth = 8
     static let maxJavaScriptLogEntries = 100
 
     public internal(set) var values: [String: AGUIValue]
@@ -21,6 +22,7 @@ public final class AGUIStateStore {
     @ObservationIgnored let jsEngine: AGUIJavaScriptEngine
     @ObservationIgnored private let timerScheduler = AGUITimerScheduler()
     @ObservationIgnored let requestScheduler = AGUIRequestScheduler()
+    @ObservationIgnored private var prefetchScheduler: AGUIPrefetchScheduler?
     @ObservationIgnored private var appStateObserverID: UUID?
     @ObservationIgnored weak var observedPermissionManager: AGUIPermissionManager?
     @ObservationIgnored var permissionObserverID: UUID?
@@ -58,6 +60,7 @@ public final class AGUIStateStore {
             appState.removeObserver(appStateObserverID)
         }
         stopLocationUpdatesInternal()
+        prefetchScheduler?.cancelAll()
         if let permissionObserverID {
             observedPermissionManager?.removeObserver(permissionObserverID)
         }
@@ -69,6 +72,10 @@ public final class AGUIStateStore {
 
     public var activeRequestIDs: Set<String> {
         requestScheduler.activeRequestIDs
+    }
+
+    public var activePrefetchKeys: Set<String> {
+        prefetchScheduler?.activePrefetchKeys ?? []
     }
 
     public subscript(key: String) -> AGUIValue? {
@@ -247,6 +254,7 @@ public final class AGUIStateStore {
         guard isActive else {
             cancelAllTimers()
             cancelAllRequests()
+            cancelAllPrefetches()
             return
         }
         isActive = false
@@ -257,6 +265,7 @@ public final class AGUIStateStore {
         }
         cancelAllTimers()
         cancelAllRequests()
+        cancelAllPrefetches()
         stopLocationUpdatesInternal()
     }
 
@@ -299,6 +308,42 @@ public final class AGUIStateStore {
 
     public func cancelAllRequests() {
         requestScheduler.cancelAll()
+    }
+
+    /// Schedules background pre-caching of external blocks after the screen is active.
+    public func schedulePrefetch(
+        _ blocks: [AGUIBlockReference],
+        context: AGUIActionExecutionContext = AGUIActionExecutionContext(),
+        delayNanoseconds: UInt64 = 0,
+        onComplete: (@Sendable (AGUIBlockReference, Bool) -> Void)? = nil
+    ) {
+        guard !blocks.isEmpty else { return }
+        let resolver = context.blockResolver ?? AGUIBlockResolver()
+        let scheduler: AGUIPrefetchScheduler
+        if let existing = prefetchScheduler, existing.resolver === resolver {
+            scheduler = existing
+        } else {
+            let created = AGUIPrefetchScheduler(resolver: resolver)
+            prefetchScheduler = created
+            scheduler = created
+        }
+        scheduler.schedule(
+            blocks,
+            sourceURL: context.sourceURL,
+            networkController: context.networkController ?? AGUINetworkController.shared,
+            delayNanoseconds: delayNanoseconds,
+            onComplete: onComplete
+        )
+    }
+
+    /// Cancels all in-flight background prefetch tasks owned by this screen store.
+    public func cancelAllPrefetches() {
+        prefetchScheduler?.cancelAll()
+    }
+
+    /// Awaits completion of all currently scheduled background prefetch tasks (useful in unit tests).
+    public func waitForPrefetches() async {
+        await prefetchScheduler?.waitForAll()
     }
 
     /// Evaluates a simple state condition such as `"isExpanded"`, `"!isLocked"`, or `"form.isValid"`.

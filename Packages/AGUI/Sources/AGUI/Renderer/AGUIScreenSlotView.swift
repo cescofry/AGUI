@@ -21,9 +21,20 @@ struct AGUIScreenSlotView: View {
         return screenId
     }
 
+    private func resolveScreenDocument(for activeID: String) -> AGUIDocument? {
+        if let local = document.makeScreenDocument(screenId: activeID) {
+            return local
+        }
+        let cache = actionContext.blockResolver?.cache ?? .shared
+        if let cached = cache.cachedScreen(id: activeID) {
+            return document.makeScreenDocument(screen: cached, screenId: activeID)
+        }
+        return nil
+    }
+
     var body: some View {
         if let activeID = resolvedScreenId,
-           let screenDoc = document.makeScreenDocument(screenId: activeID) {
+           let screenDoc = resolveScreenDocument(for: activeID) {
             let input = data?.resolve(from: store, scope: actionContext.scope) ?? [:]
             AGUIRootView(
                 document: screenDoc,
@@ -34,6 +45,7 @@ struct AGUIScreenSlotView: View {
                 navigationController: actionContext.navigation,
                 networkController: actionContext.networkController ?? AGUINetworkController.shared,
                 permissionManager: actionContext.permissionManager ?? .shared,
+                blockResolver: actionContext.blockResolver ?? AGUIBlockResolver(),
                 actionRegistry: actionContext.registry,
                 onJavaScriptLog: store.onJavaScriptLog,
                 resourceBundle: resourceBundle

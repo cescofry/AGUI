@@ -14,7 +14,7 @@ extension AGUIStateStore {
 
     /// Executes a single action with full document, navigation, network, and registry context.
     public func execute(_ action: AGUIAction, context: AGUIActionExecutionContext) {
-        if context.document != nil || context.navigation != nil || context.registry != nil || context.sourceURL != nil || context.networkController != nil || context.permissionManager != nil {
+        if context.document != nil || context.navigation != nil || context.registry != nil || context.sourceURL != nil || context.networkController != nil || context.permissionManager != nil || context.blockResolver != nil {
             activeContext = context
             attachPermissionObserver(for: context)
         }
@@ -54,7 +54,8 @@ extension AGUIStateStore {
                 fromDocument: context.document,
                 store: self,
                 sourceURL: context.sourceURL,
-                scope: context.scope
+                scope: context.scope,
+                blockCache: context.blockResolver?.cache ?? .shared
             )
 
         case .pop:
@@ -145,6 +146,12 @@ extension AGUIStateStore {
                 context: context
             )
 
+        case .invokeAction(let name, let data):
+            executeNamedActionMacro(name: name, data: data, context: context)
+
+        case .prefetch(let blocks):
+            schedulePrefetch(blocks, context: context)
+
         case .custom(let name, let payload):
             let resolvedActivation = context.activationInput.isEmpty ? activationInput : context.activationInput
             let actionContext = AGUIActionContext(
@@ -191,6 +198,11 @@ extension AGUIStateStore {
             for (key, value) in headers {
                 resolvedHeaders[key] = interpolate(value, scope: context.scope)
             }
+        }
+        let cache = context.blockResolver?.cache ?? .shared
+        if let cachedHeader = cache.cachedBlocksHeaderValue(),
+           !resolvedHeaders.keys.contains(where: { $0.caseInsensitiveCompare(AGUIBlockCache.cachedBlocksHeaderName) == .orderedSame }) {
+            resolvedHeaders[AGUIBlockCache.cachedBlocksHeaderName] = cachedHeader
         }
         let resolvedParams = data?.resolve(from: self, scope: context.scope) ?? [:]
         let request = AGUINetworkRequest(
@@ -267,6 +279,39 @@ extension AGUIStateStore {
                 }
             }
         }
+    }
+
+    private func executeNamedActionMacro(
+        name: String,
+        data: AGUINavigationData?,
+        context: AGUIActionExecutionContext
+    ) {
+        guard context.macroDepth < Self.maxActionMacroDepth else {
+            recordJavaScriptLog(AGUIJavaScriptLogEntry(
+                bindingId: "invokeAction:\(name)",
+                level: .warn,
+                message: "Stopped recursive invokeAction '\(name)' after \(Self.maxActionMacroDepth) nested calls."
+            ))
+            return
+        }
+        guard let macroActions = context.document?.actions[name], !macroActions.isEmpty else {
+            recordJavaScriptLog(AGUIJavaScriptLogEntry(
+                bindingId: "invokeAction:\(name)",
+                level: .warn,
+                message: "Named action macro '\(name)' was not found in document.actions."
+            ))
+            return
+        }
+
+        var childContext = context
+        childContext.macroDepth += 1
+        if let data {
+            let resolvedParams = data.resolve(from: self, scope: context.scope)
+            if !resolvedParams.isEmpty {
+                childContext.scope = context.scope.merging(.params(resolvedParams))
+            }
+        }
+        execute(macroActions, context: childContext)
     }
 
     private static func decodeResponseValue(from data: Data) -> AGUIValue {

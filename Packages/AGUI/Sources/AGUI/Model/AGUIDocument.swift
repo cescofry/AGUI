@@ -2,7 +2,7 @@ import Foundation
 
 /// Top-level JSON payload defining an AGUI application or screen.
 public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
-    public static let currentSchemaVersion = "0.3"
+    public static let currentSchemaVersion = "0.4"
 
     public var schemaVersion: String
     public var id: String
@@ -16,12 +16,13 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
     public var persistedAppStateKeys: [String]
     public var styles: [String: AGUIStyle]
     public var artifacts: [String: AGUIArtifact]
+    public var blocks: [String: AGUINode]
+    public var actions: [String: [AGUIAction]]
+    public var imports: [AGUIBlockReference]
+    public var prefetch: [AGUIBlockReference]
     public var screens: [String: AGUIScreen]
     public var lifecycle: AGUILifecycle?
     public var bindings: [AGUIBinding]
-    // TODO: Support reusable named action macros (`document.actions: [String: [AGUIAction]]`)
-    // referenced by a `{ "type": "invokeAction", "name": "..." }` action so screens don't duplicate
-    // identical multi-step `httpRequest` / state-update pipelines across timers and buttons.
     public var mockServices: [AGUIMockServiceEndpoint]
     public var mockServerState: [String: AGUIValue]
     public var permissions: [AGUIPermissionDeclaration]
@@ -40,6 +41,10 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         persistedAppStateKeys: [String] = [],
         styles: [String: AGUIStyle] = [:],
         artifacts: [String: AGUIArtifact] = [:],
+        blocks: [String: AGUINode] = [:],
+        actions: [String: [AGUIAction]] = [:],
+        imports: [AGUIBlockReference] = [],
+        prefetch: [AGUIBlockReference] = [],
         screens: [String: AGUIScreen] = [:],
         lifecycle: AGUILifecycle? = nil,
         bindings: [AGUIBinding] = [],
@@ -60,6 +65,10 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         self.persistedAppStateKeys = persistedAppStateKeys
         self.styles = styles
         self.artifacts = artifacts
+        self.blocks = blocks
+        self.actions = actions
+        self.imports = imports
+        self.prefetch = prefetch
         self.screens = screens
         self.lifecycle = lifecycle
         self.bindings = bindings
@@ -82,6 +91,10 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         case persistedAppStateKeys
         case styles
         case artifacts
+        case blocks
+        case actions
+        case imports
+        case prefetch
         case screens
         case lifecycle
         case bindings
@@ -108,6 +121,10 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         self.persistedAppStateKeys = try container.decodeIfPresent([String].self, forKey: .persistedAppStateKeys) ?? []
         self.styles = try container.decodeIfPresent([String: AGUIStyle].self, forKey: .styles) ?? [:]
         self.artifacts = try container.decodeIfPresent([String: AGUIArtifact].self, forKey: .artifacts) ?? [:]
+        self.blocks = try container.decodeIfPresent([String: AGUINode].self, forKey: .blocks) ?? [:]
+        self.actions = try container.decodeIfPresent(AGUINamedActionMap.self, forKey: .actions)?.map ?? [:]
+        self.imports = try container.decodeIfPresent([AGUIBlockReference].self, forKey: .imports) ?? []
+        self.prefetch = try container.decodeIfPresent([AGUIBlockReference].self, forKey: .prefetch) ?? []
         self.screens = try container.decodeIfPresent([String: AGUIScreen].self, forKey: .screens) ?? [:]
         self.lifecycle = try container.decodeIfPresent(AGUILifecycle.self, forKey: .lifecycle)
         self.bindings = try container.decodeIfPresent([AGUIBinding].self, forKey: .bindings) ?? []
@@ -140,6 +157,18 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         }
         if !artifacts.isEmpty {
             try container.encode(artifacts, forKey: .artifacts)
+        }
+        if !blocks.isEmpty {
+            try container.encode(blocks, forKey: .blocks)
+        }
+        if !actions.isEmpty {
+            try container.encode(AGUINamedActionMap(actions), forKey: .actions)
+        }
+        if !imports.isEmpty {
+            try container.encode(imports, forKey: .imports)
+        }
+        if !prefetch.isEmpty {
+            try container.encode(prefetch, forKey: .prefetch)
         }
         if !screens.isEmpty {
             try container.encode(screens, forKey: .screens)
@@ -220,11 +249,40 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
         return resolved
     }
 
+    /// Returns a copy of this document with externally resolved blocks merged beneath local declarations
+    /// (document-local styles, artifacts, actions, blocks, and screens always take precedence over imported defaults).
+    public func applyingResolvedBlocks(_ resolved: AGUIResolvedBlocks) -> AGUIDocument {
+        guard !resolved.isEmpty else { return self }
+        var copy = self
+        if !resolved.styles.isEmpty {
+            copy.styles = resolved.styles.merging(styles) { _, local in local }
+        }
+        if !resolved.artifacts.isEmpty {
+            copy.artifacts = resolved.artifacts.merging(artifacts) { _, local in local }
+        }
+        if !resolved.actions.isEmpty {
+            copy.actions = resolved.actions.merging(actions) { _, local in local }
+        }
+        if !resolved.blocks.isEmpty {
+            copy.blocks = resolved.blocks.merging(blocks) { _, local in local }
+        }
+        if !resolved.screens.isEmpty {
+            copy.screens = resolved.screens.merging(screens) { _, local in local }
+        }
+        return copy
+    }
+
     /// Materializes an embedded screen from `screens[screenId]` into a standalone `AGUIDocument`
-    /// with isolated state while inheriting and merging styles, artifacts, app state metadata, and sibling screens.
+    /// with isolated state while inheriting and merging styles, artifacts, blocks, actions, app state metadata, and sibling screens.
     public func makeScreenDocument(screenId: String) -> AGUIDocument? {
         guard let screen = screens[screenId] else { return nil }
-        return AGUIDocument(
+        return makeScreenDocument(screen: screen, screenId: screenId)
+    }
+
+    /// Materializes a supplied `AGUIScreen` (such as a pre-cached external screen block or remote fragment)
+    /// into a standalone `AGUIDocument` inheriting this document's styles, artifacts, blocks, actions, app state, and permissions.
+    public func makeScreenDocument(screen: AGUIScreen, screenId: String) -> AGUIDocument {
+        AGUIDocument(
             schemaVersion: schemaVersion,
             id: "\(id)#\(screenId)",
             title: screen.title ?? title,
@@ -237,6 +295,10 @@ public struct AGUIDocument: Codable, Equatable, Identifiable, Sendable {
             persistedAppStateKeys: persistedAppStateKeys,
             styles: styles.merging(screen.styles) { _, screenStyle in screenStyle },
             artifacts: artifacts.merging(screen.artifacts) { _, screenArtifact in screenArtifact },
+            blocks: blocks.merging(screen.blocks) { _, screenBlock in screenBlock },
+            actions: actions.merging(screen.actions) { _, screenAction in screenAction },
+            imports: screen.imports,
+            prefetch: screen.prefetch,
             screens: screens,
             lifecycle: screen.lifecycle,
             bindings: screen.bindings,
