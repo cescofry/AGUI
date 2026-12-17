@@ -89,12 +89,12 @@ public final class AGUIPrefetchScheduler: @unchecked Sendable {
                 }
 
                 guard let self else { return }
-                self.lock.lock()
-                self.tasks.removeValue(forKey: key)
-                if succeeded {
-                    self.completedKeys.insert(key)
+                self.lock.withLock {
+                    self.tasks.removeValue(forKey: key)
+                    if succeeded {
+                        self.completedKeys.insert(key)
+                    }
                 }
-                self.lock.unlock()
                 onComplete?(reference, succeeded)
             }
             tasks[key] = task
@@ -105,9 +105,7 @@ public final class AGUIPrefetchScheduler: @unchecked Sendable {
     /// Waits for all currently scheduled prefetch tasks to finish (useful in unit tests).
     public func waitForAll() async {
         while true {
-            lock.lock()
-            let current = Array(tasks.values)
-            lock.unlock()
+            let current = lock.withLock { Array(tasks.values) }
             if current.isEmpty {
                 return
             }

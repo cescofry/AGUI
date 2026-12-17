@@ -69,12 +69,10 @@ public final class AGUIBlockResolver: @unchecked Sendable {
         let cacheKey = AGUIBlockCache.cacheKey(for: reference, sourceURL: sourceURL)
 
         // 3. Deduplicate concurrent in-flight fetches for the same block key.
-        let task: Task<AGUIBlockPayload, Error>
-        lock.lock()
-        if let existing = inFlightTasks[cacheKey] {
-            task = existing
-            lock.unlock()
-        } else {
+        let task: Task<AGUIBlockPayload, Error> = lock.withLock {
+            if let existing = inFlightTasks[cacheKey] {
+                return existing
+            }
             let newTask = Task<AGUIBlockPayload, Error> { [cache] in
                 try await Self.fetchAndCache(
                     reference: reference,
@@ -84,8 +82,7 @@ public final class AGUIBlockResolver: @unchecked Sendable {
                 )
             }
             inFlightTasks[cacheKey] = newTask
-            task = newTask
-            lock.unlock()
+            return newTask
         }
 
         do {
