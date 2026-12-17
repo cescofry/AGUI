@@ -10,11 +10,11 @@ enum PayloadSource: Codable, Equatable, Sendable {
     var badgeLabel: String {
         switch self {
         case .bundled:
-            return "Bundled"
+            return "Sample"
         case .url:
-            return "URL"
+            return "Live"
         case .file:
-            return "Imported"
+            return "Local"
         }
     }
 
@@ -23,7 +23,7 @@ enum PayloadSource: Codable, Equatable, Sendable {
         case .bundled:
             return "shippingbox.fill"
         case .url:
-            return "link"
+            return "bolt.horizontal.circle.fill"
         case .file:
             return "doc.fill"
         }
@@ -36,9 +36,103 @@ struct SavedPayload: Identifiable, Codable, Equatable, Sendable {
     let rawJSON: String
     let source: PayloadSource
     let addedAt: Date
+    let etag: String?
+    let lastUpdatedAt: Date?
+
+    init(
+        id: String,
+        document: AGUIDocument,
+        rawJSON: String,
+        source: PayloadSource,
+        addedAt: Date,
+        etag: String? = nil,
+        lastUpdatedAt: Date? = nil
+    ) {
+        self.id = id
+        self.document = document
+        self.rawJSON = rawJSON
+        self.source = source
+        self.addedAt = addedAt
+        self.etag = etag
+        self.lastUpdatedAt = lastUpdatedAt
+    }
 
     var isBundled: Bool {
         source == .bundled
+    }
+
+    var isLiveURL: Bool {
+        if case .url = source { return true }
+        return false
+    }
+
+    var sourceURLString: String? {
+        if case .url(let raw) = source { return raw }
+        return nil
+    }
+
+    var hostLabel: String? {
+        guard let raw = sourceURLString, let url = URL(string: raw) else { return nil }
+        return url.host
+    }
+
+    var effectiveUpdatedAt: Date {
+        lastUpdatedAt ?? addedAt
+    }
+}
+
+enum PayloadRefreshOutcome: Equatable, Sendable {
+    case updated(SavedPayload)
+    case notModified(SavedPayload)
+    case notLive
+}
+
+/// Parsed incoming `agui://` deep link or scanned QR URL ready for user confirmation and launch.
+struct AGUIDeepLinkRequest: Identifiable, Equatable, Sendable {
+    enum Mode: String, Equatable, Sendable {
+        case open
+        case install
+    }
+
+    let id = UUID()
+    let mode: Mode
+    let urlString: String
+    let host: String
+
+    /// Parses `agui://open?url=<encoded>`, `agui://install?url=<encoded>`, or direct `http(s)://...` URLs.
+    static func parse(_ url: URL) -> AGUIDeepLinkRequest? {
+        let scheme = url.scheme?.lowercased() ?? ""
+
+        if scheme == "http" || scheme == "https" {
+            guard let host = url.host, !host.isEmpty else { return nil }
+            return AGUIDeepLinkRequest(mode: .open, urlString: url.absoluteString, host: host)
+        }
+
+        guard scheme == "agui" else { return nil }
+
+        let action = (url.host ?? "").lowercased()
+        let mode: Mode = (action == "install") ? .install : .open
+
+        if let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+           let rawTarget = components.queryItems?.first(where: { $0.name.lowercased() == "url" })?.value {
+            let trimmed = rawTarget.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let targetURL = URL(string: trimmed),
+                  let targetScheme = targetURL.scheme?.lowercased(),
+                  targetScheme == "http" || targetScheme == "https",
+                  let host = targetURL.host, !host.isEmpty else {
+                return nil
+            }
+            return AGUIDeepLinkRequest(mode: mode, urlString: targetURL.absoluteString, host: host)
+        }
+
+        return nil
+    }
+
+    /// Parses raw text from a QR code or pasted link (`agui://...` or `https://...`).
+    static func parseScannedString(_ raw: String) -> AGUIDeepLinkRequest? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let url = URL(string: trimmed) else { return nil }
+        return parse(url)
     }
 }
 
@@ -66,14 +160,17 @@ final class PayloadLibraryStore {
     private let storageURL: URL
     private let bundle: Bundle
     private let networkController: any AGUINetworkControlling
+    private let blockCache: AGUIBlockCache
 
     init(
         storageURL: URL? = nil,
         bundle: Bundle = .main,
-        networkController: any AGUINetworkControlling = AGUINetworkController.shared
+        networkController: any AGUINetworkControlling = AGUINetworkController.shared,
+        blockCache: AGUIBlockCache = .shared
     ) {
         self.bundle = bundle
         self.networkController = networkController
+        self.blockCache = blockCache
         if let storageURL {
             self.storageURL = storageURL
         } else {
@@ -84,6 +181,18 @@ final class PayloadLibraryStore {
                 .appendingPathComponent("saved-payloads.json")
         }
         reload()
+    }
+
+    var userPayloads: [SavedPayload] {
+        payloads.filter { !$0.isBundled }
+    }
+
+    var bundledPayloads: [SavedPayload] {
+        payloads.filter(\.isBundled)
+    }
+
+    var liveURLPayloads: [SavedPayload] {
+        payloads.filter(\.isLiveURL)
     }
 
     func reload() {
@@ -102,33 +211,44 @@ final class PayloadLibraryStore {
     }
 
     @discardableResult
-    func importJSONData(_ data: Data, source: PayloadSource) throws -> SavedPayload {
+    func importJSONData(
+        _ data: Data,
+        source: PayloadSource,
+        etag: String? = nil,
+        preservingID existingID: String? = nil
+    ) throws -> SavedPayload {
         let document = try AGUICoder.decode(data)
         let rawJSON = String(data: data, encoding: .utf8)
             ?? (try? String(data: AGUICoder.encode(document), encoding: .utf8))
             ?? ""
 
-        // Ensure user-imported payloads never overwrite the bundled showcase slot.
+        // Ensure user-imported payloads never overwrite bundled sample slots.
         let savedID: String
-        if payloads.contains(where: { $0.id == document.id && $0.isBundled }) {
+        if let existingID, !existingID.isEmpty {
+            savedID = existingID
+        } else if payloads.contains(where: { $0.id == document.id && $0.isBundled }) {
             savedID = "\(document.id)-\(UUID().uuidString.prefix(8))"
         } else {
             savedID = document.id
         }
 
+        let now = Date()
+        let existingAddedAt = payloads.first(where: { $0.id == savedID })?.addedAt
         let item = SavedPayload(
             id: savedID,
             document: document,
             rawJSON: rawJSON,
             source: source,
-            addedAt: Date()
+            addedAt: existingAddedAt ?? now,
+            etag: etag,
+            lastUpdatedAt: now
         )
 
-        var userPayloads = payloads.filter { !$0.isBundled }
-        userPayloads.removeAll { $0.id == item.id }
-        userPayloads.insert(item, at: 0)
+        var currentUserPayloads = payloads.filter { !$0.isBundled }
+        currentUserPayloads.removeAll { $0.id == item.id }
+        currentUserPayloads.insert(item, at: 0)
 
-        try persist(userPayloads)
+        try persist(currentUserPayloads)
         reload()
         return item
     }
@@ -137,23 +257,77 @@ final class PayloadLibraryStore {
     @discardableResult
     func importFromURL(_ rawURLString: String) async throws -> SavedPayload {
         let trimmed = rawURLString.trimmingCharacters(in: .whitespacesAndNewlines)
-        let request = AGUINetworkRequest(url: trimmed, method: .get)
+        var headers: [String: String] = [:]
+        if let cachedHeader = blockCache.cachedBlocksHeaderValue() {
+            headers[AGUIBlockCache.cachedBlocksHeaderName] = cachedHeader
+        }
+        let request = AGUINetworkRequest(url: trimmed, method: .get, headers: headers)
 
-        let response: AGUINetworkResponse
-        do {
-            response = try await networkController.send(request)
-        } catch let networkError as AGUINetworkError {
-            switch networkError {
-            case .invalidURL, .unsupportedURLScheme:
-                throw PayloadLibraryError.invalidURL(rawURLString)
-            case .httpError(let statusCode, _):
-                throw PayloadLibraryError.httpError(statusCode: statusCode)
-            default:
-                throw networkError
-            }
+        let response = try await sendMapped(request, rawURLString: rawURLString)
+        let responseETag = Self.etagHeader(in: response.headers)
+        return try importJSONData(response.data, source: .url(trimmed), etag: responseETag)
+    }
+
+    /// Revalidates a live URL-backed app using `If-None-Match` (`304 Not Modified`) and updates its cached snapshot on `200`.
+    @MainActor
+    @discardableResult
+    func refresh(_ payload: SavedPayload) async throws -> PayloadRefreshOutcome {
+        guard case .url(let rawURLString) = payload.source else {
+            return .notLive
         }
 
-        return try importJSONData(response.data, source: .url(trimmed))
+        var headers: [String: String] = [:]
+        if let etag = payload.etag, !etag.isEmpty {
+            headers["If-None-Match"] = etag
+        }
+        if let cachedHeader = blockCache.cachedBlocksHeaderValue() {
+            headers[AGUIBlockCache.cachedBlocksHeaderName] = cachedHeader
+        }
+        let request = AGUINetworkRequest(url: rawURLString, method: .get, headers: headers)
+        let response = try await sendMapped(request, rawURLString: rawURLString)
+        let responseETag = Self.etagHeader(in: response.headers) ?? payload.etag
+
+        if response.statusCode == 304 {
+            let refreshed = SavedPayload(
+                id: payload.id,
+                document: payload.document,
+                rawJSON: payload.rawJSON,
+                source: payload.source,
+                addedAt: payload.addedAt,
+                etag: responseETag,
+                lastUpdatedAt: Date()
+            )
+            var currentUserPayloads = payloads.filter { !$0.isBundled }
+            if let idx = currentUserPayloads.firstIndex(where: { $0.id == payload.id }) {
+                currentUserPayloads[idx] = refreshed
+                try persist(currentUserPayloads)
+                reload()
+            }
+            return .notModified(refreshed)
+        }
+
+        let updated = try importJSONData(
+            response.data,
+            source: .url(rawURLString),
+            etag: responseETag,
+            preservingID: payload.id
+        )
+        return .updated(updated)
+    }
+
+    /// Refreshes all installed live URL apps, returning how many received updated payloads.
+    @MainActor
+    @discardableResult
+    func refreshAllLiveApps() async -> Int {
+        let targets = liveURLPayloads
+        var updatedCount = 0
+        for item in targets {
+            if let outcome = try? await refresh(item),
+               case .updated = outcome {
+                updatedCount += 1
+            }
+        }
+        return updatedCount
     }
 
     @discardableResult
@@ -187,6 +361,25 @@ final class PayloadLibraryStore {
     }
 
     // MARK: - Private Helpers
+
+    private func sendMapped(_ request: AGUINetworkRequest, rawURLString: String) async throws -> AGUINetworkResponse {
+        do {
+            return try await networkController.send(request)
+        } catch let networkError as AGUINetworkError {
+            switch networkError {
+            case .invalidURL, .unsupportedURLScheme:
+                throw PayloadLibraryError.invalidURL(rawURLString)
+            case .httpError(let statusCode, _):
+                throw PayloadLibraryError.httpError(statusCode: statusCode)
+            default:
+                throw networkError
+            }
+        }
+    }
+
+    private static func etagHeader(in headers: [String: String]) -> String? {
+        headers.first(where: { $0.key.caseInsensitiveCompare("ETag") == .orderedSame })?.value
+    }
 
     private func loadBundledPayload(named resourceName: String) -> SavedPayload? {
         guard let url = bundle.url(forResource: resourceName, withExtension: "json"),

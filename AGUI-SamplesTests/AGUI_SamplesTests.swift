@@ -264,6 +264,99 @@ final class AGUI_SamplesTests: XCTestCase {
         XCTAssertEqual(saved.source, .url("https://example.com/app.json"))
     }
 
+    @MainActor
+    func testPayloadLibraryStoreLiveURLRefreshWithETag304And200Update() async throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("agui-live-refresh-\(UUID().uuidString)", isDirectory: true)
+        let storageURL = tempDir.appendingPathComponent("saved.json")
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let cache = AGUIBlockCache(directoryURL: nil)
+        cache.store(
+            payload: .styles(["hero": AGUIStyle(fontSize: 24)]),
+            rawData: Data("{}".utf8),
+            for: AGUIBlockReference(id: "shared-theme", kind: .styles, url: "https://cdn.example.com/theme.json", version: "v1")
+        )
+
+        let mock = SamplesMockNetworkController()
+        let v1JSON = """
+        {
+          "schemaVersion": "0.4",
+          "id": "live-taxi-app",
+          "title": "Taxi v1",
+          "root": { "type": "text", "text": "v1" }
+        }
+        """
+        mock.setResult(.success(AGUINetworkResponse(data: Data(v1JSON.utf8), statusCode: 200, headers: ["ETag": "\"etag-v1\""])))
+
+        let library = PayloadLibraryStore(
+            storageURL: storageURL,
+            bundle: .main,
+            networkController: mock,
+            blockCache: cache
+        )
+        let saved = try await library.importFromURL("https://taxi.us-central1.run.app/agui/app.json")
+        XCTAssertTrue(saved.isLiveURL)
+        XCTAssertEqual(saved.hostLabel, "taxi.us-central1.run.app")
+        XCTAssertEqual(saved.etag, "\"etag-v1\"")
+        XCTAssertEqual(mock.lastRequest?.headers[AGUIBlockCache.cachedBlocksHeaderName], "shared-theme@v1")
+
+        // HTTP 304 Not Modified keeps cached document and sends If-None-Match.
+        mock.setResult(.success(AGUINetworkResponse(data: Data(), statusCode: 304, headers: ["ETag": "\"etag-v1\""])))
+        let notMod = try await library.refresh(saved)
+        XCTAssertEqual(mock.lastRequest?.headers["If-None-Match"], "\"etag-v1\"")
+        if case .notModified(let kept) = notMod {
+            XCTAssertEqual(kept.document.title, "Taxi v1")
+        } else {
+            XCTFail("Expected .notModified outcome")
+        }
+
+        // HTTP 200 updates document, ETag, and persists across reload.
+        let v2JSON = """
+        {
+          "schemaVersion": "0.4",
+          "id": "live-taxi-app",
+          "title": "Taxi v2",
+          "root": { "type": "text", "text": "v2" }
+        }
+        """
+        mock.setResult(.success(AGUINetworkResponse(data: Data(v2JSON.utf8), statusCode: 200, headers: ["ETag": "\"etag-v2\""])))
+        let updatedOutcome = try await library.refresh(saved)
+        if case .updated(let updated) = updatedOutcome {
+            XCTAssertEqual(updated.document.title, "Taxi v2")
+            XCTAssertEqual(updated.etag, "\"etag-v2\"")
+        } else {
+            XCTFail("Expected .updated outcome")
+        }
+
+        let reloaded = PayloadLibraryStore(storageURL: storageURL, bundle: .main)
+        let persisted = try XCTUnwrap(reloaded.userPayloads.first(where: { $0.id == "live-taxi-app" }))
+        XCTAssertEqual(persisted.document.title, "Taxi v2")
+        XCTAssertEqual(persisted.etag, "\"etag-v2\"")
+    }
+
+    func testAGUIDeepLinkParsingForOpenInstallAndQRScannedURLs() throws {
+        let openURL = try XCTUnwrap(URL(string: "agui://open?url=https%3A%2F%2Ftaxi.run.app%2Fapp.json"))
+        let parsedOpen = try XCTUnwrap(AGUIDeepLinkRequest.parse(openURL))
+        XCTAssertEqual(parsedOpen.mode, .open)
+        XCTAssertEqual(parsedOpen.urlString, "https://taxi.run.app/app.json")
+        XCTAssertEqual(parsedOpen.host, "taxi.run.app")
+
+        let installURL = try XCTUnwrap(URL(string: "agui://install?url=https%3A%2F%2Fn8n.example.com%2Fwebhook%2Fagui"))
+        let parsedInstall = try XCTUnwrap(AGUIDeepLinkRequest.parse(installURL))
+        XCTAssertEqual(parsedInstall.mode, .install)
+        XCTAssertEqual(parsedInstall.host, "n8n.example.com")
+
+        let qrHTTPS = try XCTUnwrap(AGUIDeepLinkRequest.parseScannedString("https://demo.example.com/app.json"))
+        XCTAssertEqual(qrHTTPS.mode, .open)
+        XCTAssertEqual(qrHTTPS.host, "demo.example.com")
+
+        // Reject unsupported or unsafe schemes.
+        XCTAssertNil(AGUIDeepLinkRequest.parseScannedString("agui://open?url=ftp%3A%2F%2Fbad.example.com%2Fa.json"))
+        XCTAssertNil(AGUIDeepLinkRequest.parseScannedString("agui://open"))
+        XCTAssertNil(AGUIDeepLinkRequest.parseScannedString("not a url"))
+    }
+
     // MARK: - Bundled Skill Examples & Clean-Room Car-Finder End-to-End Tests
 
     @MainActor
@@ -653,13 +746,21 @@ final class AGUI_SamplesTests: XCTestCase {
 private final class SamplesMockNetworkController: AGUINetworkControlling, @unchecked Sendable {
     private let lock = NSLock()
     private var nextResult: Result<AGUINetworkResponse, Error> = .failure(AGUINetworkError.invalidResponse)
+    private var recordedLastRequest: AGUINetworkRequest?
+
+    var lastRequest: AGUINetworkRequest? {
+        lock.withLock { recordedLastRequest }
+    }
 
     func setResult(_ result: Result<AGUINetworkResponse, Error>) {
         lock.withLock { nextResult = result }
     }
 
     func send(_ request: AGUINetworkRequest) async throws -> AGUINetworkResponse {
-        let result = lock.withLock { nextResult }
+        let result = lock.withLock {
+            recordedLastRequest = request
+            return nextResult
+        }
         return try result.get()
     }
 }

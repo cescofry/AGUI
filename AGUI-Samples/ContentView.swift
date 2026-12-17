@@ -2,15 +2,23 @@ import Observation
 import SwiftUI
 import UniformTypeIdentifiers
 import AGUI
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
 
 struct ContentView: View {
     @State private var library = PayloadLibraryStore()
     @State private var activePayload: SavedPayload?
     @State private var isShowingURLSheet = false
+    @State private var isShowingQRScanner = false
     @State private var isShowingFileImporter = false
     @State private var isSelecting = false
     @State private var selectedPayloadIDs: Set<String> = []
     @State private var isConfirmingBulkDelete = false
+    @State private var pendingDeepLink: AGUIDeepLinkRequest?
+    @State private var isLoadingDeepLink = false
     @State private var errorMessage: String?
 
     private let columns = [
@@ -18,7 +26,7 @@ struct ContentView: View {
     ]
 
     private var deletablePayloadIDs: Set<String> {
-        Set(library.payloads.filter { !$0.isBundled }.map(\.id))
+        Set(library.userPayloads.map(\.id))
     }
 
     private var allDeletableSelected: Bool {
@@ -28,53 +36,61 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVGrid(columns: columns, spacing: 16) {
-                    ForEach(library.payloads) { payload in
-                        let isSelected = selectedPayloadIDs.contains(payload.id)
-                        Button {
-                            if isSelecting {
-                                toggleSelection(for: payload)
-                            } else {
-                                activePayload = payload
+                VStack(alignment: .leading, spacing: 24) {
+                    // Section 1: User-installed Live & Local Apps
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            Text("My Apps")
+                                .font(.title3.weight(.bold))
+                            Spacer()
+                            if !library.liveURLPayloads.isEmpty && !isSelecting {
+                                Text("\(library.liveURLPayloads.count) live")
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(.secondary)
                             }
-                        } label: {
-                            PayloadCardView(
-                                payload: payload,
-                                isSelecting: isSelecting,
-                                isSelected: isSelected
-                            )
                         }
-                        .buttonStyle(.plain)
-                        .disabled(isSelecting && payload.isBundled)
-                        .contextMenu {
-                            if !isSelecting {
-                                if !payload.document.permissions.isEmpty {
-                                    Button("Reset Permissions", systemImage: "hand.raised.slash") {
-                                        AGUIPermissionManager.shared.resetPermissions(for: payload.document.id)
-                                    }
-                                }
-                                if !payload.isBundled {
-                                    Button("Select to Delete", systemImage: "checkmark.circle") {
-                                        withAnimation(.snappy(duration: 0.25)) {
-                                            isSelecting = true
-                                            selectedPayloadIDs = [payload.id]
-                                        }
-                                    }
-                                    Button("Delete Payload", systemImage: "trash", role: .destructive) {
-                                        library.delete(payload)
-                                    }
-                                }
-                            }
+
+                        if library.userPayloads.isEmpty {
+                            emptyAppsCard
+                        } else {
+                            payloadGrid(for: library.userPayloads)
+                        }
+                    }
+
+                    // Section 2: Bundled Reference Samples
+                    if !library.bundledPayloads.isEmpty {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("Built-in Samples")
+                                .font(.title3.weight(.bold))
+                            payloadGrid(for: library.bundledPayloads)
                         }
                     }
                 }
                 .padding(16)
             }
-            .navigationTitle(isSelecting ? selectionTitle : "AGUI Payloads")
+            .refreshable {
+                _ = await library.refreshAllLiveApps()
+            }
+            .navigationTitle(isSelecting ? selectionTitle : "AGUI Apps")
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if isSelecting {
                     selectionActionBar
                         .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .overlay {
+                if isLoadingDeepLink {
+                    ZStack {
+                        Color.black.opacity(0.25).ignoresSafeArea()
+                        VStack(spacing: 12) {
+                            ProgressView()
+                                .controlSize(.large)
+                            Text("Loading App…")
+                                .font(.subheadline.weight(.medium))
+                        }
+                        .padding(24)
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    }
                 }
             }
             .toolbar {
@@ -112,11 +128,22 @@ struct ContentView: View {
                             Button("Load from URL…", systemImage: "link") {
                                 isShowingURLSheet = true
                             }
+                            #if os(iOS)
+                            Button("Scan QR Code…", systemImage: "qrcode.viewfinder") {
+                                isShowingQRScanner = true
+                            }
+                            #endif
                             Button("Import JSON File…", systemImage: "doc.badge.plus") {
                                 isShowingFileImporter = true
                             }
+                            if AGUIBlockCache.shared.stats().entryCount > 0 {
+                                Divider()
+                                Button("Clear Block Cache", systemImage: "internaldrive", role: .destructive) {
+                                    AGUIBlockCache.shared.clearAll()
+                                }
+                            }
                         } label: {
-                            Label("Add Payload", systemImage: "plus")
+                            Label("Add App", systemImage: "plus")
                         }
                     }
                 }
@@ -131,12 +158,44 @@ struct ContentView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Bundled samples are kept. Selected imported payloads will be removed from this device.")
+                Text("Built-in samples are kept. Selected apps will be removed from this device.")
+            }
+            .alert(
+                pendingDeepLink.map { "Load App from \"\($0.host)\"?" } ?? "Load App?",
+                isPresented: Binding(
+                    get: { pendingDeepLink != nil },
+                    set: { if !$0 { pendingDeepLink = nil } }
+                )
+            ) {
+                Button(pendingDeepLink?.mode == .install ? "Install" : "Load & Open") {
+                    if let request = pendingDeepLink {
+                        pendingDeepLink = nil
+                        Task {
+                            await handleDeepLink(request)
+                        }
+                    }
+                }
+                Button("Cancel", role: .cancel) {
+                    pendingDeepLink = nil
+                }
+            } message: {
+                Text(pendingDeepLink?.urlString ?? "")
             }
             .sheet(isPresented: $isShowingURLSheet) {
                 ImportPayloadURLSheet { urlString in
-                    _ = try await library.importFromURL(urlString)
+                    let imported = try await library.importFromURL(urlString)
+                    activePayload = imported
                 }
+            }
+            .sheet(isPresented: $isShowingQRScanner) {
+                QRScannerSheet(
+                    onScanned: { request in
+                        pendingDeepLink = request
+                    },
+                    onFallbackToURL: {
+                        isShowingURLSheet = true
+                    }
+                )
             }
             .fileImporter(
                 isPresented: $isShowingFileImporter,
@@ -156,7 +215,7 @@ struct ContentView: View {
                 }
             }
             .alert(
-                "Unable to Load Payload",
+                "Unable to Load App",
                 isPresented: Binding(
                     get: { errorMessage != nil },
                     set: { if !$0 { errorMessage = nil } }
@@ -167,15 +226,22 @@ struct ContentView: View {
                 Text(errorMessage ?? "")
             }
         }
+        .onOpenURL { url in
+            if let request = AGUIDeepLinkRequest.parse(url) {
+                pendingDeepLink = request
+            } else {
+                errorMessage = "Unsupported AGUI link: \(url.absoluteString)"
+            }
+        }
         #if os(iOS)
         .fullScreenCover(item: $activePayload) { payload in
-            PayloadMiniAppView(payload: payload) {
+            PayloadMiniAppView(payload: payload, library: library) {
                 activePayload = nil
             }
         }
         #else
         .sheet(item: $activePayload) { payload in
-            PayloadMiniAppView(payload: payload) {
+            PayloadMiniAppView(payload: payload, library: library) {
                 activePayload = nil
             }
             .frame(minWidth: 520, minHeight: 680)
@@ -183,8 +249,121 @@ struct ContentView: View {
         #endif
     }
 
+    @ViewBuilder
+    private func payloadGrid(for items: [SavedPayload]) -> some View {
+        LazyVGrid(columns: columns, spacing: 16) {
+            ForEach(items) { payload in
+                let isSelected = selectedPayloadIDs.contains(payload.id)
+                Button {
+                    if isSelecting {
+                        toggleSelection(for: payload)
+                    } else {
+                        activePayload = payload
+                    }
+                } label: {
+                    PayloadCardView(
+                        payload: payload,
+                        isSelecting: isSelecting,
+                        isSelected: isSelected
+                    )
+                }
+                .buttonStyle(.plain)
+                .disabled(isSelecting && payload.isBundled)
+                .contextMenu {
+                    if !isSelecting {
+                        if payload.isLiveURL {
+                            Button("Reload from Server", systemImage: "arrow.clockwise") {
+                                Task {
+                                    do {
+                                        _ = try await library.refresh(payload)
+                                    } catch {
+                                        errorMessage = error.localizedDescription
+                                    }
+                                }
+                            }
+                            if let urlString = payload.sourceURLString {
+                                Button("Copy App URL", systemImage: "doc.on.doc") {
+                                    copyToClipboard(urlString)
+                                }
+                            }
+                        }
+                        if !payload.document.permissions.isEmpty {
+                            Button("Reset Permissions", systemImage: "hand.raised.slash") {
+                                AGUIPermissionManager.shared.resetPermissions(for: payload.document.id)
+                            }
+                        }
+                        if !payload.isBundled {
+                            Button("Select to Delete", systemImage: "checkmark.circle") {
+                                withAnimation(.snappy(duration: 0.25)) {
+                                    isSelecting = true
+                                    selectedPayloadIDs = [payload.id]
+                                }
+                            }
+                            Button("Delete App", systemImage: "trash", role: .destructive) {
+                                library.delete(payload)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var emptyAppsCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                Image(systemName: "sparkles.rectangle.stack")
+                    .font(.title2)
+                    .foregroundStyle(.tint)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Load an AGUI App")
+                        .font(.headline)
+                    Text("Paste a live service URL, scan a QR code, or open an agui:// link from a bot.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            HStack(spacing: 10) {
+                Button {
+                    isShowingURLSheet = true
+                } label: {
+                    Label("Load URL", systemImage: "link")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .buttonStyle(.borderedProminent)
+
+                #if os(iOS)
+                Button {
+                    isShowingQRScanner = true
+                } label: {
+                    Label("Scan QR", systemImage: "qrcode.viewfinder")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .buttonStyle(.bordered)
+                #endif
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(cardSurfaceColor, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .strokeBorder(Color.gray.opacity(0.2), lineWidth: 1)
+        )
+    }
+
+    private var cardSurfaceColor: Color {
+        #if canImport(UIKit)
+        Color(uiColor: .secondarySystemBackground)
+        #elseif canImport(AppKit)
+        Color(nsColor: .controlBackgroundColor)
+        #else
+        Color.gray.opacity(0.12)
+        #endif
+    }
+
     private var selectionTitle: String {
-        selectedPayloadIDs.isEmpty ? "Select Payloads" : "\(selectedPayloadIDs.count) Selected"
+        selectedPayloadIDs.isEmpty ? "Select Apps" : "\(selectedPayloadIDs.count) Selected"
     }
 
     private var deleteButtonTitle: String {
@@ -194,12 +373,12 @@ struct ContentView: View {
 
     private var deleteConfirmationTitle: String {
         let count = selectedPayloadIDs.count
-        return count == 1 ? "Delete 1 Loaded Payload?" : "Delete \(count) Loaded Payloads?"
+        return count == 1 ? "Delete 1 Installed App?" : "Delete \(count) Installed Apps?"
     }
 
     private var selectionActionBar: some View {
         HStack(spacing: 12) {
-            Text(selectedPayloadIDs.isEmpty ? "Tap loaded payloads to select" : "\(selectedPayloadIDs.count) selected")
+            Text(selectedPayloadIDs.isEmpty ? "Tap installed apps to select" : "\(selectedPayloadIDs.count) selected")
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(.secondary)
             Spacer()
@@ -247,6 +426,29 @@ struct ContentView: View {
             isSelecting = false
         }
     }
+
+    @MainActor
+    private func handleDeepLink(_ request: AGUIDeepLinkRequest) async {
+        isLoadingDeepLink = true
+        defer { isLoadingDeepLink = false }
+        do {
+            let saved = try await library.importFromURL(request.urlString)
+            if request.mode == .open {
+                activePayload = saved
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func copyToClipboard(_ text: String) {
+        #if canImport(UIKit)
+        UIPasteboard.general.string = text
+        #elseif canImport(AppKit)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        #endif
+    }
 }
 
 private struct PayloadCardView: View {
@@ -267,7 +469,7 @@ private struct PayloadCardView: View {
 
                 if isSelecting {
                     if payload.isBundled {
-                        Label("Bundled", systemImage: "lock.fill")
+                        Label("Sample", systemImage: "lock.fill")
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(.secondary)
                             .padding(.horizontal, 8)
@@ -281,10 +483,13 @@ private struct PayloadCardView: View {
                 } else {
                     Label(payload.source.badgeLabel, systemImage: payload.source.systemImage)
                         .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(payload.isLiveURL ? .green : .secondary)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(Color.gray.opacity(0.14), in: Capsule())
+                        .background(
+                            (payload.isLiveURL ? Color.green.opacity(0.14) : Color.gray.opacity(0.14)),
+                            in: Capsule()
+                        )
                 }
             }
 
@@ -293,7 +498,12 @@ private struct PayloadCardView: View {
                 .foregroundStyle(.primary)
                 .lineLimit(2)
 
-            if let description = payload.document.description, !description.isEmpty {
+            if let host = payload.hostLabel, !host.isEmpty {
+                Text(host)
+                    .font(.caption2.monospaced())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            } else if let description = payload.document.description, !description.isEmpty {
                 Text(description)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -303,7 +513,7 @@ private struct PayloadCardView: View {
             Spacer(minLength: 4)
 
             HStack {
-                Text("schema v\(payload.document.schemaVersion)")
+                Text("v\(payload.document.schemaVersion)")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                 if !payload.document.screens.isEmpty {
@@ -391,16 +601,26 @@ final class MiniAppSession {
     }
 }
 
-/// Isolated mini-app host with its own `AGUINavigationContainer`, network + JS diagnostics, and isolated state.
+/// Isolated mini-app host with stale-while-revalidate live URL updates, network/JS/cache diagnostics, and isolated state.
 private struct PayloadMiniAppView: View {
     let payload: SavedPayload
+    let library: PayloadLibraryStore
     let onClose: () -> Void
 
+    @State private var currentPayload: SavedPayload
+    @State private var reloadGeneration: Int = 0
     @State private var isShowingInspector = false
     @State private var session = MiniAppSession()
 
+    init(payload: SavedPayload, library: PayloadLibraryStore, onClose: @escaping () -> Void) {
+        self.payload = payload
+        self.library = library
+        self.onClose = onClose
+        self._currentPayload = State(initialValue: payload)
+    }
+
     private var sourceURL: URL? {
-        if case .url(let raw) = payload.source {
+        if case .url(let raw) = currentPayload.source {
             return URL(string: raw)
         }
         return nil
@@ -409,7 +629,7 @@ private struct PayloadMiniAppView: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             AGUINavigationContainer(
-                document: payload.document,
+                document: currentPayload.document,
                 sourceURL: sourceURL,
                 networkController: session.networkController,
                 actionRegistry: session.actionRegistry,
@@ -422,6 +642,7 @@ private struct PayloadMiniAppView: View {
                     isShowingInspector = true
                 }
             }
+            .id("\(currentPayload.id)#\(reloadGeneration)")
 
             if let toast = session.toastMessage {
                 HStack(spacing: 8) {
@@ -439,13 +660,46 @@ private struct PayloadMiniAppView: View {
                 }
             }
         }
+        .task(id: payload.id) {
+            // Stale-while-revalidate: live URL apps mount at 0ms from cached snapshot while checking for updates quietly.
+            guard currentPayload.isLiveURL else { return }
+            await revalidateLiveApp(announceNotModified: false)
+        }
         .sheet(isPresented: $isShowingInspector) {
             PayloadInspectorSheet(
-                document: payload.document,
-                rawJSON: payload.rawJSON,
+                document: currentPayload.document,
+                rawJSON: currentPayload.rawJSON,
                 session: session,
-                permissionManager: .shared
+                permissionManager: .shared,
+                blockCache: .shared,
+                onReloadFromServer: currentPayload.isLiveURL ? {
+                    await revalidateLiveApp(announceNotModified: true)
+                } : nil
             )
+        }
+    }
+
+    @MainActor
+    private func revalidateLiveApp(announceNotModified: Bool) async {
+        do {
+            let outcome = try await library.refresh(currentPayload)
+            switch outcome {
+            case .updated(let refreshed):
+                currentPayload = refreshed
+                reloadGeneration += 1
+                session.toastMessage = "Updated from server"
+            case .notModified(let refreshed):
+                currentPayload = refreshed
+                if announceNotModified {
+                    session.toastMessage = "Already up to date (304)"
+                }
+            case .notLive:
+                break
+            }
+        } catch {
+            if announceNotModified {
+                session.toastMessage = "Reload failed: \(error.localizedDescription)"
+            }
         }
     }
 }

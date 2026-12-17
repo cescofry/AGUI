@@ -13,6 +13,7 @@
 		A00000020000000000000017 /* PayloadLibraryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000020000000000000016 /* PayloadLibraryStore.swift */; };
 		A00000020000000000000041 /* PayloadInspectorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000020000000000000040 /* PayloadInspectorSheet.swift */; };
 		A00000020000000000000043 /* ImportPayloadURLSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000020000000000000042 /* ImportPayloadURLSheet.swift */; };
+		A00000020000000000000061 /* QRScannerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A00000020000000000000060 /* QRScannerSheet.swift */; };
 		A0000002000000000000001A /* showcase.json in Resources */ = {isa = PBXBuildFile; fileRef = A00000020000000000000019 /* showcase.json */; };
 		A0000002000000000000003B /* v03-feature-lab.json in Resources */ = {isa = PBXBuildFile; fileRef = A0000002000000000000003A /* v03-feature-lab.json */; };
 		A0000002000000000000005B /* v04-feature-lab.json in Resources */ = {isa = PBXBuildFile; fileRef = A0000002000000000000005A /* v04-feature-lab.json */; };
@@ -43,6 +44,8 @@
 		A00000020000000000000016 /* PayloadLibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PayloadLibraryStore.swift; sourceTree = "<group>"; };
 		A00000020000000000000040 /* PayloadInspectorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PayloadInspectorSheet.swift; sourceTree = "<group>"; };
 		A00000020000000000000042 /* ImportPayloadURLSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportPayloadURLSheet.swift; sourceTree = "<group>"; };
+		A00000020000000000000060 /* QRScannerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRScannerSheet.swift; sourceTree = "<group>"; };
+		A00000020000000000000062 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A00000020000000000000019 /* showcase.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = showcase.json; sourceTree = "<group>"; };
 		A0000002000000000000003A /* v03-feature-lab.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "v03-feature-lab.json"; sourceTree = "<group>"; };
 		A0000002000000000000005A /* v04-feature-lab.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "v04-feature-lab.json"; sourceTree = "<group>"; };
@@ -101,6 +104,8 @@
 				A00000020000000000000016 /* PayloadLibraryStore.swift */,
 				A00000020000000000000040 /* PayloadInspectorSheet.swift */,
 				A00000020000000000000042 /* ImportPayloadURLSheet.swift */,
+				A00000020000000000000060 /* QRScannerSheet.swift */,
+				A00000020000000000000062 /* Info.plist */,
 				A00000020000000000000018 /* Samples */,
 				A00000020000000000000014 /* Assets.xcassets */,
 			);
@@ -257,6 +262,7 @@
 				A00000020000000000000017 /* PayloadLibraryStore.swift in Sources */,
 				A00000020000000000000041 /* PayloadInspectorSheet.swift in Sources */,
 				A00000020000000000000043 /* ImportPayloadURLSheet.swift in Sources */,
+				A00000020000000000000061 /* QRScannerSheet.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -408,8 +414,10 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "AGUI-Samples/Info.plist";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Scan QR codes from bots or web services to load AGUI apps.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Mini-apps you explicitly authorize can use your location for maps and nearby places.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -459,8 +467,10 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "AGUI-Samples/Info.plist";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Scan QR codes from bots or web services to load AGUI apps.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Mini-apps you explicitly authorize can use your location for maps and nearby places.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
