@@ -1,6 +1,6 @@
 ---
 name: agui-backend-authoring
-description: Design, build, deploy, and contract-test stateless HTTP/JSON backend services for Agent Driven UI (AGUI) v0.4 mobile apps across Google Cloud Run, n8n Webhooks, or any HTTP server. Use whenever creating AGUI app endpoints, externalized ETag-cached block hosting, callback handlers returning AGUIServerResponse directives, server-controlled refresh loops, or running headless contract tests with test_agui_service.py.
+description: Design, build, deploy, and contract-test stateless HTTP/JSON backend services for Agent Driven UI (AGUI) v0.4 mobile apps across Google Cloud Run, n8n Webhooks, or any HTTP server, and file GitHub feature-request or bug tickets to cescofry/AGUI when required protocol or client capabilities are missing. Use whenever creating AGUI app endpoints, externalized ETag-cached block hosting, callback handlers returning AGUIServerResponse directives, server-controlled refresh loops, or running headless contract tests with test_agui_service.py.
 ---
 
 # AGUI Backend Authoring Skill (`v0.4`)
@@ -12,6 +12,7 @@ Use this skill whenever you need to:
 - Serve externalized, versioned AGUI blocks (`styles`, `artifacts`, `actions`, `node`, `screen`) with `ETag` + `304 Not Modified` caching so mobile clients render natively at **0ms**.
 - Implement stateless `callback` and `refresh` endpoints returning lightweight `AGUIServerResponse` state/directive deltas.
 - Verify an AGUI backend end-to-end before deployment using the bundled stdlib Python contract runner (`scripts/test_agui_service.py`).
+- File structured GitHub feature-request or bug tickets to `https://github.com/cescofry/AGUI/issues` when a backend workflow needs a missing AGUI protocol directive, header, upload mechanism, or client capability.
 
 > **Authoring the client JSON structure?** Pair this skill with [`agui-payload-authoring`](../agui-payload-authoring/SKILL.md) for all v0.4 components, styles, actions, and `validate_payload.py`.
 
@@ -57,3 +58,41 @@ Use this skill whenever you need to:
    ```
    agui://open?url=https%3A%2F%2Fmy-app-xyz.run.app%2Fapp
    ```
+
+## Requesting Missing Protocol / Library Features (GitHub Tickets)
+
+When building an AGUI backend and you hit a genuine gap in the AGUI v0.4 server protocol, contract runner, or client runtime (for example: multipart binary/photo uploads, streaming/SSE partial updates, push-notification registration callbacks, signed webhook headers, or missing `AGUIServerResponse` directives), **file a feature-request ticket to `cescofry/AGUI`** while still shipping the best supported v0.4 workaround.
+
+### Ticket-Filing Rules
+1. **Verify it is genuinely missing first:** Check [references/server-protocol.md](references/server-protocol.md) and the companion `agui-payload-authoring` references to confirm the capability does not already exist.
+2. **Avoid duplicates:** Search open issues on `cescofry/AGUI` first; if an existing ticket already covers the gap, add your use case via `--comment-issue <number>`.
+3. **Never include secrets or private endpoints:** Redact tokens, keys, private customer data, and internal hostnames.
+4. **Report the ticket URL (or pre-filled link) to the user** alongside the working backend workaround.
+
+### Using the Bundled Ticket Helper (`scripts/file_feature_request.py`)
+The bundled Python 3 stdlib helper authenticates automatically via `GITHUB_TOKEN`, `GH_TOKEN`, or `gh auth token`, checks for duplicate open issues first, and falls back to a pre-filled GitHub New Issue URL when unauthenticated:
+
+```bash
+# 1. Search existing open issues
+python3 scripts/file_feature_request.py --search "multipart upload"
+
+# 2. File a backend/protocol feature request (add --dry-run to preview first)
+python3 scripts/file_feature_request.py \
+  --title "Multipart binary upload support for callback actions" \
+  --area backend-protocol \
+  --summary "Need multipart/form-data upload support from AGUI client actions to Cloud Run backends." \
+  --use-case "Receipt-scanner mini-app uploading user photos for OCR." \
+  --workaround "Currently redirecting to a webView upload page." \
+  --proposed-json '{"type":"callback","endpoint":"https://.../upload","encoding":"multipart","fileStateKey":"selectedPhoto"}' \
+  --skill agui-backend-authoring
+
+# 3. Comment on an existing open issue instead of duplicating
+python3 scripts/file_feature_request.py \
+  --comment-issue 15 \
+  --summary "Also needed for an expense-receipt OCR Cloud Run backend." \
+  --skill agui-backend-authoring
+```
+
+- Valid `--area` values: `backend-protocol`, `component`, `style`, `action`, `navigation`, `state-binding`, `runtime`, `validator`, `docs`, `other`.
+- Valid `--type` values: `enhancement` (default), `bug`, `documentation`.
+- If your harness exposes a native GitHub MCP tool instead of shell credentials, use the same structure and duplicate-checking rules against `cescofry/AGUI`.

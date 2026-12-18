@@ -1,6 +1,6 @@
 ---
 name: agui-payload-authoring
-description: Author, review, and validate Agent Driven UI (AGUI) v0.4 JSON payloads, externalized blocks, and server responses for iOS and macOS mini-apps (backward-compatible with v0.2 and v0.3). Use whenever creating or editing AGUI documents, screens, external blocks (imports/prefetch), reusable blockRef components, action macros, instant skeleton shells, tabs, remoteSlot, callback directives, payload-driven refresh, styles, artifacts, lists/dataSources, drawers, screenSlots, overlays, permissions, mockServices, or reactive JavaScript binders.
+description: Author, review, and validate Agent Driven UI (AGUI) v0.4 JSON payloads, externalized blocks, and server responses for iOS and macOS mini-apps (backward-compatible with v0.2 and v0.3), and file GitHub feature-request or bug tickets to cescofry/AGUI when required library functionality is missing. Use whenever creating or editing AGUI documents, screens, external blocks (imports/prefetch), reusable blockRef components, action macros, instant skeleton shells, tabs, remoteSlot, callback directives, payload-driven refresh, styles, artifacts, lists/dataSources, drawers, screenSlots, overlays, permissions, mockServices, or reactive JavaScript binders.
 ---
 
 # AGUI Payload Authoring Skill (`v0.4`)
@@ -11,6 +11,7 @@ Use this skill whenever you need to:
 - Build **native-first, zero-wait** client apps powered by a real backend (Cloud Run, n8n, or any HTTP/JSON server) using externalized cacheable `imports` + post-render `prefetch`, instant `$input`-hydrated `shell` views with `skeleton` shimmer, stateless `callback` actions, server-controlled `refresh`, and `tabs`.
 - Add or modify embedded `screens`, reusable `blocks` (`blockRef`), named `actions` macros (`invokeAction`), `remoteSlot`, pull-to-refresh (`onRefresh`), `toast`/`alert`/`confirm` feedback, `networkDomains` & Keychain auth tokens, `list`/`table` with `dataSource`, `drawer` + `screenSlot`, `overlay` + `matchedGeometryId`, live `map`, `permissions`, `mockServices`, or `JavaScriptCore` binders.
 - Audit or validate documents, standalone blocks (`--block`), screen fragments (`--screen`), or server directive responses (`--response`).
+- Report missing native components, style modifiers, actions, bindings, or runtime bugs directly to `https://github.com/cescofry/AGUI/issues` so the AGUI library can be expanded.
 
 > **Building a live backend alongside the app?** Pair this skill with [`agui-backend-authoring`](../agui-backend-authoring/SKILL.md) for the wire protocol, Cloud Run & n8n patterns, ETag `304` block hosting, and headless contract testing.
 
@@ -93,3 +94,53 @@ Use this skill whenever you need to:
 - **JavaScript Sandbox Rules:** `JavaScriptCore` is synchronous—never use `setTimeout`, `setInterval`, `fetch`, `Promise`, or `async/await`.
 - **Static `picker` with `segmented` style:** Omit `"placeholder"` on segmented pickers so no extra blank segment appears.
 - **Hex Colors:** Always use `#RGB`, `#RRGGBB`, or `#RRGGBBAA` (or named SwiftUI semantic tokens). Dynamic color tokens support `{{...}}` interpolation.
+
+## Requesting Missing Library Features (GitHub Tickets)
+
+When building an AGUI app and you encounter a genuine capability gap in the AGUI library (for example: a missing native component like `chart`, `camera`, `videoPlayer`, or `grid`; a missing style modifier like `blur` or `gradient`; a missing action like `shareSheet`, `hapticFeedback`, or `biometricAuth`; or a runtime/validator bug), **file a feature-request ticket to `cescofry/AGUI`** rather than silently dropping the requirement or inventing invalid node types.
+
+### Ticket-Filing Rules
+1. **Verify it is genuinely missing first:** Check `references/*.md` and `schema/agui.schema.json` to make sure the feature does not already exist under another name (e.g., `toggle` vs `switch`, `drawer` vs `bottomSheet`, `blockRef` vs `component`, `tabs` vs `tabBar`).
+2. **Never block the user's app:** Deliver the best working AGUI v0.4 workaround (such as composing `vstack`/`hstack`/`zstack`, using `blockRef`, or embedding `webView`) alongside filing the ticket, and note the workaround in the ticket.
+3. **Avoid duplicates:** Always search existing open issues on `cescofry/AGUI` first. If an open ticket already covers the gap, add your use case as a comment (`--comment-issue <number>`) instead of opening a duplicate.
+4. **Never include secrets or private data:** Strip API keys, tokens, customer data, and internal URLs before submitting.
+5. **Report back clearly:** Include the created GitHub issue URL (or the pre-filled submission URL if running without GitHub credentials) in your final response to the user.
+
+### Using the Bundled Ticket Helper (`scripts/file_feature_request.py`)
+The script uses Python 3 stdlib only, searches open issues automatically before creating, authenticates via `GITHUB_TOKEN`, `GH_TOKEN`, or an authenticated `gh` CLI (`gh auth token`), and falls back cleanly to a pre-filled GitHub web URL when unauthenticated:
+
+```bash
+# 1. Search existing open issues on cescofry/AGUI
+python3 scripts/file_feature_request.py --search "videoPlayer"
+
+# 2. Preview / dry-run a structured feature request
+python3 scripts/file_feature_request.py \
+  --title "Native videoPlayer component" \
+  --area component \
+  --summary "Need inline native video playback with play/pause state binding." \
+  --use-case "Building a fitness workout mini-app with exercise demo clips." \
+  --workaround "Currently opening a modal webView, which breaks inline layout." \
+  --proposed-json '{"type":"videoPlayer","url":"https://...","autoplay":false,"isPlayingBind":"playing"}' \
+  --skill agui-payload-authoring \
+  --dry-run
+
+# 3. File the ticket (drop --dry-run; automatically blocks with exit code 2 if duplicates exist)
+python3 scripts/file_feature_request.py \
+  --title "Native videoPlayer component" \
+  --area component \
+  --summary "Need inline native video playback with play/pause state binding." \
+  --use-case "Building a fitness workout mini-app with exercise demo clips." \
+  --workaround "Currently opening a modal webView, which breaks inline layout." \
+  --proposed-json '{"type":"videoPlayer","url":"https://...","autoplay":false,"isPlayingBind":"playing"}' \
+  --skill agui-payload-authoring
+
+# 4. If a matching open issue already exists (e.g. #12), add a +1 use-case comment instead
+python3 scripts/file_feature_request.py \
+  --comment-issue 12 \
+  --summary "Also needed for an inline workout demo player." \
+  --skill agui-payload-authoring
+```
+
+- Valid `--area` values: `component`, `style`, `action`, `navigation`, `state-binding`, `runtime`, `backend-protocol`, `validator`, `docs`, `other`.
+- Valid `--type` values: `enhancement` (default), `bug`, `documentation`.
+- If your agent harness provides a native GitHub MCP tool instead of shell credentials, follow the exact same template and deduplication rules targeting repository `cescofry/AGUI`.

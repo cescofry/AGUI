@@ -6,8 +6,18 @@ This directory contains **self-contained Agent Skills** following the open `SKIL
 
 | Skill | Directory | Purpose |
 | :--- | :--- | :--- |
-| **`agui-payload-authoring`** | [agui-payload-authoring/](./agui-payload-authoring/SKILL.md) | Author, structure, and validate multi-screen AGUI v0.4 JSON payloads (backward-compatible with v0.2/v0.3): externalized cacheable `imports`/`prefetch` blocks, `blockRef` components, `invokeAction` macros, instant `$input` + `skeleton` shells, `tabs`, `remoteSlot`, `callback`, payload-driven `refresh`, `toast`/`alert`/`confirm`, `networkDomains`, `list`/`dataSource`, `drawer`/`screenSlot`, `overlay` + `matchedGeometryId`, `permissions`, `mockServices`, and `JavaScriptCore` binders. |
-| **`agui-backend-authoring`** | [agui-backend-authoring/](./agui-backend-authoring/SKILL.md) | Design, build, deploy, and contract-test stateless HTTP/JSON AGUI v0.4 backend services (Google Cloud Run, n8n webhooks, or any HTTP server): `AGUICallbackEnvelope` handling, `AGUIServerResponse` directives, ETag `304` static block hosting, `X-AGUI-Cached-Blocks` delta optimization, server-controlled `refresh` cadence, and headless journey testing (`test_agui_service.py`). |
+| **`agui-payload-authoring`** | [agui-payload-authoring/](./agui-payload-authoring/SKILL.md) | Author, structure, and validate multi-screen AGUI v0.4 JSON payloads (backward-compatible with v0.2/v0.3): externalized cacheable `imports`/`prefetch` blocks, `blockRef` components, `invokeAction` macros, instant `$input` + `skeleton` shells, `tabs`, `remoteSlot`, `callback`, payload-driven `refresh`, `toast`/`alert`/`confirm`, `networkDomains`, `list`/`dataSource`, `drawer`/`screenSlot`, `overlay` + `matchedGeometryId`, `permissions`, `mockServices`, `JavaScriptCore` binders, and GitHub feature-request filing (`file_feature_request.py`). |
+| **`agui-backend-authoring`** | [agui-backend-authoring/](./agui-backend-authoring/SKILL.md) | Design, build, deploy, and contract-test stateless HTTP/JSON AGUI v0.4 backend services (Google Cloud Run, n8n webhooks, or any HTTP server): `AGUICallbackEnvelope` handling, `AGUIServerResponse` directives, ETag `304` static block hosting, `X-AGUI-Cached-Blocks` delta optimization, server-controlled `refresh` cadence, headless journey testing (`test_agui_service.py`), and GitHub feature-request filing (`file_feature_request.py`). |
+
+## Public Import Links
+
+- **Skills repository root:** `https://github.com/cescofry/AGUI/tree/main/skills`
+- **`agui-payload-authoring` folder:** `https://github.com/cescofry/AGUI/tree/main/skills/agui-payload-authoring`
+- **`agui-backend-authoring` folder:** `https://github.com/cescofry/AGUI/tree/main/skills/agui-backend-authoring`
+- **Via open `skills` CLI:**
+  ```bash
+  npx skills add cescofry/AGUI
+  ```
 
 ## Installing in External Agents
 
@@ -40,4 +50,10 @@ python3 skills/agui-payload-authoring/scripts/validate_payload.py --strict --scr
 
 # Run a headless contract journey against a live/local AGUI backend service
 python3 skills/agui-backend-authoring/scripts/test_agui_service.py --base-url http://127.0.0.1:8080 --journey path/to/journey.json
+
+# Search or file a missing-feature ticket on cescofry/AGUI
+python3 skills/agui-payload-authoring/scripts/file_feature_request.py --search "chart"
+python3 skills/agui-payload-authoring/scripts/file_feature_request.py \
+  --title "Native chart component" --area component \
+  --summary "Need native bar/line charts." --dry-run
 ```
