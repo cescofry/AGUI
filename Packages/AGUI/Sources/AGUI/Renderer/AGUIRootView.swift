@@ -11,6 +11,7 @@ public struct AGUIRootView: View {
     public let networkController: any AGUINetworkControlling
     public let permissionManager: AGUIPermissionManager
     public let blockResolver: AGUIBlockResolver
+    public let urlOpener: any AGUIURLOpening
     public let actionRegistry: AGUIActionRegistry?
     public let onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)?
     public let resourceBundle: Bundle
@@ -29,6 +30,7 @@ public struct AGUIRootView: View {
         networkController: any AGUINetworkControlling = AGUINetworkController.shared,
         permissionManager: AGUIPermissionManager = .shared,
         blockResolver: AGUIBlockResolver = AGUIBlockResolver(),
+        urlOpener: any AGUIURLOpening = AGUIURLOpener.shared,
         actionRegistry: AGUIActionRegistry? = nil,
         onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)? = nil,
         resourceBundle: Bundle = .main
@@ -41,6 +43,7 @@ public struct AGUIRootView: View {
         self.networkController = networkController
         self.permissionManager = permissionManager
         self.blockResolver = blockResolver
+        self.urlOpener = urlOpener
         self.actionRegistry = actionRegistry
         self.onJavaScriptLog = onJavaScriptLog
         self.resourceBundle = resourceBundle
@@ -81,6 +84,7 @@ public struct AGUIRootView: View {
         networkController: any AGUINetworkControlling = AGUINetworkController.shared,
         permissionManager: AGUIPermissionManager = .shared,
         blockResolver: AGUIBlockResolver = AGUIBlockResolver(),
+        urlOpener: any AGUIURLOpening = AGUIURLOpener.shared,
         actionRegistry: AGUIActionRegistry? = nil,
         onJavaScriptLog: ((AGUIJavaScriptLogEntry) -> Void)? = nil,
         resourceBundle: Bundle = .main
@@ -93,6 +97,7 @@ public struct AGUIRootView: View {
         self.networkController = networkController
         self.permissionManager = permissionManager
         self.blockResolver = blockResolver
+        self.urlOpener = urlOpener
         self.actionRegistry = actionRegistry
         self.onJavaScriptLog = onJavaScriptLog
         self.resourceBundle = resourceBundle
@@ -123,6 +128,7 @@ public struct AGUIRootView: View {
             networkController: resolvedNetworkController,
             permissionManager: permissionManager,
             blockResolver: blockResolver,
+            urlOpener: urlOpener,
             activationInput: activationInput
         )
     }

@@ -411,6 +411,14 @@ class ValidatePayloadTests(unittest.TestCase):
         self.assertEqual(set(defs["AGUIBlockPriority"]["enum"]), vp.BLOCK_PRIORITIES)
         self.assertEqual(set(defs["AGUISkeletonShape"]["enum"]), vp.SKELETON_SHAPES)
         self.assertEqual(set(defs["AGUIToastStyle"]["enum"]), vp.TOAST_STYLES)
+        schema_action_types = set()
+        for variant in defs["AGUIAction"]["oneOf"]:
+            t_prop = variant["properties"]["type"]
+            if "const" in t_prop:
+                schema_action_types.add(t_prop["const"])
+            elif "enum" in t_prop:
+                schema_action_types.update(t_prop["enum"])
+        self.assertEqual(schema_action_types, vp.ACTION_TYPES)
 
     def test_valid_v04_full_feature_document_passes_strict(self) -> None:
         doc = {
@@ -600,6 +608,112 @@ class ValidatePayloadTests(unittest.TestCase):
                 self.assertEqual(vp.main(flags + [tmp_path]), expected_exit, f"Failed for {flags} with {payload}")
             finally:
                 Path(tmp_path).unlink(missing_ok=True)
+
+    def test_open_url_action_valid_and_security_checks(self) -> None:
+        valid_doc = {
+            "schemaVersion": "0.4",
+            "id": "hermes-brain-open-url",
+            "title": "Hermes Brain",
+            "state": {"threadId": "7bf55578", "deepLink": "t3-thread://v2/7bf55578", "opened": False},
+            "root": {
+                "type": "vstack",
+                "children": [
+                    {
+                        "type": "button",
+                        "label": "Open T3 Thread",
+                        "action": {
+                            "type": "openUrl",
+                            "url": "t3-thread://v2/{{threadId}}",
+                            "fallbackUrl": "https://t3.example.com/threads/{{threadId}}",
+                            "onSuccess": {"type": "setState", "key": "opened", "value": True},
+                            "onFailure": {"type": "toast", "message": "Install T3", "style": "warning"},
+                        },
+                    },
+                    {
+                        "type": "button",
+                        "label": "Open From State",
+                        "action": {
+                            "type": "openURL",
+                            "fromStateKey": "deepLink",
+                        },
+                    },
+                    {
+                        "type": "button",
+                        "label": "Open From App State",
+                        "action": {
+                            "type": "openUrl",
+                            "fromStateKey": "$app.latestUrl",
+                        },
+                    },
+                ],
+            },
+        }
+        report = self.validate_dict(valid_doc)
+        self.assertEqual(report.errors, [])
+        self.assertEqual(report.warnings, [])
+
+        # Standalone AGUIServerResponse containing `openUrl` passes strict mode.
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tmp:
+            json.dump(
+                {
+                    "aguiResponse": "0.4",
+                    "state": {"threadId": "7bf55578"},
+                    "actions": [
+                        {
+                            "type": "openUrl",
+                            "url": "t3-thread://v2/7bf55578",
+                            "fallbackUrl": "https://t3.example.com/threads/7bf55578",
+                        }
+                    ],
+                },
+                tmp,
+            )
+            resp_path = tmp.name
+        try:
+            self.assertEqual(vp.main(["--strict", "--response", resp_path]), 0)
+        finally:
+            Path(resp_path).unlink(missing_ok=True)
+
+        # Rejects missing url/fromStateKey, dangerous schemes, scheme-less URLs, and unknown keys.
+        bad_doc = {
+            "schemaVersion": "0.4",
+            "title": "Bad openUrl",
+            "root": {
+                "type": "vstack",
+                "children": [
+                    {"type": "button", "label": "Empty", "action": {"type": "openUrl"}},
+                    {"type": "button", "label": "JS", "action": {"type": "openUrl", "url": "javascript:alert(1)"}},
+                    {"type": "button", "label": "File", "action": {"type": "openUrl", "url": "file:///etc/passwd"}},
+                    {
+                        "type": "button",
+                        "label": "Bad Fallback",
+                        "action": {
+                            "type": "openUrl",
+                            "url": "t3-thread://v2/123",
+                            "fallbackUrl": "data:text/html,<h1>x</h1>",
+                        },
+                    },
+                    {
+                        "type": "button",
+                        "label": "No Scheme",
+                        "action": {"type": "openUrl", "url": "example.com/foo", "unknownKey": 1},
+                    },
+                    {
+                        "type": "button",
+                        "label": "Undeclared State",
+                        "action": {"type": "openUrl", "fromStateKey": "missingUrlKey"},
+                    },
+                ],
+            },
+        }
+        bad_report = self.validate_dict(bad_doc)
+        self.assertTrue(any("requires 'url' or 'fromStateKey'" in e for e in bad_report.errors))
+        self.assertTrue(any("javascript:" in e for e in bad_report.errors))
+        self.assertTrue(any("file:" in e for e in bad_report.errors))
+        self.assertTrue(any("data:" in e for e in bad_report.errors))
+        self.assertTrue(any("explicit URL scheme" in e for e in bad_report.errors))
+        self.assertTrue(any("unknownKey" in e for e in bad_report.errors))
+        self.assertTrue(any("missingUrlKey" in w for w in bad_report.warnings))
 
 
 if __name__ == "__main__":

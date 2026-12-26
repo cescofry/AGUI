@@ -49,16 +49,16 @@ public enum AGUILinkResolver {
         scope: AGUIEvaluationScope = .empty
     ) -> URL? {
         if let url {
-            let interpolated = store.interpolate(url, scope: scope).trimmingCharacters(in: .whitespacesAndNewlines)
-            if !interpolated.isEmpty, let parsed = URL(string: interpolated), parsed.scheme != nil {
-                return parsed
+            let interpolated = store.interpolate(url, scope: scope)
+            if let validated = AGUIURLOpener.validatedURL(interpolated) {
+                return validated
             }
         }
         if let artifactId, let artifact = artifacts[artifactId] {
             if case .url(let artifactURL) = artifact.source {
-                let interpolated = store.interpolate(artifactURL, scope: scope).trimmingCharacters(in: .whitespacesAndNewlines)
-                if !interpolated.isEmpty, let parsed = URL(string: interpolated), parsed.scheme != nil {
-                    return parsed
+                let interpolated = store.interpolate(artifactURL, scope: scope)
+                if let validated = AGUIURLOpener.validatedURL(interpolated) {
+                    return validated
                 }
             }
         }

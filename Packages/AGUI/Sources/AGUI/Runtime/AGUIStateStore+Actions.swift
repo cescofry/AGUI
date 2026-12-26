@@ -14,7 +14,7 @@ extension AGUIStateStore {
 
     /// Executes a single action with full document, navigation, network, and registry context.
     public func execute(_ action: AGUIAction, context: AGUIActionExecutionContext) {
-        if context.document != nil || context.navigation != nil || context.registry != nil || context.sourceURL != nil || context.networkController != nil || context.permissionManager != nil || context.blockResolver != nil {
+        if context.document != nil || context.navigation != nil || context.registry != nil || context.sourceURL != nil || context.networkController != nil || context.permissionManager != nil || context.blockResolver != nil || context.secureStore != nil || context.urlOpener != nil {
             activeContext = context
             attachPermissionObserver(for: context)
         }
@@ -170,6 +170,16 @@ extension AGUIStateStore {
 
         case .clearAuthToken(let tokenKey):
             executeClearAuthToken(tokenKey: tokenKey, context: context)
+
+        case .openUrl(let url, let fromStateKey, let fallbackUrl, let onSuccess, let onFailure):
+            executeOpenUrl(
+                rawURL: url,
+                fromStateKey: fromStateKey,
+                rawFallbackURL: fallbackUrl,
+                onSuccess: onSuccess,
+                onFailure: onFailure,
+                context: context
+            )
 
         case .requestPermission(let permission, let statusKey, let onGranted, let onDenied):
             executeRequestPermission(

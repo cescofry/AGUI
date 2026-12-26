@@ -103,8 +103,31 @@ Every `callback` and `refresh` endpoint returns HTTP `200 OK` with `Content-Type
 6. `screen` / `templateRef` / `screenId` (+ `presentation`: `"push" | "modal" | "overlay"`):
    - Present or push a screen immediately. When `templateRef` is returned and matches a block in `AGUIBlockCache` (advertised in `X-AGUI-Cached-Blocks`), the client hydrates it at **0ms** using the response's `state`!
    - `screens` (`map<screenId, AGUIScreen>`, optional): Registers additional screens into the runtime before executing navigation/actions.
-7. `actions` (`AGUIAction[]`, or single `action`): Executes client actions (`toast`, `alert`, `confirm`, `navigate`, `pop`, `dismiss`, `setAuthToken`, `invokeAction`, etc.).
+7. `actions` (`AGUIAction[]`, or single `action`): Executes client actions (`toast`, `alert`, `confirm`, `openUrl`, `navigate`, `pop`, `dismiss`, `setAuthToken`, `invokeAction`, etc.).
 8. `prefetch` (`AGUIBlockReference[]`, optional): Enqueues non-blocking background block downloads after the response finishes applying.
+
+### Zero-Tap External App / Deep-Link Handoff (`openUrl`)
+A `callback` endpoint can immediately hand off to another iOS/macOS app (e.g., `t3-thread://v2/...`, `shortcuts://...`, `mailto:`, `tel:`) or an external HTTPS URL by returning an `openUrl` action inside `AGUIServerResponse.actions`:
+
+```json
+{
+  "aguiResponse": "0.4",
+  "state": { "lastThreadId": "7bf55578" },
+  "actions": [
+    {
+      "type": "openUrl",
+      "url": "t3-thread://v2/7bf55578",
+      "fallbackUrl": "https://t3.example.com/threads/7bf55578",
+      "onFailure": [
+        { "type": "toast", "message": "Could not open T3 on this device", "style": "error" }
+      ]
+    }
+  ]
+}
+```
+- Because `state` and `appState` are applied before `actions`, the server can also pass `"fromStateKey": "lastThreadUrl"` (or interpolate `{{...}}` templates).
+- If the target app scheme isn't installed, the client automatically tries `fallbackUrl`, then runs `onFailure` (or displays a default error toast if `onFailure` is omitted).
+- Security: Dangerous schemes (`javascript:`, `vbscript:`, `data:`, `file:`, `blob:`, `about:`, `applewebdata:`) are always blocked by both `validate_payload.py` and the Swift runtime. `openUrl` never attaches Keychain `Authorization` tokens and is not blocked by `document.networkDomains`.
 
 ---
 

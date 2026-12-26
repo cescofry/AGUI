@@ -298,6 +298,26 @@ Attach `refresh` to an `AGUIDocument` or `AGUIScreen` (or return it inside an `A
 | `stopRefresh` | *(none)* | Immediately cancels the active screen's declarative `refresh` policy. |
 | `setAuthToken` | `tokenKey?` (default `"default"`), `token?` (supports `{{...}}`) or `fromStateKey?` | Stores a bearer token in the Keychain scoped to `document.id`; auto-attached as `Authorization: Bearer ...` on requests **only when `document.networkDomains` is declared and matched** (preventing accidental token leaks to third-party domains). |
 | `clearAuthToken` | `tokenKey?` | Removes the stored Keychain token for this mini-app. |
+| `openUrl` (alias `openURL`) | `url?` (supports `{{...}}`) or `fromStateKey?`; optional `fallbackUrl?`, `onSuccess?`, `onFailure?` | Imperatively hands off an external `https:`/`http:` URL or custom app deep-link scheme (e.g. `t3-thread://v2/...`, `shortcuts://...`, `mailto:`, `tel:`) directly to iOS/macOS with zero extra taps. Works from client triggers AND server-returned `AGUIServerResponse.actions` (including inside modals/drawers). |
+
+### Imperative External URLs & Deep Links (`openUrl`)
+Use `openUrl` when tapping a button, running a macro, or completing a backend `callback` should hand off immediately to another app or Safari—without rendering an extra `link` button:
+
+```json
+{
+  "type": "openUrl",
+  "url": "t3-thread://v2/{{threadId}}",
+  "fallbackUrl": "https://t3.example.com/threads/{{threadId}}",
+  "onSuccess": [{ "type": "setState", "key": "handoffComplete", "value": true }],
+  "onFailure": [{ "type": "toast", "message": "Install the target app to open this link.", "style": "error" }]
+}
+```
+
+- **Dynamic URL sources:** Provide either `url` (supports `{{...}}` interpolation across local state, `$app.*`, `$item.*`, `$params.*`) or `fromStateKey` (reads a URL string directly from state / `$app.*` / `$item.*`, mirroring `setAuthToken.fromStateKey`).
+- **Fallback & error handling:** If the OS cannot open the primary custom scheme (e.g., target app not installed), AGUI automatically attempts `fallbackUrl` when declared. If opening still fails (or is rejected), AGUI runs `onFailure` if provided—or surfaces a default native error toast if `onFailure` is omitted.
+- **Security guardrails (shared with `link`):**
+  - Dangerous schemes (`javascript:`, `vbscript:`, `data:`, `file:`, `blob:`, `about:`, `applewebdata:`), control characters, raw whitespace, and scheme-less strings are **always blocked** deterministically before OS handoff (and blocked primary schemes never fall back to `fallbackUrl`).
+  - `openUrl` is an OS handoff—not a `URLSession` fetch—so it **never** reads `AGUISecureStore` or leaks Keychain auth tokens, and is **not** constrained by `document.networkDomains` (allowing custom schemes like `t3-thread://` alongside strict backend `networkDomains`).
 
 ### `networkDomains` Security Allowlist
 Declare `"networkDomains": ["my-service.run.app", "*.googleapis.com"]` at the document root to restrict all outbound `callback`, `httpRequest`, `remotePayload`, `remoteSlot`, and block fetches to approved hosts (exact match or wildcard subdomain).

@@ -64,6 +64,13 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
     )
     case setAuthToken(token: String?, tokenKey: String?, fromStateKey: String? = nil)
     case clearAuthToken(tokenKey: String?)
+    case openUrl(
+        url: String?,
+        fromStateKey: String? = nil,
+        fallbackUrl: String? = nil,
+        onSuccess: [AGUIAction]? = nil,
+        onFailure: [AGUIAction]? = nil
+    )
     case requestPermission(
         permission: AGUIPermissionType,
         statusKey: String?,
@@ -136,6 +143,8 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
         case token
         case tokenKey
         case fromStateKey
+        case fallbackUrl
+        case onFailure
     }
 
     public init(from decoder: Decoder) throws {
@@ -340,6 +349,21 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
         case "clearAuthToken":
             let tokenKey = try container.decodeIfPresent(String.self, forKey: .tokenKey)
             self = .clearAuthToken(tokenKey: tokenKey)
+
+        case "openUrl", "openURL":
+            let url = try container.decodeIfPresent(String.self, forKey: .url)
+            let fromStateKey = try container.decodeIfPresent(String.self, forKey: .fromStateKey)
+            let fallbackUrl = try container.decodeIfPresent(String.self, forKey: .fallbackUrl)
+            let onSuccess = try Self.decodeOptionalActions(from: container, forKey: .onSuccess)
+            let onFailure = try Self.decodeOptionalActions(from: container, forKey: .onFailure)
+                ?? Self.decodeOptionalActions(from: container, forKey: .onError)
+            self = .openUrl(
+                url: url,
+                fromStateKey: fromStateKey,
+                fallbackUrl: fallbackUrl,
+                onSuccess: onSuccess,
+                onFailure: onFailure
+            )
 
         case "requestPermission":
             let permission = try container.decode(AGUIPermissionType.self, forKey: .permission)
@@ -564,6 +588,14 @@ public indirect enum AGUIAction: Codable, Equatable, Sendable {
         case .clearAuthToken(let tokenKey):
             try container.encode("clearAuthToken", forKey: .type)
             try container.encodeIfPresent(tokenKey, forKey: .tokenKey)
+
+        case .openUrl(let url, let fromStateKey, let fallbackUrl, let onSuccess, let onFailure):
+            try container.encode("openUrl", forKey: .type)
+            try container.encodeIfPresent(url, forKey: .url)
+            try container.encodeIfPresent(fromStateKey, forKey: .fromStateKey)
+            try container.encodeIfPresent(fallbackUrl, forKey: .fallbackUrl)
+            try Self.encodeOptionalActions(onSuccess, to: &container, forKey: .onSuccess)
+            try Self.encodeOptionalActions(onFailure, to: &container, forKey: .onFailure)
 
         case .requestPermission(let permission, let statusKey, let onGranted, let onDenied):
             try container.encode("requestPermission", forKey: .type)

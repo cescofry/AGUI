@@ -119,6 +119,7 @@ struct AGUIScreenSlotView: View {
                 networkController: actionContext.networkController ?? AGUINetworkController.shared,
                 permissionManager: actionContext.permissionManager ?? .shared,
                 blockResolver: actionContext.blockResolver ?? AGUIBlockResolver(),
+                urlOpener: actionContext.urlOpener ?? AGUIURLOpener.shared,
                 actionRegistry: actionContext.registry,
                 onJavaScriptLog: store.onJavaScriptLog,
                 resourceBundle: resourceBundle
@@ -221,6 +222,7 @@ struct AGUIRemoteSlotView: View {
                         networkController: network,
                         permissionManager: permissions,
                         blockResolver: blockResolver,
+                        urlOpener: actionContext.urlOpener ?? AGUIURLOpener.shared,
                         actionRegistry: actionContext.registry,
                         onJavaScriptLog: store.onJavaScriptLog,
                         resourceBundle: resourceBundle
@@ -244,6 +246,7 @@ struct AGUIRemoteSlotView: View {
                     networkController: network,
                     permissionManager: permissions,
                     blockResolver: blockResolver,
+                    urlOpener: actionContext.urlOpener ?? AGUIURLOpener.shared,
                     actionRegistry: actionContext.registry,
                     onJavaScriptLog: store.onJavaScriptLog,
                     resourceBundle: resourceBundle

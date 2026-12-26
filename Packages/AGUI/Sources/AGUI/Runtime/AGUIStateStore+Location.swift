@@ -57,16 +57,9 @@ extension AGUIStateStore {
         context: AGUIActionExecutionContext
     ) {
         let manager = context.permissionManager ?? observedPermissionManager ?? AGUIPermissionManager.shared
-        attachPermissionObserver(for: AGUIActionExecutionContext(
-            document: context.document,
-            sourceURL: context.sourceURL,
-            registry: context.registry,
-            navigation: context.navigation,
-            networkController: context.networkController,
-            permissionManager: manager,
-            activationInput: context.activationInput,
-            scope: context.scope
-        ))
+        var observerContext = context
+        observerContext.permissionManager = manager
+        attachPermissionObserver(for: observerContext)
 
         guard let document = context.document else {
             if let statusKey, !statusKey.isEmpty {
@@ -106,16 +99,10 @@ extension AGUIStateStore {
         let manager = context.permissionManager ?? observedPermissionManager ?? AGUIPermissionManager.shared
         stopLocationUpdatesInternal()
         locationTargetKey = targetKey
-        attachPermissionObserver(for: AGUIActionExecutionContext(
-            document: document,
-            sourceURL: context.sourceURL,
-            registry: context.registry,
-            navigation: context.navigation,
-            networkController: context.networkController,
-            permissionManager: manager,
-            activationInput: context.activationInput,
-            scope: context.scope
-        ))
+        var observerContext = context
+        observerContext.document = document
+        observerContext.permissionManager = manager
+        attachPermissionObserver(for: observerContext)
         locationSubscriptionToken = manager.subscribeLocationUpdates(
             appId: document.id,
             declaredPermissions: document.permissions

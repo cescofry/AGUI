@@ -63,6 +63,7 @@ public struct AGUIActionExecutionContext {
     public var permissionManager: AGUIPermissionManager?
     public var blockResolver: AGUIBlockResolver?
     public var secureStore: AGUISecureStore?
+    public var urlOpener: (any AGUIURLOpening)?
     public var activationInput: [String: AGUIValue]
     public var scope: AGUIEvaluationScope
     public var macroDepth: Int
@@ -76,6 +77,7 @@ public struct AGUIActionExecutionContext {
         permissionManager: AGUIPermissionManager? = nil,
         blockResolver: AGUIBlockResolver? = nil,
         secureStore: AGUISecureStore? = nil,
+        urlOpener: (any AGUIURLOpening)? = nil,
         activationInput: [String: AGUIValue] = [:],
         scope: AGUIEvaluationScope = .empty,
         macroDepth: Int = 0
@@ -88,6 +90,7 @@ public struct AGUIActionExecutionContext {
         self.permissionManager = permissionManager
         self.blockResolver = blockResolver
         self.secureStore = secureStore
+        self.urlOpener = urlOpener
         self.activationInput = activationInput
         self.scope = scope
         self.macroDepth = macroDepth

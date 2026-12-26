@@ -1022,6 +1022,20 @@
         },
         {
           "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": { "type": "string", "enum": ["openUrl", "openURL"] },
+            "url": { "type": "string", "minLength": 1 },
+            "fromStateKey": { "type": "string", "minLength": 1 },
+            "fallbackUrl": { "type": "string", "minLength": 1 },
+            "onSuccess": { "$ref": "#/$defs/AGUIActionOrArray" },
+            "onFailure": { "$ref": "#/$defs/AGUIActionOrArray" }
+          },
+          "anyOf": [{ "required": ["url"] }, { "required": ["fromStateKey"] }],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "required": ["type", "name"],
           "properties": {
             "type": { "type": "string", "enum": ["invokeAction", "callAction"] },

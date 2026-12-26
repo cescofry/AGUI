@@ -507,6 +507,187 @@ extension AGUIStateStore {
         }
     }
 
+    // MARK: - Imperative External URL / Deep-Link Handoff (`openUrl`)
+
+    func executeOpenUrl(
+        rawURL: String?,
+        fromStateKey: String?,
+        rawFallbackURL: String?,
+        onSuccess: [AGUIAction]?,
+        onFailure: [AGUIAction]?,
+        context: AGUIActionExecutionContext
+    ) {
+        let primaryCandidate: String? = {
+            if let rawURL {
+                let interpolated = interpolate(rawURL, scope: context.scope)
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                if !interpolated.isEmpty {
+                    return interpolated
+                }
+            }
+            if let fromStateKey, !fromStateKey.isEmpty,
+               let stateString = value(forPath: fromStateKey, scope: context.scope)?.stringValue {
+                let trimmed = stateString.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty {
+                    return trimmed
+                }
+            }
+            return nil
+        }()
+
+        let fallbackCandidate: String? = rawFallbackURL.flatMap { raw in
+            let interpolated = interpolate(raw, scope: context.scope)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            return interpolated.isEmpty ? nil : interpolated
+        }
+
+        let opener = context.urlOpener ?? AGUIURLOpener.shared
+
+        if let primaryCandidate {
+            switch AGUIURLOpener.validate(primaryCandidate) {
+            case .success(let primaryURL):
+                Task { @MainActor [weak self] in
+                    let opened = await opener.open(primaryURL)
+                    if opened {
+                        if let self, let onSuccess, !onSuccess.isEmpty {
+                            self.execute(onSuccess, context: context)
+                        }
+                        return
+                    }
+
+                    if let fallbackCandidate {
+                        switch AGUIURLOpener.validate(fallbackCandidate) {
+                        case .success(let fallbackURL):
+                            let fallbackOpened = await opener.open(fallbackURL)
+                            if fallbackOpened {
+                                if let self, let onSuccess, !onSuccess.isEmpty {
+                                    self.execute(onSuccess, context: context)
+                                }
+                            } else {
+                                self?.handleOpenURLFailure(
+                                    error: .openFailed(fallbackURL),
+                                    onFailure: onFailure,
+                                    context: context
+                                )
+                            }
+                        case .failure(let fallbackError):
+                            self?.handleOpenURLFailure(
+                                error: fallbackError,
+                                onFailure: onFailure,
+                                context: context
+                            )
+                        }
+                        return
+                    }
+
+                    self?.handleOpenURLFailure(
+                        error: .openFailed(primaryURL),
+                        onFailure: onFailure,
+                        context: context
+                    )
+                }
+
+            case .failure(.blockedScheme(let scheme)):
+                // Never fall back silently on a security-blocked scheme.
+                handleOpenURLFailure(
+                    error: .blockedScheme(scheme),
+                    onFailure: onFailure,
+                    context: context
+                )
+
+            case .failure(let primaryError):
+                if let fallbackCandidate {
+                    openValidatedFallback(
+                        fallbackCandidate,
+                        opener: opener,
+                        onSuccess: onSuccess,
+                        onFailure: onFailure,
+                        context: context
+                    )
+                } else {
+                    handleOpenURLFailure(
+                        error: primaryError,
+                        onFailure: onFailure,
+                        context: context
+                    )
+                }
+            }
+            return
+        }
+
+        if let fallbackCandidate {
+            openValidatedFallback(
+                fallbackCandidate,
+                opener: opener,
+                onSuccess: onSuccess,
+                onFailure: onFailure,
+                context: context
+            )
+            return
+        }
+
+        handleOpenURLFailure(
+            error: .emptyURL,
+            onFailure: onFailure,
+            context: context
+        )
+    }
+
+    private func openValidatedFallback(
+        _ fallbackCandidate: String,
+        opener: any AGUIURLOpening,
+        onSuccess: [AGUIAction]?,
+        onFailure: [AGUIAction]?,
+        context: AGUIActionExecutionContext
+    ) {
+        switch AGUIURLOpener.validate(fallbackCandidate) {
+        case .success(let fallbackURL):
+            Task { @MainActor [weak self] in
+                let opened = await opener.open(fallbackURL)
+                if opened {
+                    if let self, let onSuccess, !onSuccess.isEmpty {
+                        self.execute(onSuccess, context: context)
+                    }
+                } else {
+                    self?.handleOpenURLFailure(
+                        error: .openFailed(fallbackURL),
+                        onFailure: onFailure,
+                        context: context
+                    )
+                }
+            }
+        case .failure(let error):
+            handleOpenURLFailure(
+                error: error,
+                onFailure: onFailure,
+                context: context
+            )
+        }
+    }
+
+    private func handleOpenURLFailure(
+        error: AGUIURLOpenError,
+        onFailure: [AGUIAction]?,
+        context: AGUIActionExecutionContext
+    ) {
+        recordJavaScriptLog(AGUIJavaScriptLogEntry(
+            bindingId: "openUrl",
+            level: .warn,
+            message: error.localizedDescription
+        ))
+        if let onFailure, !onFailure.isEmpty {
+            execute(onFailure, context: context)
+        } else {
+            context.navigation?.showToast(
+                AGUIToastMessage(
+                    message: error.localizedDescription,
+                    style: .error,
+                    duration: 3.0
+                )
+            )
+        }
+    }
+
     // MARK: - Helpers
 
     private static func setHeaderIfAbsent(_ name: String, value: String, in headers: inout [String: String]) {

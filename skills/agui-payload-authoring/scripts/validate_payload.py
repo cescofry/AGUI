@@ -159,6 +159,7 @@ ACTION_TYPES = {
     "httpRequest", "fetch", "cancelRequest",
     "callback", "stopRefresh", "toast", "alert", "confirm", "confirmationDialog",
     "setAuthToken", "clearAuthToken",
+    "openUrl", "openURL",
     "invokeAction", "callAction", "prefetch",
     "requestPermission", "startLocationUpdates", "stopLocationUpdates", "fetchCurrentLocation",
     "javascript", "js", "custom",
@@ -166,6 +167,8 @@ ACTION_TYPES = {
 HTTP_METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE"}
 PARAM_ENCODINGS = {"automatic", "query", "jsonBody"}
 BUILTIN_NAMESPACES = {"$input", "$app", "$location", "$props", "$params"}
+BLOCKED_URL_SCHEMES = {"javascript", "vbscript", "data", "file", "blob", "about", "applewebdata"}
+URL_SCHEME_RE = re.compile(r"^([A-Za-z][A-Za-z0-9+.-]*):")
 
 
 class ValidationReport:
@@ -431,6 +434,9 @@ def collect_written_state_keys(
                 if isinstance(btn, dict):
                     for sub in _iter_actions(btn.get("action")) + _iter_actions(btn.get("actions")):
                         inspect_action(sub)
+        elif atype in {"openUrl", "openURL"}:
+            for sub in _iter_actions(action.get("onSuccess")) + _iter_actions(action.get("onFailure")):
+                inspect_action(sub)
         elif atype == "requestPermission":
             record_key(action.get("statusKey"))
             for sub in _iter_actions(action.get("onGranted")) + _iter_actions(action.get("onDenied")):
@@ -556,6 +562,48 @@ def check_condition(
         return
     if not has_dynamic_js:
         report.warn(loc, f"Condition '{expr}' references undeclared state key '{root_key}'.")
+
+
+def check_external_url(raw_url: str, loc: str, report: ValidationReport) -> None:
+    trimmed = raw_url.strip()
+    if not trimmed:
+        report.error(loc, "External URL cannot be empty.")
+        return
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in trimmed):
+        report.error(loc, "External URL must not contain control characters.")
+        return
+    if trimmed.startswith("{{"):
+        return
+    match = URL_SCHEME_RE.match(trimmed)
+    if match:
+        scheme = match.group(1).lower()
+        if scheme in BLOCKED_URL_SCHEMES:
+            report.error(
+                loc,
+                f"Blocked disallowed URL scheme '{scheme}:'. Use https:, http:, mailto:, tel:, or a custom app scheme (e.g. t3-thread://).",
+            )
+            return
+        if "{{" not in trimmed:
+            if any(ch.isspace() for ch in trimmed):
+                report.error(loc, "External URL must not contain unencoded whitespace.")
+                return
+            after_colon = trimmed[match.end():]
+            remainder = after_colon[2:] if after_colon.startswith("//") else after_colon
+            if not remainder:
+                report.error(loc, f"External URL '{trimmed}' is missing a target after '{scheme}:'.")
+                return
+            if scheme in {"http", "https"}:
+                if not after_colon.startswith("//"):
+                    report.error(loc, f"HTTP(S) URL '{trimmed}' must include '//<host>'.")
+                    return
+                host_part = remainder.split("/", 1)[0].split("?", 1)[0].split("#", 1)[0]
+                if not host_part:
+                    report.error(loc, f"HTTP(S) URL '{trimmed}' is missing a host.")
+    elif "{{" not in trimmed:
+        report.error(
+            loc,
+            f"External URL '{trimmed}' must include an explicit URL scheme (e.g. 'https://...' or 't3-thread://...').",
+        )
 
 
 def validate_js_hygiene(script: str, loc: str, report: ValidationReport, context_label: str) -> None:
@@ -1066,6 +1114,42 @@ def validate_action(
     elif atype in {"setAuthToken", "clearAuthToken"}:
         if "tokenKey" in action and (not isinstance(action["tokenKey"], str) or not action["tokenKey"]):
             report.error(f"{loc}.tokenKey", f"{atype} 'tokenKey' must be a non-empty string.")
+    elif atype in {"openUrl", "openURL"}:
+        allowed_open_url_keys = {"type", "url", "fromStateKey", "fallbackUrl", "onSuccess", "onFailure"}
+        for key in action:
+            if key not in allowed_open_url_keys:
+                report.error(f"{loc}.{key}", f"Unknown property '{key}' on '{atype}' action.")
+        has_url = "url" in action
+        has_from_state = "fromStateKey" in action
+        if not has_url and not has_from_state:
+            report.error(loc, f"{atype} requires 'url' or 'fromStateKey'.")
+        if has_url:
+            url_val = action.get("url")
+            if not isinstance(url_val, str) or not url_val.strip():
+                report.error(f"{loc}.url", f"{atype} 'url' must be a non-empty string.")
+            else:
+                check_template_tokens(url_val, f"{loc}.url", known_keys, has_dynamic_js, report, in_list_scope)
+                check_external_url(url_val, f"{loc}.url", report)
+        if has_from_state:
+            state_key = action.get("fromStateKey")
+            if not isinstance(state_key, str) or not state_key.strip():
+                report.error(f"{loc}.fromStateKey", f"{atype} 'fromStateKey' must be a non-empty string.")
+            else:
+                root_key = state_key.split(".")[0]
+                if not _is_known_root_key(root_key, known_keys, in_list_scope) and not has_dynamic_js:
+                    report.warn(f"{loc}.fromStateKey", f"{atype} 'fromStateKey' references undeclared state key '{state_key}'.")
+        if "fallbackUrl" in action:
+            fb_val = action.get("fallbackUrl")
+            if not isinstance(fb_val, str) or not fb_val.strip():
+                report.error(f"{loc}.fallbackUrl", f"{atype} 'fallbackUrl' must be a non-empty string.")
+            else:
+                check_template_tokens(fb_val, f"{loc}.fallbackUrl", known_keys, has_dynamic_js, report, in_list_scope)
+                check_external_url(fb_val, f"{loc}.fallbackUrl", report)
+        for cb in ("onSuccess", "onFailure"):
+            if cb in action:
+                validate_action_or_array(
+                    action[cb], f"{loc}.{cb}", screen_ids, declared_permissions, known_keys, has_dynamic_js, report, in_list_scope, v04_ctx=v04_ctx
+                )
     elif atype in {"invokeAction", "callAction"}:
         name = action.get("name")
         if not isinstance(name, str) or not name.strip():
@@ -1582,6 +1666,7 @@ def validate_node(
             report.error(f"{loc}.artifactId", f"Artifact '{node['artifactId']}' is not defined.")
         if isinstance(node.get("url"), str):
             check_template_tokens(node["url"], f"{loc}.url", known_keys, has_dynamic_js, report, in_list_scope)
+            check_external_url(node["url"], f"{loc}.url", report)
         if isinstance(node.get("systemName"), str):
             check_template_tokens(node["systemName"], f"{loc}.systemName", known_keys, has_dynamic_js, report, in_list_scope)
         if "contentMode" in node and node["contentMode"] not in {"fit", "fill"}:
@@ -1713,6 +1798,7 @@ def validate_node(
             report.error(f"{loc}.artifactId", f"Artifact '{node['artifactId']}' is not defined.")
         if isinstance(node.get("url"), str):
             check_template_tokens(node["url"], f"{loc}.url", known_keys, has_dynamic_js, report, in_list_scope)
+            check_external_url(node["url"], f"{loc}.url", report)
 
     elif ntype == "map":
         if "mapStyle" in node and node["mapStyle"] not in {"standard", "imagery", "hybrid"}:
@@ -1772,6 +1858,7 @@ def validate_node(
             report.error(f"{loc}.artifactId", f"Artifact '{node['artifactId']}' is not defined.")
         if isinstance(node.get("url"), str):
             check_template_tokens(node["url"], f"{loc}.url", known_keys, has_dynamic_js, report, in_list_scope)
+            check_external_url(node["url"], f"{loc}.url", report)
 
 
 def validate_lifecycle(
