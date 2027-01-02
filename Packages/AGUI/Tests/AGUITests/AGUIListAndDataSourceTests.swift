@@ -280,6 +280,23 @@ final class AGUIPhase3ListDataSourceTests: XCTestCase {
 
         controller.cancel()
     }
+
+    func testListRefreshLayoutTopMarginClearance() {
+        XCTAssertEqual(AGUIListRefreshLayout.topContentMargin(hasRefresh: false, isRefreshing: false), 0)
+        XCTAssertEqual(AGUIListRefreshLayout.topContentMargin(hasRefresh: false, isRefreshing: true), 0)
+        XCTAssertEqual(
+            AGUIListRefreshLayout.topContentMargin(hasRefresh: true, isRefreshing: false),
+            AGUIListRefreshLayout.restingTopMargin
+        )
+        XCTAssertEqual(
+            AGUIListRefreshLayout.topContentMargin(hasRefresh: true, isRefreshing: true),
+            AGUIListRefreshLayout.refreshingTopMargin
+        )
+        XCTAssertGreaterThan(
+            AGUIListRefreshLayout.refreshingTopMargin,
+            AGUIListRefreshLayout.restingTopMargin
+        )
+    }
 }
 
 private final class OutOfOrderPlacesStubNetworkController: AGUINetworkControlling, Sendable {

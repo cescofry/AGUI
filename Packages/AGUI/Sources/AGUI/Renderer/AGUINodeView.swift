@@ -694,14 +694,46 @@ struct OptionalRefreshableModifier: ViewModifier {
     let actions: [AGUIAction]?
     let store: AGUIStateStore
     let actionContext: AGUIActionExecutionContext
+    var applyListClearance: Bool = false
+
+    @State private var isRefreshing: Bool = false
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if let actions, !actions.isEmpty {
-            content.refreshable {
-                store.execute(actions, context: actionContext)
-                try? await Task.sleep(nanoseconds: 250_000_000)
-            }
+            content
+                .modifier(OptionalListRefreshTopMarginModifier(
+                    enabled: applyListClearance,
+                    isRefreshing: isRefreshing
+                ))
+                .refreshable {
+                    withAnimation(.snappy(duration: 0.2)) {
+                        isRefreshing = true
+                    }
+                    store.execute(actions, context: actionContext)
+                    try? await Task.sleep(nanoseconds: 350_000_000)
+                    withAnimation(.snappy(duration: 0.2)) {
+                        isRefreshing = false
+                    }
+                }
+        } else {
+            content
+        }
+    }
+}
+
+private struct OptionalListRefreshTopMarginModifier: ViewModifier {
+    let enabled: Bool
+    let isRefreshing: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if enabled {
+            content.contentMargins(
+                .top,
+                AGUIListRefreshLayout.topContentMargin(hasRefresh: true, isRefreshing: isRefreshing),
+                for: .scrollContent
+            )
         } else {
             content
         }

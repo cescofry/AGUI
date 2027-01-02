@@ -1,5 +1,15 @@
 import SwiftUI
 
+enum AGUIListRefreshLayout {
+    static let restingTopMargin: CGFloat = 8
+    static let refreshingTopMargin: CGFloat = 48
+
+    static func topContentMargin(hasRefresh: Bool, isRefreshing: Bool) -> CGFloat {
+        guard hasRefresh else { return 0 }
+        return isRefreshing ? refreshingTopMargin : restingTopMargin
+    }
+}
+
 private struct AGUIListRowItem: Identifiable {
     let id: String
     let index: Int
@@ -109,47 +119,51 @@ struct AGUIListView: View {
                 )
             } else {
                 List {
-                    ForEach(rows) { row in
-                        let rowContext = makeRowContext(for: row)
-                        AGUINodeView(
-                            node: itemTemplate,
-                            document: document,
-                            store: store,
-                            actionContext: rowContext,
-                            resourceBundle: resourceBundle
-                        )
-                        .modifier(OptionalRowTapModifier(
-                            actions: onItemTap,
-                            store: store,
-                            actionContext: rowContext
-                        ))
-                        .modifier(AGUISwipeActionsModifier(
-                            edge: .leading,
-                            actions: leadingSwipeActions,
-                            store: store,
-                            actionContext: rowContext
-                        ))
-                        .modifier(AGUISwipeActionsModifier(
-                            edge: .trailing,
-                            actions: trailingSwipeActions,
-                            store: store,
-                            actionContext: rowContext
-                        ))
-                        .modifier(AGUIRowSeparatorModifier(visibility: rowSeparator))
-                        .modifier(OptionalRowInsetsModifier(insets: rowInsets))
-                        .modifier(OptionalRowBackgroundModifier(
-                            token: rowBackground,
-                            store: store,
-                            scope: rowContext.scope
-                        ))
+                    Section {
+                        ForEach(rows) { row in
+                            let rowContext = makeRowContext(for: row)
+                            AGUINodeView(
+                                node: itemTemplate,
+                                document: document,
+                                store: store,
+                                actionContext: rowContext,
+                                resourceBundle: resourceBundle
+                            )
+                            .modifier(OptionalRowTapModifier(
+                                actions: onItemTap,
+                                store: store,
+                                actionContext: rowContext
+                            ))
+                            .modifier(AGUISwipeActionsModifier(
+                                edge: .leading,
+                                actions: leadingSwipeActions,
+                                store: store,
+                                actionContext: rowContext
+                            ))
+                            .modifier(AGUISwipeActionsModifier(
+                                edge: .trailing,
+                                actions: trailingSwipeActions,
+                                store: store,
+                                actionContext: rowContext
+                            ))
+                            .modifier(AGUIRowSeparatorModifier(visibility: rowSeparator))
+                            .modifier(OptionalRowInsetsModifier(insets: rowInsets))
+                            .modifier(OptionalRowBackgroundModifier(
+                                token: rowBackground,
+                                store: store,
+                                scope: rowContext.scope
+                            ))
+                        }
                     }
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .modifier(AGUIListStyleModifier(token: listStyle))
+                .clipped()
                 .modifier(OptionalRefreshableModifier(
                     actions: onRefresh,
                     store: store,
-                    actionContext: actionContext
+                    actionContext: actionContext,
+                    applyListClearance: true
                 ))
             }
         }
